@@ -13,16 +13,18 @@ import com.legacyheroes.hero.AbilityKey;
 import com.legacyheroes.hero.Attack;
 import com.legacyheroes.hero.BifrostTravel;
 import com.legacyheroes.hero.Combat;
+import com.legacyheroes.hero.ForgeScene;
 import com.legacyheroes.hero.Hero;
 import com.legacyheroes.hero.HeroFlight;
 import com.legacyheroes.hero.Heroes;
+import com.legacyheroes.hero.Mentors;
 import com.legacyheroes.hero.Palladium;
 import com.legacyheroes.hero.Profile;
 import com.legacyheroes.hero.Reactor;
 import com.legacyheroes.hero.SkySlam;
+import com.legacyheroes.hero.SpaceTravel;
 import com.legacyheroes.hero.ThorHero;
 import com.legacyheroes.hero.Worthiness;
-import com.legacyheroes.hero.Mentors;
 import com.legacyheroes.item.SuitData;
 import com.legacyheroes.mark.Mark;
 import com.legacyheroes.mark.Marks;
@@ -70,7 +72,7 @@ import net.minecraftforge.registries.RegistryObject;
 @PrefixGameTestTemplate(false)
 public class HeroGameTests {
     private static final String EMPTY = "test_empty";
-    private static final int EXPECTED_RECIPES = 52;
+    private static final int EXPECTED_RECIPES = 51;
     private static final int EXPECTED_MARKS = 51;
     private static final BlockPos CENTER = new BlockPos(4, 2, 4);
 
@@ -602,6 +604,80 @@ public class HeroGameTests {
         helper.assertTrue(player.getInventory().countItem(ModItems.GAMMA_SERUM.get()) == 1, "Ricompensa duplicata o mancante");
         helper.assertTrue(player.getInventory().countItem(Items.SLIME_BALL) == 16, "Costo errato");
         finish(helper, player);
+    }
+
+    /** Lo spazio: chi può andarci, chi ci respira, quanto pesa ogni mondo, e che i mondi si costruiscano davvero. */
+    @GameTest(template = EMPTY, batch = "spazio", timeoutTicks = 400)
+    public static void spaceIsBuiltAndGuarded(GameTestHelper helper) {
+        ServerPlayer thor = thor(helper);
+        ServerPlayer guest = player(helper);
+        helper.assertTrue(SpaceTravel.canLeaveAtmosphere(thor, Heroes.THOR) && !SpaceTravel.canLeaveAtmosphere(guest, null), "Uscita dall'atmosfera errata");
+        ServerPlayer tony = ironMan(helper, 46);
+        helper.assertTrue(SpaceTravel.canLeaveAtmosphere(tony, Heroes.IRON_MAN) && SpaceTravel.canBreathe(tony, Heroes.IRON_MAN), "Iron Man deve poter partire");
+        tony.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        helper.assertFalse(SpaceTravel.canBreathe(tony, Heroes.IRON_MAN) || SpaceTravel.canBreathe(guest, null), "Senza casco non si respira");
+        var server = helper.getLevel().getServer();
+        for (var key : SpaceTravel.WORLDS) {
+            var world = server.getLevel(key);
+            helper.assertTrue(world != null, "Mondo assente: " + key.location());
+            SpaceTravel.prepare(world);
+            int y = key == SpaceTravel.ORBIT ? 0 : 8;
+            helper.assertTrue(BifrostTravel.surfaceNear(world, 0.5, y + 0.5) != null, "Nessun approdo in " + key.location());
+        }
+        helper.assertTrue(SpaceTravel.gravity(server.getLevel(SpaceTravel.VETRIA)) < 1.0 && SpaceTravel.gravity(server.getLevel(SpaceTravel.FERRALTO)) > 1.0
+                && SpaceTravel.gravity(helper.getLevel()) == 1.0, "Gravità errate");
+        var body = SpaceTravel.BODIES.get(SpaceTravel.VETRIA);
+        helper.assertFalse(server.getLevel(SpaceTravel.ORBIT).getBlockState(body.center()).isAir(), "Il pianeta non si vede dall'orbita");
+        guest.discard();
+        tony.discard();
+        finish(helper, thor);
+    }
+
+    /** La forgia: solo Thor, solo con l'uru, e alla fine Stormbreaker con le paratie richiuse. */
+    @GameTest(template = EMPTY, batch = "forgia", timeoutTicks = 400)
+    public static void starForgeMakesStormbreaker(GameTestHelper helper) {
+        var level = helper.getLevel().getServer().getLevel(SpaceTravel.FORGE);
+        SpaceTravel.prepare(level);
+        ServerPlayer guest = player(helper);
+        helper.assertFalse(ForgeScene.ask(guest, ForgeScene.HALL), "Il fabbro lavora solo per Thor");
+        ServerPlayer thor = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "thor"));
+        thor.setGameMode(GameType.SURVIVAL);
+        Profile.of(thor).setValor(100);
+        for (var type : net.minecraft.world.item.ArmorItem.Type.values()) {
+            Item piece = switch (type) {
+                case HELMET -> ModItems.THOR_HELMET.get();
+                case CHESTPLATE -> ModItems.THOR_CHESTPLATE.get();
+                case LEGGINGS -> ModItems.THOR_LEGGINGS.get();
+                default -> ModItems.THOR_BOOTS.get();
+            };
+            thor.setItemSlot(type.getSlot(), new ItemStack(piece));
+        }
+        thor.setPos(0.5, 65.0, -5.5);
+        helper.assertFalse(ForgeScene.ask(thor, ForgeScene.HALL), "Senza uru non si forgia");
+        thor.getInventory().add(new ItemStack(ModItems.URU_INGOT.get(), 10));
+        helper.assertFalse(ForgeScene.ask(thor, ForgeScene.HALL.above()), "La sala non può essere spostata");
+        helper.assertTrue(ForgeScene.ask(thor, ForgeScene.HALL), "Avvio della forgia fallito");
+        for (int tick = 0; tick < 212; tick++) {
+            ForgeScene.tick(thor);
+        }
+        thor.setPos(20.5, 65.0, 0.5);
+        ForgeScene.tick(thor);
+        helper.assertTrue(!ForgeScene.isRunning(thor) && thor.getInventory().countItem(ModItems.URU_INGOT.get()) == 10
+                && thor.getInventory().countItem(ModItems.STORMBREAKER.get()) == 0, "Interruzione: rimborso o duplicazione errati");
+        thor.setPos(0.5, 65.0, -5.5);
+        helper.assertTrue(ForgeScene.ask(thor, ForgeScene.HALL) && thor.getInventory().countItem(ModItems.URU_INGOT.get()) == 1, "Costo errato");
+        for (int i = 0; i < 120; i++) {
+            ForgeScene.tick(thor);
+        }
+        helper.assertTrue(level.getBlockState(ForgeScene.HALL.offset(0, 3, -10)).isAir(), "Le paratie devono aprirsi");
+        for (int i = 0; i < ForgeScene.LENGTH; i++) {
+            ForgeScene.tick(thor);
+        }
+        helper.assertTrue(thor.getInventory().countItem(ModItems.STORMBREAKER.get()) == 1 && !ForgeScene.isRunning(thor), "Stormbreaker non forgiata");
+        helper.assertFalse(level.getBlockState(ForgeScene.HALL.offset(0, 3, -10)).isAir(), "Le paratie devono richiudersi");
+        helper.assertTrue(thor.getHealth() > 0.0F, "La luce non deve ucciderlo");
+        thor.discard();
+        finish(helper, guest);
     }
 
     @GameTest(template = EMPTY, batch = "degno")

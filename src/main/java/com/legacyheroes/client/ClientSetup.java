@@ -73,6 +73,11 @@ public final class ClientSetup {
     }
 
     @SubscribeEvent
+    public static void registerSkies(net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent event) {
+        com.legacyheroes.client.render.SpaceSky.register(event);
+    }
+
+    @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(ModKeys.AIM);
         event.register(ModKeys.WHEEL);

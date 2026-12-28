@@ -1,7 +1,6 @@
 package com.legacyheroes.network;
 
 import com.legacyheroes.client.render.PortalViews;
-import com.legacyheroes.entity.PortalEntity;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;

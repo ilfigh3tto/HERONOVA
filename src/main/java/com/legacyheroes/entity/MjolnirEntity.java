@@ -1,12 +1,8 @@
 package com.legacyheroes.entity;
 
 import com.legacyheroes.hero.Heroes;
-import com.legacyheroes.hero.Worthiness;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.entity.player.Player;
 import com.legacyheroes.hero.ThorHero;
+import com.legacyheroes.hero.Worthiness;
 import com.legacyheroes.item.MjolnirItem;
 import com.legacyheroes.registry.ModDamageTypes;
 import com.legacyheroes.registry.ModEntities;
@@ -19,10 +15,14 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;

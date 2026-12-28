@@ -256,7 +256,8 @@ public class PortalScreen extends Screen {
             GuiShapes.ring(graphics, x, y, size, size + 1.5F, chosen ? 0xFFFFFFFF : 0xFF000000 | ORANGE);
             String icon = switch (place.kind()) {
                 case HOME -> "H";
-                case SPAWN -> "S";
+                case SPAWN -> place.dimension().getNamespace().equals(com.legacyheroes.LegacyHeroes.MOD_ID)
+                        ? BifrostScreen.placeName(place).getString().substring(0, 1).toUpperCase(Locale.ROOT) : "S";
                 case LAST -> "<";
                 case SAVED -> place.name().substring(0, 1).toUpperCase(Locale.ROOT);
             };

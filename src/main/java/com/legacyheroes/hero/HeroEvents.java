@@ -68,6 +68,8 @@ public final class HeroEvents {
             }
             Combat.tick(player, hero);
             Worthiness.checkHands(player);
+            SpaceTravel.tick(player, hero);
+            ForgeScene.tick(player);
             Palladium.tick(player);
             Landing.tick(player, hero);
         }
@@ -181,6 +183,7 @@ public final class HeroEvents {
     }
 
     private static void endMoves(ServerPlayer player) {
+        ForgeScene.forget(player);
         SkySlam.forget(player);
         PunyGod.forget(player);
         Spells.forget(player);

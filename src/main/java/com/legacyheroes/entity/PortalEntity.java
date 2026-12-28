@@ -1,11 +1,15 @@
 package com.legacyheroes.entity;
 
+import com.legacyheroes.hero.ForgeScene;
+import com.legacyheroes.hero.Hero;
+import com.legacyheroes.hero.Heroes;
+import com.legacyheroes.hero.SpaceTravel;
 import com.legacyheroes.network.ModNetwork;
-import com.legacyheroes.util.BeamTrace;
 import com.legacyheroes.network.PortalEntitiesPacket;
 import com.legacyheroes.network.PortalViewPacket;
 import com.legacyheroes.registry.ModEntities;
 import com.legacyheroes.registry.ModSounds;
+import com.legacyheroes.util.BeamTrace;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -16,6 +20,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -231,7 +236,18 @@ public class PortalEntity extends Entity {
     }
 
     private void transport(Entity entity, int side) {
+        if (entity.getTags().contains(ForgeScene.SMITH_TAG) || entity instanceof net.minecraft.world.entity.Display) {
+            return;
+        }
         ServerLevel destination = (ServerLevel) twin.level();
+        if (entity instanceof ServerPlayer traveler && destination != level() && SpaceTravel.isSpace(destination)) {
+            Hero hero = Heroes.wornBy(traveler);
+            if (hero != Heroes.DOCTOR_STRANGE && !SpaceTravel.canLeaveAtmosphere(traveler, hero)) {
+                traveler.getPersistentData().putLong(LAST_TRIP, level().getGameTime());
+                traveler.displayClientMessage(Component.translatable("message.legacyheroes.no_air"), true);
+                return;
+            }
+        }
         Vec3 exit = twin.position().add(Vec3.directionFromRotation(0.0F, twin.getYRot()).scale(0.9 * side)).add(0.0, 0.05, 0.0);
         level().playSound(null, entity.blockPosition(), ModSounds.PORTAL.get(), SoundSource.PLAYERS, 0.8F, 1.3F);
         entity.getPersistentData().putLong(LAST_TRIP, destination.getGameTime());

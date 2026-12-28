@@ -166,7 +166,7 @@ Durante un temporale, un martello può cadere vicino a ciascun giocatore. Il mes
 ## Thor
 
 Palladio e titanio si trovano sottoterra; l'**uru** nell'End, con un piccone di diamante. Con l'uru si forgiano il
-costume, **Mjolnir** e **Stormbreaker**. Thor è immune a fulmini e cadute.
+costume e **Mjolnir**; **Stormbreaker** nasce solo nella forgia stellare. Thor è immune a fulmini e cadute.
 
 - **Forza di Odino (N)**: l'arma punta al cielo e i fulmini cadono sempre più fitti, finché diventano dorati e si
   scaricano tutt'intorno. Per 35 secondi i poteri fanno più danno e il fulmine colpisce in cinque punti. Con entrambe
@@ -176,6 +176,22 @@ costume, **Mjolnir** e **Stormbreaker**. Thor è immune a fulmini e cadute.
 
 ![La forza di Odino](anteprime/forza_di_odino.png)
 ![Il Bifrost](anteprime/bifrost.png)
+
+## Lo spazio e la forgia stellare
+
+Sali in volo oltre quota **360** nel mondo normale: Iron Man con l'armatura completa e Thor arrivano in **orbita**. Doctor Strange ci va con il portale. Con Iron Man o Thor avvicinati a un corpo celeste per atterrare; dalla superficie risali oltre quota 200 per tornare in orbita. Scendendo sotto quota 30 in orbita rientri nel mondo normale. Strange può scegliere direttamente la meta nel menu del portale.
+
+| Meta | Gravità | Cosa c'è |
+|---|---|---|
+| **Vetria** | 45% | Guglie di ametista e un osservatorio diroccato con scorte |
+| **Ferralto** | 160% | Vene di uru, binari e un montacarichi abbandonato |
+| **Officina stellare** | normale | Il fabbro e la stella morente |
+
+Senza il casco dell'armatura, il costume di Thor o quello di Strange si perde vita: manca l'aria.
+
+**Stormbreaker**: indossa il costume di Thor, porta **9 lingotti di uru** e fai clic destro sul fabbro. Thor apre le paratie e regge la luce mentre il metallo fonde, poi l'arma si solleva e gli vola in mano. La scena la vede solo chi è nella sala. Se ti allontani o esci, l'uru ti viene restituito.
+
+![Orbita, pianeti e forgia](anteprime/spazio.png)
 
 ## Spider-Man
 

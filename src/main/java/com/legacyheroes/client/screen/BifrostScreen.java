@@ -241,12 +241,19 @@ public class BifrostScreen extends Screen {
     }
 
     static Component placeName(BifrostPlace place) {
+        if (place.kind() == BifrostPlace.Kind.SPAWN && place.dimension().getNamespace().equals(com.legacyheroes.LegacyHeroes.MOD_ID)) {
+            return worldName(place.dimension());
+        }
         return place.kind() == BifrostPlace.Kind.SAVED ? Component.literal(place.name())
                 : Component.translatable("screen.legacyheroes.bifrost.place." + place.kind().name().toLowerCase(Locale.ROOT));
     }
 
     static int worldColor(ResourceLocation id) {
         return 0xFF000000 | switch (id.toString()) {
+            case "legacyheroes:orbita" -> 0x8CA2F4;
+            case "legacyheroes:officina" -> 0xFFAE45;
+            case "legacyheroes:vetria" -> 0x8CF6FF;
+            case "legacyheroes:ferralto" -> 0xE78368;
             case "minecraft:overworld" -> 0x5CC46A;
             case "minecraft:the_nether" -> 0xE0503A;
             case "minecraft:the_end" -> 0xE8E39A;

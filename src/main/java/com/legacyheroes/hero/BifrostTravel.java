@@ -30,6 +30,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -97,6 +98,9 @@ public final class BifrostTravel {
             places.add(new BifrostPlace(BifrostPlace.Kind.HOME, "", player.getRespawnDimension().location(), player.getRespawnPosition()));
         }
         places.add(new BifrostPlace(BifrostPlace.Kind.SPAWN, "", overworld.dimension().location(), overworld.getSharedSpawnPos()));
+        for (ResourceKey<Level> world : SpaceTravel.WORLDS) {
+            places.add(new BifrostPlace(BifrostPlace.Kind.SPAWN, "", world.location(), new BlockPos(0, world == SpaceTravel.ORBIT ? 119 : 71, world == SpaceTravel.ORBIT ? 0 : 8)));
+        }
         CompoundTag memory = memory(player);
         if (memory.contains(LAST_DEPARTURE)) {
             places.add(BifrostPlace.load(BifrostPlace.Kind.LAST, memory.getCompound(LAST_DEPARTURE)));
@@ -170,6 +174,7 @@ public final class BifrostTravel {
         if (!level.getWorldBorder().isWithinBounds(x, z)) {
             return fail(player, "bifrost_border");
         }
+        SpaceTravel.prepare(level);
         Vec3 landing = surface ? surfaceNear(level, x, z) : freeSpot(player, level, x, y, z);
         if (landing == null) {
             return fail(player, surface ? "bifrost_no_ground" : "bifrost_blocked");

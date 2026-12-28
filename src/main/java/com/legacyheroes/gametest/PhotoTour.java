@@ -310,6 +310,7 @@ public final class PhotoTour {
         scenes.put("acqua", PhotoTour::overWater);
         scenes.put("scalata", PhotoTour::climbing);
         scenes.put("martello", PhotoTour::worthy);
+        scenes.put("spazio", PhotoTour::space);
         scenes.put("crepe", PhotoTour::hardLandings);
         scenes.put("schede", PhotoTour::creativeTabs);
         scenes.put("parata", PhotoTour::parade);
@@ -980,6 +981,58 @@ public final class PhotoTour {
             MINECRAFT.options.keySprint.setDown(false);
             fly(false);
         });
+    }
+
+    private static void visit(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> world, double x, double y, double z) {
+        onServer(player -> {
+            var level = player.server.getLevel(world);
+            com.legacyheroes.hero.SpaceTravel.prepare(level);
+            player.teleportTo(level, x, y, z, 180.0F, 0.0F);
+        });
+    }
+
+    private static void space() {
+        then(10, () -> {
+            undress();
+            commands("time set 5000");
+            dressThor("mjolnir");
+        });
+        then(20, () -> {
+            MINECRAFT.options.renderDistance().set(12);
+            visit(com.legacyheroes.hero.SpaceTravel.ORBIT, 0.5, 119.0, 0.5);
+        });
+        then(100, () -> film(-30.0, 150.0, 70.0, 10.0, 130.0, -20.0, 80));
+        photo(80, "s01_orbita");
+        then(1, () -> film(4.0, 126.0, -35.0, 6.0, 140.0, -92.0, 70));
+        photo(60, "s02_stella");
+        then(1, () -> film(35.0, 142.0, 30.0, 84.0, 132.0, 10.0, 70));
+        photo(60, "s03_vetria_da_fuori");
+        then(1, () -> visit(com.legacyheroes.hero.SpaceTravel.VETRIA, 0.5, 72.0, 8.5));
+        then(100, () -> film(20.0, 88.0, 30.0, -6.0, 68.0, -6.0, 75));
+        photo(60, "s04_vetria");
+        then(1, () -> visit(com.legacyheroes.hero.SpaceTravel.FERRALTO, 0.5, 72.0, 8.5));
+        then(100, () -> film(-14.0, 86.0, 30.0, 6.0, 66.0, 0.0, 75));
+        photo(60, "s05_ferralto");
+        then(1, () -> visit(com.legacyheroes.hero.SpaceTravel.FORGE, 1.5, 65.0, -1.5));
+        then(80, () -> film(9.0, 73.0, 9.0, 0.0, 67.0, -8.0, 70));
+        photo(40, "s06_officina");
+        then(1, () -> onServer(player -> {
+            player.getInventory().add(new ItemStack(com.legacyheroes.registry.ModItems.URU_INGOT.get(), 9));
+            com.legacyheroes.hero.ForgeScene.ask(player, com.legacyheroes.hero.ForgeScene.HALL);
+        }));
+        then(1, () -> film(5.5, 68.5, 1.5, 0.5, 67.0, -9.0, 75));
+        photo(75, "s07_paratie");
+        photo(40, "s08_luce");
+        then(1, () -> film(4.0, 67.0, -2.0, 0.5, 66.5, -8.0, 60));
+        photo(20, "s09_forgia");
+        then(60, () -> film(4.5, 67.2, -5.5, 0.4, 66.2, -4.5, 65));
+        photo(18, "s10_sale");
+        photo(14, "s11_sale");
+        photo(12, "s12_vola_alla_mano");
+        photo(25, "s13_stormbreaker");
+        then(1, () -> check(MINECRAFT.player.getInventory().contains(new ItemStack(com.legacyheroes.registry.ModItems.STORMBREAKER.get())), "la forgia consegna Stormbreaker"));
+        then(1, () -> commands("execute in minecraft:overworld run tp @p 0.5 -60 0.5"));
+        then(60, () -> { });
     }
 
     private static void worthy() {

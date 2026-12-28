@@ -1,5 +1,20 @@
 # Registro delle modifiche
 
+## 0.7.0
+
+### Spazio
+- Oltre quota 360 Iron Man (armatura completa) e Thor lasciano l'atmosfera e arrivano in orbita. Doctor Strange ci arriva solo con un portale.
+- Due pianeti da esplorare: **Vetria**, gravità leggera, cristalli e un osservatorio con scorte; **Ferralto**, gravità pesante, vene di uru e una miniera.
+- In Survival serve il casco di Iron Man, il costume di Thor o la magia di Strange per respirare.
+
+### Forgia stellare
+- La stella con gli anelli porta all'officina. Il fabbro forgia **Stormbreaker** solo per Thor, con 9 lingotti di uru.
+- Scena dedicata, visibile solo a chi è nella sala: paratie, luce della stella, fusione e arma che si solleva fino alla mano. Se si interrompe, l'uru torna indietro.
+- La ricetta di Stormbreaker sul banco da lavoro è stata tolta. Le armi già possedute restano.
+
+### Compatibilità
+- Aggiorna insieme server e client. Fai un backup del mondo prima di aggiornare.
+
 ## 0.6.0
 
 - Mjolnir cade dai temporali e rimane nel mondo: niente raccolta automatica, nemmeno lasciandolo cadere con Q. Prima presa degna: fulmine e costume di Thor.
