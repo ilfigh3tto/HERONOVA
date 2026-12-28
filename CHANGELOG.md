@@ -1,5 +1,13 @@
 # Registro delle modifiche
 
+## 0.7.1
+
+- Legacy of Heroes diventa **HERONOVA**. Nuova icona in Forge, nuovo nome nella scheda creativa e nei comandi.
+- Nessuna modifica ai poteri o ai dati del mondo: l'identificativo interno rimane `legacyheroes`.
+- Sostituisci il vecchio pacchetto, non installarli insieme. Aggiorna anche il server e conserva un backup del mondo.
+
+**English** — Legacy of Heroes is now HERONOVA. New Forge icon, creative tab and key category names. Same internal ID and gameplay. Back up your world, replace the old mod on both client and server and keep GeckoLib installed.
+
 ## 0.7.0
 
 ### Spazio

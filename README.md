@@ -1,17 +1,24 @@
-# Legacy of Heroes
+![HERONOVA — A new universe of powers](anteprime/heronova.png)
 
-Mod di supereroi per **Minecraft 1.20.1 (Forge)**: tutte le armature di Iron Man viste nei film, dalla Mark I alla
-Mark LXXXV, Thor con Mjolnir e Stormbreaker, Spider-Man, Doctor Strange e Hulk.
+# HERONOVA
 
-*Superhero mod for Minecraft 1.20.1 (Forge): every Iron Man armor seen in the films, from Mark I to Mark LXXXV, plus
-Thor, Spider-Man, Doctor Strange and the Hulk. In-game text is available in English and Italian.*
+**Minecraft Java 1.20.1** · Forge 47.4.x · GeckoLib 4.8.x · Italiano / English
+
+[Download](https://github.com/ilfigh3tto/HERONOVA/releases/latest) · [English overview](CURSEFORGE.md) · [Novità](CHANGELOG.md) · [Segnalazioni e idee](https://github.com/ilfigh3tto/HERONOVA/issues)
+
+Costruisci una delle **51 armature** di Iron Man, conquista la fiducia dei villaggi per sollevare Mjolnir, oscilla tra gli edifici, apri portali o salta oltre le mura. Cinque stili di gioco, dal banco da lavoro alla forgia stellare.
+
+*Build powered suits, earn the right to wield Mjolnir, swing across town, cast spells or charge a giant leap. Five ways to play, from your first workbench to the stellar forge.*
+
+> **Aggiornamento / Upgrade:** Legacy of Heroes ha cambiato nome. Fai un backup e sostituisci la vecchia versione su client e server. Non installarle insieme: entrambe usano `legacyheroes`.
+> Formerly Legacy of Heroes. Back up your world and replace the previous version on both client and server. Do not install both.
 
 ![Tutte le 51 armature](anteprime/tutte_le_mark.png)
 
 ## Installazione
 
 1. Installa [Forge 1.20.1](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.20.1.html) (47.4 o successivo).
-2. Scarica l'ultimo `legacyheroes-1.20.1-x.y.z.jar` dalla sezione **Releases** di questa pagina.
+2. Scarica l'ultimo `heronova-1.20.1-x.y.z.jar` dalla sezione **Releases** di questa pagina.
 3. Scarica [GeckoLib 4 per Forge 1.20.1](https://www.curseforge.com/minecraft/mc-mods/geckolib) (4.8 o successivo).
 4. Metti entrambi i file nella cartella `mods`.
 
@@ -252,6 +259,12 @@ Serve il JDK 17.
 
 1. Aggiorna `mod_version` in `gradle.properties` e aggiungi la sezione in `CHANGELOG.md`.
 2. `git tag vX.Y.Z` e `git push origin main --tags`: GitHub compila la mod e pubblica la release con il jar.
+
+### CurseForge · gestione delle release
+
+La [scheda bilingue](CURSEFORGE.md) è una bozza, non un annuncio di pubblicazione. Ogni tag verifica il pacchetto GitHub, senza inviarlo per impostazione predefinita. Per verificare una versione precedente: **Actions → Compila e pubblica → Run workflow**, ramo `main`, tag della release (per esempio `v0.1.0`), invio disattivato. Non vengono ricompilati i sorgenti storici.
+
+Prima di distribuire, verificare licenze, diritti e regole della piattaforma per ciascuna versione. L’invio richiede il secret `CURSEFORGE_API_TOKEN`, le variabili `CURSEFORGE_PROJECT_ID` e `CURSEFORGE_RIGHTS_CONFIRMED=true`, più la scelta di invio nel modulo. Solo dopo una prova reale, `CURSEFORGE_AUTO=true` abilita l’invio dei nuovi tag. Evitare duplicati: verificare prima i file in attesa di moderazione e quelli già pubblicati, compreso il primo file inserito dalla console. Non inserire chiavi nei sorgenti.
 
 ## Licenza e note legali
 

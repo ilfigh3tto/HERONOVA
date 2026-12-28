@@ -1,10 +1,21 @@
 name: Compila e pubblica
+run-name: HERONOVA · ${{ inputs.tag || github.ref_name }} · ${{ github.event_name }}
 
 on:
   push:
     branches: [main]
     tags: ['v*']
   pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release GitHub da verificare o inviare (es. v0.1.0)'
+        type: string
+        required: true
+      upload:
+        description: 'Invia a CurseForge (solo con diritti confermati e progetto configurato)'
+        type: boolean
+        default: false
 
 # Il minimo indispensabile: solo il lavoro che crea la release puo' scrivere
 permissions:
@@ -12,6 +23,7 @@ permissions:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,12 +43,15 @@ jobs:
       - name: Prepara il jar
         run: |
           mkdir release
-          find build/libs -name '*.jar' ! -name '*unobfuscated*' -exec cp {} release/ \;
-          ls -l release
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$GITHUB_REF_NAME" == "v$version" ]]
+          fi
+          cp "build/libs/heronova-1.20.1-$version.jar" release/
 
       - uses: actions/upload-artifact@v4
         with:
-          name: legacyheroes
+          name: heronova
           path: release/*.jar
 
   # Solo per i tag vX.Y.Z: crea la release con il jar e le note prese da CHANGELOG.md
@@ -53,7 +68,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: legacyheroes
+          name: heronova
           path: release
 
       - name: Pubblica la release
@@ -62,4 +77,92 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           awk -v version="$version" '$0 == "## " version {found=1; next} /^## / {found=0} found' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" release/*.jar --title "Legacy of Heroes $version" --notes-file notes.md
+          test -s notes.md
+          gh release create "$GITHUB_REF_NAME" release/*.jar --verify-tag --title "HERONOVA $version" --notes-file notes.md
+
+  curseforge:
+    name: Verifica pacchetto e invio opzionale a CurseForge
+    needs: release
+    if: >-
+      !cancelled() && (needs.release.result == 'success' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    concurrency:
+      group: curseforge-${{ inputs.tag || github.ref_name }}
+      cancel-in-progress: false
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      PROJECT: ${{ vars.CURSEFORGE_PROJECT_ID }}
+      PERMITTED: ${{ vars.CURSEFORGE_RIGHTS_CONFIRMED }}
+      SEND: ${{ (github.event_name == 'push' && vars.CURSEFORGE_AUTO == 'true') || (github.event_name == 'workflow_dispatch' && inputs.upload) }}
+    steps:
+      # Non esegue il codice dei tag storici. Preleva esclusivamente il binario pubblico.
+      - name: Controlla versione, integrità e dipendenze
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > info.json
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          import subprocess
+          import tomllib
+          import zipfile
+          from pathlib import Path
+
+          tag = os.environ['TAG']
+          info = json.loads(Path('info.json').read_text())
+          assert info['tag_name'] == tag and not info['draft'] and not info['prerelease']
+          version = tag[1:]
+          files = [a for a in info['assets'] if a['name'].endswith('.jar')]
+          assert len(files) == 1, 'Richiesto un solo jar per versione'
+          asset = files[0]
+          jar = Path(asset['name'])
+          assert str(jar) in [f'{brand}-1.20.1-{version}.jar' for brand in ('legacyheroes','heronova')]
+          subprocess.run(['gh','release','download',tag,'-R',os.environ['GITHUB_REPOSITORY'],
+                          '-p',str(jar)], check=True)
+          assert 'sha256:' + hashlib.sha256(jar.read_bytes()).hexdigest() == asset['digest']
+          with zipfile.ZipFile(jar) as package:
+              assert package.testzip() is None
+              meta = tomllib.loads(package.read('META-INF/mods.toml').decode())
+              mod = meta['mods'][0]
+              assert mod['modId'] == 'legacyheroes' and mod['version'] == version
+              deps = {dep['modId'] for dep in meta['dependencies']['legacyheroes'] if dep['mandatory']}
+              assert {'forge', 'minecraft', 'geckolib'} <= deps
+              assert not any('/gametest/' in p or 'PhotoTour' in p for p in package.namelist())
+          metadata = {
+              'displayName': f"{mod['displayName']} {version} · Forge 1.20.1",
+              'changelog': info['body'] or f'Historical release {version} for Forge 1.20.1.',
+              'changelogType': 'markdown',
+              'gameVersionNames': ['1.20.1', 'Forge', 'Client', 'Server'],
+              'releaseType': 'release',
+              'relations': {'projects': [{'slug':'geckolib','type':'requiredDependency'}]},
+          }
+          Path('metadata.json').write_text(json.dumps(metadata))
+          print('Verificato:', jar, metadata['gameVersionNames'], 'GeckoLib obbligatoria')
+          if os.environ['SEND'] == 'true':
+              if not re.fullmatch('[1-9][0-9]*', os.environ['PROJECT']) or os.environ['PERMITTED'] != 'true':
+                  raise SystemExit('Invio bloccato: verificare ID progetto e diritti di distribuzione.')
+          else:
+              print('Simulazione: nessun invio a CurseForge.')
+          PY
+      - name: Invia a CurseForge
+        if: env.SEND == 'true' && env.PERMITTED == 'true' && env.PROJECT != ''
+        env:
+          CF_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$CF_TOKEN"
+          [[ "$PROJECT" =~ ^[1-9][0-9]*$ ]]
+          files=(*.jar)
+          [[ ${#files[@]} == 1 ]]
+          printf 'X-Api-Token: %s\n' "$CF_TOKEN" | curl --fail --silent --show-error \
+            --header @- --max-time 180 --output result.json \
+            --form 'metadata=<metadata.json;type=application/json' --form "file=@${files[0]}" \
+            "https://minecraft.curseforge.com/api/projects/$PROJECT/upload-file"
+          jq -er '.id | numbers | "CurseForge file ID: \(.)"' result.json
