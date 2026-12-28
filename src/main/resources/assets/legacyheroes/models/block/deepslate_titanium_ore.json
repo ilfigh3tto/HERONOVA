@@ -1,0 +1,7 @@
+{
+  "parent": "legacyheroes:block/ore_template",
+  "textures": {
+    "base": "minecraft:block/deepslate",
+    "overlay": "legacyheroes:block/titanium_ore_overlay"
+  }
+}

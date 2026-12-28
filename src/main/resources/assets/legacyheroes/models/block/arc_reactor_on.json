@@ -1,0 +1,7 @@
+{
+  "parent": "legacyheroes:block/arc_reactor",
+  "textures": {
+    "core": "legacyheroes:block/arc_reactor_core_on",
+    "top": "legacyheroes:block/arc_reactor_top_on"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TCT",
+    "CMC",
+    "TBT"
+  ],
+  "key": {
+    "T": {
+      "tag": "forge:ingots/titanium"
+    },
+    "C": {
+      "item": "legacyheroes:stark_circuit"
+    },
+    "M": {
+      "item": "legacyheroes:mini_arc_reactor"
+    },
+    "B": {
+      "item": "minecraft:redstone_block"
+    }
+  },
+  "result": {
+    "item": "legacyheroes:arc_reactor",
+    "count": 1
+  }
+}

@@ -1,0 +1,48 @@
+package com.legacyheroes.client;
+
+import com.legacyheroes.LegacyHeroes;
+import com.legacyheroes.client.render.IronLegionRenderer;
+import com.legacyheroes.client.render.MjolnirRenderer;
+import com.legacyheroes.client.render.SuitPieceRenderer;
+import com.legacyheroes.client.screen.ArcReactorScreen;
+import com.legacyheroes.registry.ModEntities;
+import com.legacyheroes.registry.ModMenus;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+
+@Mod.EventBusSubscriber(modid = LegacyHeroes.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+public final class ClientSetup {
+    private ClientSetup() {
+    }
+
+    @SubscribeEvent
+    public static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> MenuScreens.register(ModMenus.ARC_REACTOR.get(), ArcReactorScreen::new));
+    }
+
+    @SubscribeEvent
+    public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.MJOLNIR.get(), MjolnirRenderer::new);
+        event.registerEntityRenderer(ModEntities.MISSILE.get(), context -> new ThrownItemRenderer<>(context, 0.6F, true));
+        event.registerEntityRenderer(ModEntities.SUIT_PIECE.get(), SuitPieceRenderer::new);
+        event.registerEntityRenderer(ModEntities.IRON_LEGION.get(), IronLegionRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void registerKeys(RegisterKeyMappingsEvent event) {
+        ModKeys.ABILITIES.values().forEach(event::register);
+    }
+
+    @SubscribeEvent
+    public static void registerOverlays(RegisterGuiOverlaysEvent event) {
+        event.registerBelowAll("helmet_hud", new HelmetHud());
+        event.registerAboveAll("ability_bar", new AbilityBar());
+    }
+}

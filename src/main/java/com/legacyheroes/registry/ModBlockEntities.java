@@ -1,0 +1,27 @@
+package com.legacyheroes.registry;
+
+import com.legacyheroes.LegacyHeroes;
+import com.legacyheroes.block.ArcReactorBlockEntity;
+import com.legacyheroes.block.SuitFabricatorBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class ModBlockEntities {
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, LegacyHeroes.MOD_ID);
+
+    public static final RegistryObject<BlockEntityType<ArcReactorBlockEntity>> ARC_REACTOR =
+            BLOCK_ENTITIES.register("arc_reactor", () -> BlockEntityType.Builder
+                    .of(ArcReactorBlockEntity::new, ModBlocks.ARC_REACTOR.get())
+                    .build(null));
+
+    public static final RegistryObject<BlockEntityType<SuitFabricatorBlockEntity>> SUIT_FABRICATOR =
+            BLOCK_ENTITIES.register("suit_fabricator", () -> BlockEntityType.Builder
+                    .of(SuitFabricatorBlockEntity::new, ModBlocks.SUIT_FABRICATOR.get())
+                    .build(null));
+
+    private ModBlockEntities() {
+    }
+}

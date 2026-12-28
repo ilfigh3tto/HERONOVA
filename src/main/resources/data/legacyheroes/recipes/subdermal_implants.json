@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CRC",
+    "PGP",
+    "CRC"
+  ],
+  "key": {
+    "C": {
+      "item": "legacyheroes:stark_circuit"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "P": {
+      "tag": "forge:ingots/palladium"
+    },
+    "G": {
+      "item": "minecraft:glass_bottle"
+    }
+  },
+  "result": {
+    "item": "legacyheroes:subdermal_implants",
+    "count": 1
+  }
+}

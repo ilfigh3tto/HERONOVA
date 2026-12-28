@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TCT",
+    "GMG",
+    "BBB"
+  ],
+  "key": {
+    "T": {
+      "tag": "forge:ingots/titanium"
+    },
+    "C": {
+      "item": "legacyheroes:stark_circuit"
+    },
+    "G": {
+      "tag": "forge:glass"
+    },
+    "M": {
+      "item": "legacyheroes:mini_arc_reactor"
+    },
+    "B": {
+      "item": "minecraft:iron_block"
+    }
+  },
+  "result": {
+    "item": "legacyheroes:suit_fabricator",
+    "count": 1
+  }
+}

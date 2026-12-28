@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "P P",
+    "TCT",
+    "BBB"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "T": {
+      "tag": "forge:ingots/titanium"
+    },
+    "C": {
+      "item": "legacyheroes:stark_circuit"
+    },
+    "B": {
+      "item": "minecraft:iron_block"
+    }
+  },
+  "result": {
+    "item": "legacyheroes:suit_gantry",
+    "count": 1
+  }
+}

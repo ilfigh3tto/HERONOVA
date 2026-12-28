@@ -1,0 +1,31 @@
+# eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
+
+# idea
+out
+*.ipr
+*.iws
+*.iml
+.idea
+
+# gradle
+build
+.gradle
+
+# other
+eclipse
+run
+run-test
+run-photo
+
+# Files from Forge MDK
+forge*changelog.txt
+
+# file compilati: si scaricano dalle release
+pronto_da_giocare
+__pycache__

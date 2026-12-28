@@ -1,0 +1,474 @@
+package com.legacyheroes.gametest;
+
+import com.legacyheroes.LegacyHeroes;
+import com.legacyheroes.block.ArcReactorBlock;
+import com.legacyheroes.block.ArcReactorBlockEntity;
+import com.legacyheroes.block.SuitFabricatorBlockEntity;
+import com.legacyheroes.entity.IronLegionEntity;
+import com.legacyheroes.entity.MjolnirEntity;
+import com.legacyheroes.hero.Ability;
+import com.legacyheroes.hero.AbilityKey;
+import com.legacyheroes.hero.Hero;
+import com.legacyheroes.hero.HeroFlight;
+import com.legacyheroes.hero.Heroes;
+import com.legacyheroes.item.SuitData;
+import com.legacyheroes.mark.Mark;
+import com.legacyheroes.mark.Marks;
+import com.legacyheroes.registry.ModBlocks;
+import com.legacyheroes.registry.ModItems;
+import com.legacyheroes.suit.Hangar;
+import com.legacyheroes.suit.SuitAssembly;
+import com.legacyheroes.suit.SuitCommands;
+import com.legacyheroes.suit.SuitPieces;
+import com.mojang.authlib.GameProfile;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.registries.RegistryObject;
+
+/** Test nel gioco: gradlew runGameTestServer. Esclusi dal jar finale. */
+@GameTestHolder(LegacyHeroes.MOD_ID)
+@PrefixGameTestTemplate(false)
+public class HeroGameTests {
+    private static final String EMPTY = "test_empty";
+    private static final int EXPECTED_RECIPES = 37;
+    private static final int EXPECTED_MARKS = 51;
+    private static final BlockPos CENTER = new BlockPos(4, 2, 4);
+
+    // ------------------------------------------------------------ Strumenti
+
+    private static ServerPlayer player(GameTestHelper helper) {
+        // Il giocatore di prova vanilla non ha una connessione valida con i canali di Forge
+        ServerPlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "test"));
+        player.setGameMode(GameType.SURVIVAL);
+        Vec3 position = helper.absoluteVec(new Vec3(4.5, 2.0, 1.5));
+        player.moveTo(position.x, position.y, position.z, 0.0F, 0.0F);
+        return player;
+    }
+
+    private static ServerPlayer ironMan(GameTestHelper helper, int number) {
+        ServerPlayer player = player(helper);
+        SuitPieces.createNew(Marks.get(number)).forEach(player::setItemSlot);
+        return player;
+    }
+
+    private static ServerPlayer thor(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ModItems.THOR_HELMET.get()));
+        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.THOR_CHESTPLATE.get()));
+        player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(ModItems.THOR_LEGGINGS.get()));
+        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(ModItems.THOR_BOOTS.get()));
+        return player;
+    }
+
+    private static ItemStack chestplate(LivingEntity entity) {
+        return entity.getItemBySlot(EquipmentSlot.CHEST);
+    }
+
+    private static Husk target(GameTestHelper helper, ServerPlayer player) {
+        helper.setBlock(new BlockPos(4, 1, 7), Blocks.STONE);
+        Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(4, 2, 7));
+        husk.setNoAi(true);
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, husk.getBoundingBox().getCenter());
+        return husk;
+    }
+
+    private static void finish(GameTestHelper helper, ServerPlayer player) {
+        player.discard();
+        helper.succeed();
+    }
+
+    private static int countPieces(ServerPlayer player) {
+        int worn = (int) Hero.SUIT_SLOTS.stream().filter(slot -> !player.getItemBySlot(slot).isEmpty()).count();
+        return worn + (int) player.getInventory().items.stream().filter(stack -> !stack.isEmpty()).count();
+    }
+
+    // ------------------------------------------------------------ Reattore e dati
+
+    @GameTest(template = EMPTY)
+    public static void reactorTurnsPalladiumIntoEnergy(GameTestHelper helper) {
+        helper.setBlock(CENTER, ModBlocks.ARC_REACTOR.get());
+        ArcReactorBlockEntity reactor = (ArcReactorBlockEntity) helper.getBlockEntity(CENTER);
+        helper.assertFalse(reactor.getFuel().insertItem(0, new ItemStack(ModItems.TITANIUM_INGOT.get()), false).isEmpty(),
+                "Il reattore non deve accettare titanio");
+        reactor.getFuel().insertItem(0, new ItemStack(ModItems.PALLADIUM_INGOT.get(), 2), false);
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(reactor.getEnergy() >= 15 * ArcReactorBlockEntity.GENERATION_PER_TICK, "Energia non prodotta");
+            helper.assertBlockProperty(CENTER, ArcReactorBlock.LIT, true);
+            ItemStack suit = new ItemStack(ModItems.markPiece(Marks.get(3), net.minecraft.world.item.ArmorItem.Type.CHESTPLATE));
+            int before = reactor.getEnergy();
+            int moved = reactor.chargeStack(suit);
+            helper.assertTrue(moved > 0 && SuitData.getEnergy(suit) == moved && reactor.getEnergy() == before - moved,
+                    "Ricarica del costume errata");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = EMPTY)
+    public static void reactorPowersFabricator(GameTestHelper helper) {
+        helper.setBlock(CENTER, ModBlocks.ARC_REACTOR.get());
+        helper.setBlock(CENTER.east(), ModBlocks.SUIT_FABRICATOR.get());
+        ((ArcReactorBlockEntity) helper.getBlockEntity(CENTER)).getFuel()
+                .insertItem(0, new ItemStack(ModItems.PALLADIUM_INGOT.get()), false);
+        helper.runAfterDelay(20, () -> {
+            int energy = ((SuitFabricatorBlockEntity) helper.getBlockEntity(CENTER.east())).getEnergy();
+            helper.assertTrue(energy > 0, "Il reattore non alimenta il fabbricatore");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = EMPTY)
+    public static void dataFilesAreLoaded(GameTestHelper helper) {
+        long recipes = helper.getLevel().getRecipeManager().getRecipeIds()
+                .filter(id -> id.getNamespace().equals(LegacyHeroes.MOD_ID)).count();
+        helper.assertTrue(recipes == EXPECTED_RECIPES, "Ricette caricate: " + recipes + " su " + EXPECTED_RECIPES);
+        for (RegistryObject<Block> block : ModBlocks.BLOCKS.getEntries()) {
+            LootTable table = helper.getLevel().getServer().getLootData().getLootTable(block.get().getLootTable());
+            helper.assertTrue(table != LootTable.EMPTY, "Bottino mancante: " + block.getId());
+        }
+        var features = helper.getLevel().registryAccess().registryOrThrow(Registries.PLACED_FEATURE);
+        for (String ore : new String[]{"palladium_ore", "titanium_ore", "uru_ore"}) {
+            helper.assertTrue(features.containsKey(ResourceKey.create(Registries.PLACED_FEATURE, LegacyHeroes.id(ore))),
+                    "Generazione mancante: " + ore);
+        }
+        for (Mark mark : Marks.all()) {
+            for (Mark.Cost cost : Marks.tier(mark).costs()) {
+                Item item = SuitCommands.itemOf(cost);
+                helper.assertTrue(item != null && item != Items.AIR, "Materiale inesistente: " + cost.item());
+            }
+        }
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------ Tutte le Mark
+
+    @GameTest(template = EMPTY)
+    public static void everyMarkIsRecognised(GameTestHelper helper) {
+        helper.assertTrue(Marks.all().size() == EXPECTED_MARKS, "Armature caricate: " + Marks.all().size());
+        for (Mark mark : Marks.all()) {
+            ServerPlayer player = ironMan(helper, mark.number());
+            String name = "Mark " + mark.number();
+            helper.assertTrue(SuitPieces.completeMark(player) == mark, name + " non riconosciuta");
+            helper.assertTrue(Heroes.IRON_MAN.abilities(player).size() == mark.abilities().size(), name + ": abilità mancanti");
+            helper.assertTrue(Heroes.IRON_MAN.canFly(player) != mark.has(Mark.Trait.NO_FLIGHT), name + ": volo errato");
+            int capacity = chestplate(player).getCapability(ForgeCapabilities.ENERGY)
+                    .map(battery -> battery.getMaxEnergyStored()).orElse(0);
+            helper.assertTrue(capacity == mark.capacity(), name + ": batteria errata");
+            helper.assertTrue(mark.requires() == 0 || Marks.get(mark.requires()) != null, name + ": prerequisito inesistente");
+            Heroes.IRON_MAN.serverTick(player);
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    /** In un gruppo a parte: alcune armi hanno una gittata maggiore dell'area di prova. */
+    @GameTest(template = EMPTY, batch = "poteri")
+    public static void everyAbilityWorks(GameTestHelper helper) {
+        Set<String> tested = new HashSet<>();
+        for (Mark mark : Marks.all()) {
+            for (Map.Entry<AbilityKey, String> entry : mark.abilities().entrySet()) {
+                if (entry.getValue().equals("suit") || !tested.add(entry.getValue())) {
+                    continue;
+                }
+                ServerPlayer player = ironMan(helper, mark.number());
+                Hangar.of(player).store(Marks.get(17), SuitPieces.createNew(Marks.get(17)), 0L);
+                Husk husk = target(helper, player);
+                int before = SuitData.getEnergy(chestplate(player));
+                Ability ability = Heroes.IRON_MAN.abilities(player).get(entry.getKey());
+                helper.assertTrue(Heroes.IRON_MAN.useAbility(player, entry.getKey()),
+                        "Mark " + mark.number() + ": " + entry.getValue() + " non funziona");
+                helper.assertTrue(SuitData.getEnergy(chestplate(player)) == before - ability.energyCost(),
+                        entry.getValue() + ": consumo errato");
+                husk.discard();
+                player.discard();
+            }
+        }
+        helper.killAllEntities();
+        helper.assertTrue(tested.size() == 27, "Poteri provati: " + tested.size());
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void repulsorDamagesAndUsesEnergy(GameTestHelper helper) {
+        ServerPlayer player = ironMan(helper, 3);
+        Husk husk = target(helper, player);
+        float health = husk.getHealth();
+        int energy = SuitData.getEnergy(chestplate(player));
+        helper.assertTrue(Heroes.IRON_MAN.useAbility(player, AbilityKey.Z), "Repulsore non partito");
+        helper.assertTrue(husk.getHealth() < health, "Bersaglio non colpito");
+        helper.assertTrue(SuitData.getEnergy(chestplate(player)) == energy - 4_000, "Consumo errato");
+        helper.assertFalse(Heroes.IRON_MAN.useAbility(player, AbilityKey.Z), "La ricarica non viene rispettata");
+        SuitData.setEnergy(chestplate(player), 100);
+        helper.assertFalse(Heroes.IRON_MAN.useAbility(player, AbilityKey.X), "Unibeam partito senza energia");
+        finish(helper, player);
+    }
+
+    @GameTest(template = EMPTY)
+    public static void suitGrantsAndRemovesFlight(GameTestHelper helper) {
+        ServerPlayer player = ironMan(helper, 3);
+        Hero hero = Heroes.wornBy(player);
+        HeroFlight.serverTick(player, hero);
+        helper.assertTrue(player.getAbilities().mayfly, "Il volo doveva attivarsi");
+        player.getAbilities().flying = true;
+        HeroFlight.serverTick(player, hero);
+        helper.assertTrue(HeroFlight.isFlying(player), "Stato di volo non salvato");
+        SuitData.setEnergy(chestplate(player), 0);
+        HeroFlight.serverTick(player, hero);
+        helper.assertFalse(player.getAbilities().mayfly || player.getAbilities().flying, "Senza energia non si vola");
+        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(
+                ModItems.markPiece(Marks.get(4), net.minecraft.world.item.ArmorItem.Type.BOOTS)));
+        helper.assertTrue(Heroes.wornBy(player) == null, "Pezzi di Mark diverse non formano un costume");
+        finish(helper, player);
+    }
+
+    @GameTest(template = EMPTY)
+    public static void suitsReduceDamage(GameTestHelper helper) {
+        ServerPlayer player = ironMan(helper, 3);
+        float reduced = Heroes.IRON_MAN.modifyDamage(player, player.damageSources().generic(), 10.0F);
+        helper.assertTrue(reduced == 6.0F, "Danno assorbito errato: " + reduced);
+        helper.assertTrue(Heroes.IRON_MAN.modifyDamage(player, player.damageSources().fall(), 10.0F) == 0.0F,
+                "La caduta va annullata finché c'è energia");
+        SuitData.setShielded(chestplate(player), true);
+        float shielded = Heroes.IRON_MAN.modifyDamage(player, player.damageSources().generic(), 10.0F);
+        helper.assertTrue(Math.abs(shielded - 1.0F) < 0.001F, "Lo scudo deve fermare il 90%: " + shielded);
+        SuitData.setEnergy(chestplate(player), 0);
+        helper.assertTrue(Heroes.IRON_MAN.modifyDamage(player, player.damageSources().fall(), 10.0F) == 10.0F,
+                "Senza energia la caduta fa male");
+        helper.assertTrue(Heroes.THOR.modifyDamage(player, player.damageSources().lightningBolt(), 10.0F) == 0.0F,
+                "Thor deve essere immune ai fulmini");
+        finish(helper, player);
+    }
+
+    @GameTest(template = EMPTY)
+    public static void markTwoFreezesAtAltitude(GameTestHelper helper) {
+        ServerPlayer player = ironMan(helper, 2);
+        player.setPos(player.getX(), 230.0, player.getZ());
+        Heroes.IRON_MAN.serverTick(player);
+        helper.assertTrue(SuitData.isFrozen(chestplate(player)) && !Heroes.IRON_MAN.canFly(player), "La Mark II doveva ghiacciarsi");
+        player.setPos(player.getX(), 100.0, player.getZ());
+        Heroes.IRON_MAN.serverTick(player);
+        helper.assertTrue(Heroes.IRON_MAN.canFly(player), "La Mark II doveva ripartire");
+        finish(helper, player);
+    }
+
+    @GameTest(template = EMPTY)
+    public static void hulkbusterIsBigger(GameTestHelper helper) {
+        ServerPlayer player = ironMan(helper, 44);
+        player.refreshDimensions();
+        helper.assertTrue(player.getBbHeight() > 3.0F && player.getEyeHeight() > 2.6F,
+                "Dimensioni: " + player.getBbHeight() + " occhi " + player.getEyeHeight());
+        finish(helper, player);
+    }
+
+    // ------------------------------------------------------------ Costruire e indossare
+
+    @GameTest(template = EMPTY)
+    public static void fabricatorChecksEverything(GameTestHelper helper) {
+        helper.setBlock(CENTER, ModBlocks.SUIT_FABRICATOR.get());
+        BlockPos pos = helper.absolutePos(CENTER);
+        SuitFabricatorBlockEntity fabricator = (SuitFabricatorBlockEntity) helper.getBlockEntity(CENTER);
+        ServerPlayer player = player(helper);
+        Hangar.Bay bay = Hangar.of(player);
+        Mark mark = Marks.get(3);
+        for (Mark.Cost cost : Marks.tier(mark).costs()) {
+            player.getInventory().add(new ItemStack(SuitCommands.itemOf(cost), cost.count()));
+        }
+        fabricator.getCapability(ForgeCapabilities.ENERGY).ifPresent(energy -> {
+            for (int i = 0; i < 10; i++) {
+                energy.receiveEnergy(50_000, false);
+            }
+        });
+        helper.assertFalse(SuitCommands.build(player, mark, pos), "Deve pretendere la Mark II");
+        bay.markBuilt(2);
+        int energy = fabricator.getEnergy();
+        helper.assertTrue(SuitCommands.build(player, mark, pos), "Costruzione non riuscita");
+        helper.assertTrue(bay.hasSuit(3) && player.getInventory().isEmpty(), "Materiali non consumati o armatura assente");
+        helper.assertTrue(fabricator.getEnergy() == energy - Marks.tier(mark).energy(), "Energia non consumata");
+        helper.assertFalse(SuitCommands.build(player, mark, pos), "Non deve costruire un doppione");
+        helper.assertFalse(SuitCommands.build(player, Marks.get(4), pos), "Senza materiali non deve costruire");
+        finish(helper, player);
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    public static void gantryAssemblesPieceByPiece(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Mark mark = Marks.get(3);
+        Hangar.of(player).store(mark, SuitPieces.createNew(mark), helper.getLevel().getGameTime());
+        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+        helper.assertFalse(SuitCommands.wear(player, mark), "Senza piattaforma la Mark III non si indossa");
+        helper.setBlock(new BlockPos(4, 1, 1), ModBlocks.SUIT_GANTRY.get());
+        helper.assertTrue(SuitCommands.wear(player, mark), "La piattaforma non funziona");
+        helper.onEachTick(() -> SuitAssembly.tick(player));
+        helper.runAfterDelay(25, () -> helper.assertTrue(SuitPieces.completeMark(player) == null
+                && SuitPieces.wornMark(player) == mark, "Il montaggio deve procedere un pezzo alla volta"));
+        helper.runAfterDelay(90, () -> {
+            helper.assertTrue(SuitPieces.completeMark(player) == mark, "Montaggio incompleto");
+            helper.assertTrue(player.getInventory().contains(new ItemStack(Items.DIAMOND_HELMET)), "Elmo precedente perso");
+            helper.assertFalse(Hangar.of(player).hasSuit(3), "Armatura duplicata");
+            helper.assertTrue(SuitCommands.dismiss(player) && Hangar.of(player).hasSuit(3), "Non torna nella sala");
+            helper.assertTrue(SuitPieces.wornMark(player) == null, "Pezzi rimasti addosso");
+            finish(helper, player);
+        });
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 260)
+    public static void implantsCallFlyingPieces(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Mark mark = Marks.get(42);
+        Hangar.Bay bay = Hangar.of(player);
+        bay.store(mark, SuitPieces.createNew(mark), helper.getLevel().getGameTime());
+        helper.assertFalse(SuitCommands.onSuitKey(player), "Senza impianti il richiamo non deve funzionare");
+        bay.installImplants();
+        helper.assertTrue(SuitCommands.onSuitKey(player), "Il richiamo non è partito");
+        helper.onEachTick(() -> SuitAssembly.tick(player));
+        helper.runAfterDelay(120, () -> {
+            helper.assertTrue(SuitPieces.completeMark(player) == mark, "I pezzi non sono arrivati");
+            SuitData.setEnergy(chestplate(player), 500_000);
+            helper.assertTrue(SuitCommands.onSuitKey(player), "L'armatura non si ripone");
+            long now = helper.getLevel().getGameTime();
+            helper.assertTrue(bay.energyOf(42, now) == 500_000, "Energia persa: " + bay.energyOf(42, now));
+            helper.assertTrue(bay.energyOf(42, now + 100) == 510_000, "L'hangar deve ricaricare");
+            helper.assertTrue(countPieces(player) == 0, "Pezzi duplicati");
+            finish(helper, player);
+        });
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    public static void portableSuitsDeployAndRetract(GameTestHelper helper) {
+        ServerPlayer suitcase = player(helper);
+        ServerPlayer nano = player(helper);
+        Map<ServerPlayer, Mark> cases = Map.of(suitcase, Marks.get(5), nano, Marks.get(85));
+        cases.forEach((player, mark) -> {
+            ItemStack capsule = new ItemStack(ModItems.capsule(mark));
+            SuitData.setEnergy(capsule, 123_456);
+            player.getInventory().add(capsule);
+            helper.assertTrue(SuitCommands.onSuitKey(player), mark.modelId() + " non si apre");
+        });
+        helper.onEachTick(() -> cases.keySet().forEach(SuitAssembly::tick));
+        helper.runAfterDelay(60, () -> {
+            cases.forEach((player, mark) -> {
+                helper.assertTrue(SuitPieces.completeMark(player) == mark, mark.modelId() + " non indossata");
+                helper.assertTrue(SuitData.getEnergy(chestplate(player)) == 123_456, "Energia non trasferita");
+                helper.assertTrue(SuitCommands.onSuitKey(player), mark.modelId() + " non si richiude");
+                ItemStack capsule = player.getInventory().items.get(0);
+                helper.assertTrue(capsule.is(ModItems.capsule(mark)) && SuitData.getEnergy(capsule) == 123_456,
+                        "Contenitore non restituito");
+                helper.assertTrue(countPieces(player) == 1, "Pezzi duplicati");
+                player.discard();
+            });
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = EMPTY)
+    public static void suitSurvivesDeathAndSaving(GameTestHelper helper) {
+        ServerPlayer player = ironMan(helper, 46);
+        SuitCommands.stowOnDeath(player);
+        helper.assertTrue(Hangar.of(player).hasCompleteSuit(46) && countPieces(player) == 0, "Armatura persa alla morte");
+
+        Hangar hangar = new Hangar();
+        UUID id = UUID.randomUUID();
+        hangar.bay(id).store(Marks.get(7), SuitPieces.createNew(Marks.get(7)), 50L);
+        hangar.bay(id).installImplants();
+        Hangar.Bay restored = Hangar.load(hangar.save(new CompoundTag())).bay(id);
+        helper.assertTrue(restored.hasImplants() && restored.hasCompleteSuit(7) && restored.hasBuilt(7)
+                && restored.energyOf(7, 50L) == Marks.get(7).capacity(), "L'hangar non si salva correttamente");
+        finish(helper, player);
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 200, batch = "legione")
+    public static void ironLegionFightsForItsOwner(GameTestHelper helper) {
+        ServerPlayer player = ironMan(helper, 43);
+        helper.getLevel().addFreshEntity(player);
+        Husk husk = target(helper, player);
+        IronLegionEntity.deploy(player, Marks.get(17), 0, 1, 400);
+        // Parte lontano, fuori dalla zona che il server di prova tiene attiva
+        helper.getLevel().getEntitiesOfClass(IronLegionEntity.class, player.getBoundingBox().inflate(40.0))
+                .forEach(drone -> drone.setPos(player.position().add(0.0, 3.0, 0.0)));
+        helper.runAfterDelay(120, () -> {
+            helper.assertTrue(husk.getHealth() < husk.getMaxHealth() || !husk.isAlive(), "Il drone non ha attaccato");
+            helper.assertTrue(player.getHealth() == player.getMaxHealth(), "Il drone ha colpito il proprietario");
+            helper.getLevel().getEntitiesOfClass(IronLegionEntity.class, player.getBoundingBox().inflate(40.0))
+                    .forEach(IronLegionEntity::discard);
+            finish(helper, player);
+        });
+    }
+
+    // ------------------------------------------------------------ Thor
+
+    @GameTest(template = EMPTY)
+    public static void thorPowersHitEnemiesOnly(GameTestHelper helper) {
+        ServerPlayer player = thor(helper);
+        Husk husk = target(helper, player);
+        float health = husk.getHealth();
+        helper.assertTrue(Heroes.THOR.useAbility(player, AbilityKey.Z), "Fulmine non partito");
+        float afterStrike = husk.getHealth();
+        helper.assertTrue(afterStrike < health, "Il fulmine non ha colpito");
+        husk.invulnerableTime = 0;
+        helper.assertTrue(Heroes.THOR.useAbility(player, AbilityKey.X), "Tuono a terra non partito");
+        helper.assertTrue(husk.getHealth() < afterStrike, "Il tuono a terra non ha colpito");
+        helper.assertTrue(player.getHealth() == player.getMaxHealth(), "Thor si è fatto male da solo");
+        helper.assertFalse(Heroes.THOR.useAbility(player, AbilityKey.V), "Bifrost aperto senza Stormbreaker");
+        player.getInventory().add(new ItemStack(ModItems.STORMBREAKER.get()));
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, helper.absoluteVec(new Vec3(4.5, 1.9, 7.5)));
+        husk.discard();
+        helper.assertTrue(Heroes.THOR.useAbility(player, AbilityKey.V), "Bifrost non aperto");
+        helper.assertTrue(Heroes.THOR.useAbility(player, AbilityKey.N), "Dio del Tuono non attivato");
+        finish(helper, player);
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 120)
+    public static void mjolnirHitsAndReturnsToHand(GameTestHelper helper) {
+        ServerPlayer player = thor(helper);
+        Husk husk = target(helper, player);
+        float health = husk.getHealth();
+        ItemStack hammer = new ItemStack(ModItems.MJOLNIR.get());
+        hammer.getOrCreateTag().putString("Mark", "original");
+        player.setItemInHand(InteractionHand.MAIN_HAND, hammer);
+        helper.assertTrue(Heroes.THOR.useAbility(player, AbilityKey.C), "Lancio non riuscito");
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "Il martello deve lasciare la mano");
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(husk.getHealth() < health, "Il martello non ha colpito");
+            ItemStack returned = player.getMainHandItem();
+            helper.assertTrue(returned.is(ModItems.MJOLNIR.get()), "Il martello non è tornato in mano");
+            helper.assertTrue("original".equals(returned.getOrCreateTag().getString("Mark")), "Dati del martello persi");
+            finish(helper, player);
+        });
+    }
+
+    @GameTest(template = EMPTY)
+    public static void weaponsAreRecalledOnLogout(GameTestHelper helper) {
+        ServerPlayer player = thor(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.STORMBREAKER.get()));
+        player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        MjolnirEntity.recallAll(player);
+        helper.assertTrue(player.getMainHandItem().is(ModItems.STORMBREAKER.get()), "Arma persa all'uscita");
+        finish(helper, player);
+    }
+}

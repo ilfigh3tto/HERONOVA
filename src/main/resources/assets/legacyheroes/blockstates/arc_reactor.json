@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "legacyheroes:block/arc_reactor"
+    },
+    "lit=true": {
+      "model": "legacyheroes:block/arc_reactor_on"
+    }
+  }
+}

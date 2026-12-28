@@ -1,0 +1,7 @@
+{
+  "parent": "legacyheroes:block/ore_template",
+  "textures": {
+    "base": "minecraft:block/end_stone",
+    "overlay": "legacyheroes:block/uru_ore_overlay"
+  }
+}

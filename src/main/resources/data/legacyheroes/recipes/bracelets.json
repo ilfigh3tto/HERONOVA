@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TCT",
+    "C C",
+    "TCT"
+  ],
+  "key": {
+    "T": {
+      "tag": "forge:ingots/titanium"
+    },
+    "C": {
+      "item": "legacyheroes:stark_circuit"
+    }
+  },
+  "result": {
+    "item": "legacyheroes:bracelets",
+    "count": 1
+  }
+}

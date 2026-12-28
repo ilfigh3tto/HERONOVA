@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TCT",
+    "CNC",
+    "TCT"
+  ],
+  "key": {
+    "T": {
+      "item": "legacyheroes:gold_titanium_ingot"
+    },
+    "C": {
+      "item": "legacyheroes:stark_circuit"
+    },
+    "N": {
+      "item": "minecraft:netherite_scrap"
+    }
+  },
+  "result": {
+    "item": "legacyheroes:nanites",
+    "count": 4
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "tag": "forge:ores/palladium"
+  },
+  "result": "legacyheroes:palladium_ingot",
+  "experience": 0.9,
+  "cookingtime": 200
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "legacyheroes:item/mark_16_helmet"
+  }
+}

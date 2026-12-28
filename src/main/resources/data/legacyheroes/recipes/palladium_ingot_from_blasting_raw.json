@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": {
+    "item": "legacyheroes:raw_palladium"
+  },
+  "result": "legacyheroes:palladium_ingot",
+  "experience": 0.9,
+  "cookingtime": 100
+}

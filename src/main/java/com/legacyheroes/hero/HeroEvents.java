@@ -1,0 +1,159 @@
+package com.legacyheroes.hero;
+
+import com.legacyheroes.LegacyHeroes;
+import com.legacyheroes.entity.MjolnirEntity;
+import com.legacyheroes.item.SuitData;
+import com.legacyheroes.mark.Mark;
+import com.legacyheroes.mark.Marks;
+import com.legacyheroes.network.ImplantsPacket;
+import com.legacyheroes.network.ModNetwork;
+import com.legacyheroes.registry.ModDamageTypes;
+import com.legacyheroes.registry.ModItems;
+import com.legacyheroes.suit.Hangar;
+import com.legacyheroes.suit.SuitAssembly;
+import com.legacyheroes.suit.SuitCommands;
+import com.legacyheroes.suit.SuitPieces;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.level.GameRules;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.MissingMappingsEvent;
+
+@Mod.EventBusSubscriber(modid = LegacyHeroes.MOD_ID)
+public final class HeroEvents {
+    private static final float SUIT_PUNCH_DAMAGE = 5.0F;
+    private static final double CLOAK_VISIBILITY = 0.07;
+    /** Ultima scala nota di ogni giocatore, per ricalcolare l'ingombro solo quando cambia. */
+    private static final Map<Player, Float> KNOWN_SCALE = new WeakHashMap<>();
+
+    private HeroEvents() {
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        updateSize(event.player);
+        if (event.player instanceof ServerPlayer player) {
+            SuitAssembly.tick(player);
+            Hero hero = Heroes.wornBy(player);
+            HeroFlight.serverTick(player, hero);
+            if (hero != null) {
+                hero.serverTick(player);
+            }
+        }
+    }
+
+    private static synchronized void updateSize(Player player) {
+        float scale = IronManHero.scaleOf(player);
+        Float previous = KNOWN_SCALE.put(player, scale);
+        if (previous == null ? scale != 1.0F : previous != scale) {
+            player.refreshDimensions();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onSize(EntityEvent.Size event) {
+        // Durante la costruzione dell'entità l'inventario non esiste ancora
+        if (event.getEntity() instanceof Player player && player.getInventory() != null) {
+            float scale = IronManHero.scaleOf(player);
+            if (scale != 1.0F) {
+                event.setNewSize(event.getNewSize().scale(scale));
+                event.setNewEyeHeight(event.getNewEyeHeight() * scale);
+            }
+        }
+    }
+
+    /** Le immunità totali vanno annullate prima, così non si vedono né sentono i colpi. */
+    @SubscribeEvent
+    public static void onAttacked(LivingAttackEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && Heroes.wornBy(player) == Heroes.THOR
+                && Heroes.THOR.modifyDamage(player, event.getSource(), event.getAmount()) <= 0.0F) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onHurt(LivingHurtEvent event) {
+        if (event.getSource().getDirectEntity() instanceof ServerPlayer attacker
+                && !event.getSource().is(ModDamageTypes.ENERGY_BEAM) && !event.getSource().is(ModDamageTypes.DIVINE_LIGHTNING)) {
+            Hero hero = Heroes.wornBy(attacker);
+            Mark mark = SuitPieces.completeMark(attacker);
+            if (mark != null) {
+                event.setAmount(event.getAmount() + SUIT_PUNCH_DAMAGE * mark.power());
+            } else if (hero == Heroes.THOR) {
+                Heroes.THOR.onMeleeHit(attacker, event.getEntity());
+            }
+        }
+        if (event.getEntity() instanceof Player player) {
+            Hero hero = Heroes.wornBy(player);
+            if (hero != null) {
+                float amount = hero.modifyDamage(player, event.getSource(), event.getAmount());
+                event.setAmount(amount);
+                event.setCanceled(amount <= 0.0F);
+            }
+        }
+    }
+
+    /** Con l'occultamento attivo i mostri ti notano solo da vicinissimo, anche se indossi un'armatura. */
+    @SubscribeEvent
+    public static void onVisibility(LivingEvent.LivingVisibilityEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (SuitData.isCloaked(entity.getItemBySlot(EquipmentSlot.CHEST)) && entity.isInvisible()) {
+            event.modifyVisibility(CLOAK_VISIBILITY);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player
+                && !player.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
+            SuitCommands.stowOnDeath(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            ModNetwork.sendTo(player, new ImplantsPacket(Hangar.of(player).hasImplants()));
+        }
+    }
+
+    /** Se il giocatore esce mentre martello o armatura sono in volo, li riceve prima del salvataggio. */
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            MjolnirEntity.recallAll(player);
+            SuitAssembly.finishNow(player);
+            AbilityCooldowns.forget(player.getUUID());
+        }
+    }
+
+    /** Nella versione 0.1 esisteva solo "iron_man_*": quei pezzi diventano la Mark III. */
+    @SubscribeEvent
+    public static void onMissingMappings(MissingMappingsEvent event) {
+        for (var mapping : event.getMappings(ForgeRegistries.Keys.ITEMS, LegacyHeroes.MOD_ID)) {
+            for (ArmorItem.Type type : ArmorItem.Type.values()) {
+                if (mapping.getKey().getPath().equals("iron_man_" + type.getName())) {
+                    mapping.remap(ModItems.markPiece(Marks.get(3), type));
+                }
+            }
+        }
+    }
+}

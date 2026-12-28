@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "legacyheroes:palladium_ore",
+    "legacyheroes:deepslate_palladium_ore",
+    "legacyheroes:titanium_ore",
+    "legacyheroes:deepslate_titanium_ore",
+    "legacyheroes:uru_ore",
+    "legacyheroes:palladium_block",
+    "legacyheroes:titanium_block",
+    "legacyheroes:arc_reactor",
+    "legacyheroes:suit_fabricator",
+    "legacyheroes:suit_gantry"
+  ]
+}

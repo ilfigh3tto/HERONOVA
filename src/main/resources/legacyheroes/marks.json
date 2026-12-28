@@ -1,0 +1,1824 @@
+{
+ "tiers": {
+  "0": {
+   "energy": 0,
+   "items": {}
+  },
+  "1": {
+   "energy": 100000,
+   "items": {
+    "legacyheroes:titanium_ingot": 20,
+    "legacyheroes:stark_circuit": 4,
+    "legacyheroes:repulsor": 4,
+    "legacyheroes:mini_arc_reactor": 1
+   }
+  },
+  "2": {
+   "energy": 200000,
+   "items": {
+    "legacyheroes:gold_titanium_ingot": 24,
+    "legacyheroes:stark_circuit": 6,
+    "legacyheroes:repulsor": 4,
+    "legacyheroes:mini_arc_reactor": 1
+   }
+  },
+  "3": {
+   "energy": 300000,
+   "items": {
+    "legacyheroes:gold_titanium_ingot": 28,
+    "legacyheroes:stark_circuit": 8,
+    "legacyheroes:repulsor": 4,
+    "legacyheroes:new_element_core": 1
+   }
+  },
+  "4": {
+   "energy": 300000,
+   "items": {
+    "legacyheroes:gold_titanium_ingot": 24,
+    "legacyheroes:stark_circuit": 8,
+    "legacyheroes:repulsor": 4,
+    "legacyheroes:new_element_core": 1
+   }
+  },
+  "5": {
+   "energy": 500000,
+   "items": {
+    "legacyheroes:gold_titanium_ingot": 32,
+    "legacyheroes:stark_circuit": 12,
+    "legacyheroes:repulsor": 6,
+    "legacyheroes:new_element_core": 1,
+    "minecraft:netherite_ingot": 1
+   }
+  },
+  "6": {
+   "energy": 1000000,
+   "items": {
+    "legacyheroes:gold_titanium_ingot": 64,
+    "legacyheroes:stark_circuit": 16,
+    "legacyheroes:repulsor": 8,
+    "legacyheroes:new_element_core": 2,
+    "minecraft:netherite_ingot": 4
+   }
+  },
+  "7": {
+   "energy": 1000000,
+   "items": {
+    "legacyheroes:nanites": 16,
+    "legacyheroes:gold_titanium_ingot": 16,
+    "legacyheroes:stark_circuit": 16,
+    "legacyheroes:new_element_core": 2
+   }
+  }
+ },
+ "marks": [
+  {
+   "number": 1,
+   "name": "",
+   "film": "Iron Man (2008)",
+   "assembly": "manual",
+   "tier": 0,
+   "requires": 0,
+   "capacity": 300000,
+   "boost": 0.6,
+   "power": 0.8,
+   "defense": -1,
+   "scale": 1.0,
+   "ai": "none",
+   "traits": [
+    "no_flight"
+   ],
+   "abilities": {
+    "1": "flamethrower",
+    "2": "rocket",
+    "3": "jet_jump",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#74726C",
+    "secondary": "#4C4A46",
+    "face": "#615F5A",
+    "sleeve": "#4C4A46",
+    "thigh": "#4C4A46",
+    "reactor": "circle",
+    "features": [
+     "mk1",
+     "bulky"
+    ]
+   }
+  },
+  {
+   "number": 2,
+   "name": "",
+   "film": "Iron Man (2008)",
+   "assembly": "gantry",
+   "tier": 1,
+   "requires": 1,
+   "capacity": 500000,
+   "boost": 1.3,
+   "power": 0.9,
+   "defense": -1,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [
+    "icing"
+   ],
+   "abilities": {
+    "1": "repulsor",
+    "4": "flares",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#B2BCC8",
+    "secondary": "#8E98A4",
+    "face": "#B2BCC8",
+    "sleeve": "#8E98A4",
+    "thigh": "#8E98A4",
+    "reactor": "circle",
+    "features": [
+     "flaps"
+    ]
+   }
+  },
+  {
+   "number": 3,
+   "name": "",
+   "film": "Iron Man (2008)",
+   "assembly": "gantry",
+   "tier": 2,
+   "requires": 2,
+   "capacity": 1000000,
+   "boost": 1.4,
+   "power": 1.0,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "missiles",
+    "4": "smart_guns",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#9E181C",
+    "secondary": "#DEA83A",
+    "face": "#DEA83A",
+    "sleeve": "#DEA83A",
+    "thigh": "#DEA83A",
+    "reactor": "circle",
+    "features": []
+   }
+  },
+  {
+   "number": 4,
+   "name": "",
+   "film": "Iron Man 2 (2010)",
+   "assembly": "gantry",
+   "tier": 2,
+   "requires": 3,
+   "capacity": 1100000,
+   "boost": 1.45,
+   "power": 1.0,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "missiles",
+    "4": "flares",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#A81A1E",
+    "secondary": "#E2B048",
+    "face": "#E2B048",
+    "sleeve": "#E2B048",
+    "thigh": "#E2B048",
+    "reactor": "circle",
+    "features": [
+     "collar"
+    ]
+   }
+  },
+  {
+   "number": 5,
+   "name": "Suitcase",
+   "film": "Iron Man 2 (2010)",
+   "assembly": "suitcase",
+   "tier": 2,
+   "requires": 4,
+   "capacity": 500000,
+   "boost": 1.1,
+   "power": 0.85,
+   "defense": -1,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#A81C22",
+    "secondary": "#C2CAD2",
+    "face": "#C2CAD2",
+    "sleeve": "#C2CAD2",
+    "thigh": "#C2CAD2",
+    "reactor": "circle",
+    "features": [
+     "slim"
+    ]
+   }
+  },
+  {
+   "number": 6,
+   "name": "",
+   "film": "Iron Man 2 (2010)",
+   "assembly": "gantry",
+   "tier": 3,
+   "requires": 4,
+   "capacity": 1600000,
+   "boost": 1.55,
+   "power": 1.15,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "missiles",
+    "4": "laser",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#9E181C",
+    "secondary": "#DEA83A",
+    "face": "#DEA83A",
+    "sleeve": "#DEA83A",
+    "thigh": "#DEA83A",
+    "reactor": "triangle",
+    "features": []
+   }
+  },
+  {
+   "number": 7,
+   "name": "",
+   "film": "The Avengers (2012)",
+   "assembly": "bracelets",
+   "tier": 3,
+   "requires": 6,
+   "capacity": 1800000,
+   "boost": 1.65,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "missiles",
+    "4": "laser",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#9E181C",
+    "secondary": "#DEA83A",
+    "face": "#DEA83A",
+    "sleeve": "#DEA83A",
+    "thigh": "#DEA83A",
+    "reactor": "circle",
+    "features": [
+     "backpack",
+     "forearm_pods"
+    ]
+   }
+  },
+  {
+   "number": 8,
+   "name": "",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.6,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "missiles",
+    "4": "smart_guns",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#A3201F",
+    "secondary": "#DEA83A",
+    "face": "#DEA83A",
+    "sleeve": "#DEA83A",
+    "thigh": "#DEA83A",
+    "reactor": "circle",
+    "features": []
+   }
+  },
+  {
+   "number": 9,
+   "name": "",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.6,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "missiles",
+    "4": "laser",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#8F1A1E",
+    "secondary": "#E3B655",
+    "face": "#E3B655",
+    "sleeve": "#E3B655",
+    "thigh": "#8F1A1E",
+    "reactor": "circle",
+    "features": []
+   }
+  },
+  {
+   "number": 10,
+   "name": "",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.8,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "missiles",
+    "4": "sonic",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#A21C1C",
+    "secondary": "#C9973A",
+    "face": "#C9973A",
+    "sleeve": "#C9973A",
+    "thigh": "#C9973A",
+    "reactor": "circle",
+    "features": [
+     "boosters"
+    ]
+   }
+  },
+  {
+   "number": 11,
+   "name": "",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.6,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "missiles",
+    "4": "cloak",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#7E1519",
+    "secondary": "#2D3038",
+    "face": "#C9973A",
+    "sleeve": "#2D3038",
+    "thigh": "#2D3038",
+    "reactor": "circle",
+    "features": []
+   }
+  },
+  {
+   "number": 12,
+   "name": "",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.6,
+   "power": 1.2,
+   "defense": 1,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "missiles",
+    "4": "smart_guns",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#24262C",
+    "secondary": "#C9A24A",
+    "face": "#C9A24A",
+    "sleeve": "#B2BCC8",
+    "thigh": "#C9A24A",
+    "reactor": "circle",
+    "features": []
+   }
+  },
+  {
+   "number": 13,
+   "name": "",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.8,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "smart_guns",
+    "4": "flares",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#8B939C",
+    "secondary": "#C3CAD2",
+    "face": "#C3CAD2",
+    "sleeve": "#C3CAD2",
+    "thigh": "#C3CAD2",
+    "reactor": "rect",
+    "features": []
+   }
+  },
+  {
+   "number": 14,
+   "name": "",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.9,
+   "power": 1.0,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "missiles",
+    "4": "sonic",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#6E757E",
+    "secondary": "#24262C",
+    "face": "#B2BCC8",
+    "sleeve": "#24262C",
+    "thigh": "#24262C",
+    "reactor": "circle",
+    "features": [
+     "shoulder_pods"
+    ]
+   }
+  },
+  {
+   "number": 15,
+   "name": "Sneaky",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.6,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "cloak",
+    "4": "missiles",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#7C838A",
+    "secondary": "#2C3036",
+    "face": "#8D949B",
+    "sleeve": "#2C3036",
+    "thigh": "#2C3036",
+    "reactor": "triple",
+    "features": []
+   }
+  },
+  {
+   "number": 16,
+   "name": "Nightclub",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.6,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "cloak",
+    "4": "blades",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#1E2127",
+    "secondary": "#7D1A1E",
+    "face": "#C9973A",
+    "sleeve": "#7D1A1E",
+    "thigh": "#7D1A1E",
+    "reactor": "circle",
+    "features": [
+     "blades"
+    ]
+   }
+  },
+  {
+   "number": 17,
+   "name": "Heartbreaker",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.3,
+   "power": 1.45,
+   "defense": 1,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "mega_beam",
+    "3": "missiles",
+    "4": "energy_shield",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#A81C1C",
+    "secondary": "#D9A63C",
+    "face": "#D9A63C",
+    "sleeve": "#D9A63C",
+    "thigh": "#D9A63C",
+    "reactor": "big",
+    "features": [
+     "bulky"
+    ]
+   }
+  },
+  {
+   "number": 18,
+   "name": "Casanova",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.6,
+   "power": 1.35,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "mega_beam",
+    "3": "cloak",
+    "4": "missiles",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#25282F",
+    "secondary": "#B2BCC8",
+    "face": "#B2BCC8",
+    "sleeve": "#B2BCC8",
+    "thigh": "#B2BCC8",
+    "reactor": "big",
+    "features": []
+   }
+  },
+  {
+   "number": 19,
+   "name": "Tiger",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 2.2,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "sonic",
+    "4": "missiles",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#A11D1D",
+    "secondary": "#7F868E",
+    "face": "#DEA83A",
+    "sleeve": "#7F868E",
+    "thigh": "#7F868E",
+    "reactor": "circle",
+    "features": [
+     "boosters"
+    ]
+   }
+  },
+  {
+   "number": 20,
+   "name": "Python",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 3500000,
+   "boost": 1.9,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [
+    "efficient"
+   ],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "sonic",
+    "4": "flares",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#26282D",
+    "secondary": "#CFA143",
+    "face": "#CFA143",
+    "sleeve": "#CFA143",
+    "thigh": "#CFA143",
+    "reactor": "circle",
+    "features": []
+   }
+  },
+  {
+   "number": 21,
+   "name": "Midas",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 2.2,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "sonic",
+    "4": "flares",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#D9A93F",
+    "secondary": "#EBC76A",
+    "face": "#EBC76A",
+    "sleeve": "#EBC76A",
+    "thigh": "#C08F2C",
+    "reactor": "circle",
+    "features": []
+   }
+  },
+  {
+   "number": 22,
+   "name": "Hot Rod",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.6,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "smart_guns",
+    "4": "missiles",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#23252B",
+    "secondary": "#C6CCD3",
+    "face": "#C6CCD3",
+    "sleeve": "#23252B",
+    "thigh": "#C6CCD3",
+    "reactor": "rect",
+    "features": [
+     "flames"
+    ]
+   }
+  },
+  {
+   "number": 23,
+   "name": "Shades",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.6,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [
+    "fireproof"
+   ],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "flamethrower",
+    "4": "flares",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#8A8474",
+    "secondary": "#5B5A4C",
+    "face": "#D2A23A",
+    "sleeve": "#5B5A4C",
+    "thigh": "#5B5A4C",
+    "reactor": "rect",
+    "features": [
+     "camo"
+    ]
+   }
+  },
+  {
+   "number": 24,
+   "name": "Tank",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.3,
+   "power": 1.35,
+   "defense": 2,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "mega_beam",
+    "3": "energy_shield",
+    "4": "missiles",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#6B4E35",
+    "secondary": "#565C65",
+    "face": "#D9A63C",
+    "sleeve": "#565C65",
+    "thigh": "#565C65",
+    "reactor": "big",
+    "features": [
+     "bulky",
+     "shoulder_pods"
+    ]
+   }
+  },
+  {
+   "number": 25,
+   "name": "Striker",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.35,
+   "power": 1.2,
+   "defense": 1,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [
+    "fireproof"
+   ],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "jackhammer",
+    "4": "missiles",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#E0B020",
+    "secondary": "#24262C",
+    "face": "#E0B020",
+    "sleeve": "#24262C",
+    "thigh": "#24262C",
+    "reactor": "thin_rect",
+    "features": [
+     "bulky",
+     "jackhammer_both"
+    ]
+   }
+  },
+  {
+   "number": 26,
+   "name": "Gamma",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.35,
+   "power": 1.2,
+   "defense": 1,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [
+    "fireproof",
+    "radiation"
+   ],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "jackhammer",
+    "4": "flares",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#3F7D3C",
+    "secondary": "#AEB6BE",
+    "face": "#DDE2E6",
+    "sleeve": "#AEB6BE",
+    "thigh": "#AEB6BE",
+    "reactor": "thin_rect",
+    "features": [
+     "bulky",
+     "jackhammer_both"
+    ]
+   }
+  },
+  {
+   "number": 27,
+   "name": "Disco",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.6,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "cloak",
+    "4": "laser",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#D9702A",
+    "secondary": "#2F5FA8",
+    "face": "#2F5FA8",
+    "sleeve": "#2F5FA8",
+    "thigh": "#2F5FA8",
+    "reactor": "circle",
+    "features": []
+   }
+  },
+  {
+   "number": 28,
+   "name": "Jack",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.6,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [
+    "radiation"
+   ],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "emp",
+    "4": "missiles",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#2B2D31",
+    "secondary": "#D8B02C",
+    "face": "#D8B02C",
+    "sleeve": "#D8B02C",
+    "thigh": "#D8B02C",
+    "reactor": "circle",
+    "features": [
+     "hazard"
+    ]
+   }
+  },
+  {
+   "number": 29,
+   "name": "Fiddler",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.6,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "jackhammer",
+    "4": "sonic",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#C8682A",
+    "secondary": "#2B2D31",
+    "face": "#D9A63C",
+    "sleeve": "#2B2D31",
+    "thigh": "#2B2D31",
+    "reactor": "circle",
+    "features": [
+     "jackhammer_left"
+    ]
+   }
+  },
+  {
+   "number": 30,
+   "name": "Blue Steel",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 2800000,
+   "boost": 1.6,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [
+    "efficient"
+   ],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "blades",
+    "4": "missiles",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#2C4F8C",
+    "secondary": "#BCC5CF",
+    "face": "#BCC5CF",
+    "sleeve": "#BCC5CF",
+    "thigh": "#BCC5CF",
+    "reactor": "triangle",
+    "features": [
+     "blades"
+    ]
+   }
+  },
+  {
+   "number": 31,
+   "name": "Piston",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 2600000,
+   "boost": 2.1,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [
+    "efficient"
+   ],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "sonic",
+    "4": "missiles",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#3C6194",
+    "secondary": "#C3CAD2",
+    "face": "#C3CAD2",
+    "sleeve": "#C3CAD2",
+    "thigh": "#C3CAD2",
+    "reactor": "circle",
+    "features": []
+   }
+  },
+  {
+   "number": 32,
+   "name": "Romeo",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.6,
+   "power": 1.35,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "mega_beam",
+    "3": "missiles",
+    "4": "flares",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#7F8FA6",
+    "secondary": "#A32A26",
+    "face": "#D9A63C",
+    "sleeve": "#A32A26",
+    "thigh": "#A32A26",
+    "reactor": "big",
+    "features": []
+   }
+  },
+  {
+   "number": 33,
+   "name": "Silver Centurion",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 3000000,
+   "boost": 1.6,
+   "power": 1.35,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [
+    "efficient"
+   ],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "blades",
+    "4": "laser",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#A8171C",
+    "secondary": "#C6CED6",
+    "face": "#C6CED6",
+    "sleeve": "#C6CED6",
+    "thigh": "#C6CED6",
+    "reactor": "triangle",
+    "features": [
+     "blades",
+     "angular"
+    ]
+   }
+  },
+  {
+   "number": 34,
+   "name": "Southpaw",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.35,
+   "power": 1.2,
+   "defense": 1,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "claw",
+    "4": "energy_shield",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#9A2E26",
+    "secondary": "#B99A58",
+    "face": "#B99A58",
+    "sleeve": "#B99A58",
+    "thigh": "#B99A58",
+    "reactor": "circle",
+    "features": [
+     "bulky",
+     "claw_left"
+    ]
+   }
+  },
+  {
+   "number": 35,
+   "name": "Red Snapper",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.35,
+   "power": 1.2,
+   "defense": 1,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "claw",
+    "4": "laser",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#C4201F",
+    "secondary": "#5A616B",
+    "face": "#5A616B",
+    "sleeve": "#5A616B",
+    "thigh": "#5A616B",
+    "reactor": "circle",
+    "features": [
+     "bulky",
+     "claw_both"
+    ]
+   }
+  },
+  {
+   "number": 36,
+   "name": "Peacemaker",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.35,
+   "power": 1.2,
+   "defense": 1,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "emp",
+    "4": "energy_shield",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#B5392A",
+    "secondary": "#7C838B",
+    "face": "#7C838B",
+    "sleeve": "#7C838B",
+    "thigh": "#7C838B",
+    "reactor": "circle",
+    "features": [
+     "bulky"
+    ]
+   }
+  },
+  {
+   "number": 37,
+   "name": "Hammerhead",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.35,
+   "power": 1.2,
+   "defense": 1,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [
+    "deep_sea"
+   ],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "sonar",
+    "4": "missiles",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#C79A3C",
+    "secondary": "#28466E",
+    "face": "#28466E",
+    "sleeve": "#28466E",
+    "thigh": "#28466E",
+    "reactor": "circle",
+    "features": [
+     "bulky",
+     "headlights"
+    ]
+   }
+  },
+  {
+   "number": 38,
+   "name": "Igor",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 0.9,
+   "power": 1.4,
+   "defense": 3,
+   "scale": 1.3,
+   "ai": "jarvis",
+   "traits": [
+    "heavy"
+   ],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "ground_slam",
+    "4": "claw",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#46607E",
+    "secondary": "#7E8791",
+    "face": "#7E8791",
+    "sleeve": "#7E8791",
+    "thigh": "#7E8791",
+    "reactor": "circle",
+    "features": [
+     "bulky",
+     "hunch",
+     "hazard_trim"
+    ]
+   }
+  },
+  {
+   "number": 39,
+   "name": "Gemini",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 2.1,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [
+    "space"
+   ],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "sonic",
+    "4": "missiles",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#E2E5E8",
+    "secondary": "#2B2D31",
+    "face": "#D9A63C",
+    "sleeve": "#2B2D31",
+    "thigh": "#2B2D31",
+    "reactor": "circle",
+    "features": [
+     "boosters",
+     "backpack"
+    ]
+   }
+  },
+  {
+   "number": 40,
+   "name": "Shotgun",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 2.5,
+   "power": 1.2,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "sonic",
+    "4": "laser",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#C9CED4",
+    "secondary": "#C9A75A",
+    "face": "#C9CED4",
+    "sleeve": "#C9A75A",
+    "thigh": "#C9A75A",
+    "reactor": "circle",
+    "features": []
+   }
+  },
+  {
+   "number": 41,
+   "name": "Bones",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 4,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 2.0,
+   "power": 1.2,
+   "defense": -1,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "sonic",
+    "4": "missiles",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#202227",
+    "secondary": "#C99A3A",
+    "face": "#C99A3A",
+    "sleeve": "#C99A3A",
+    "thigh": "#C99A3A",
+    "reactor": "circle",
+    "features": [
+     "skeleton",
+     "slim"
+    ]
+   }
+  },
+  {
+   "number": 42,
+   "name": "Prodigal Son",
+   "film": "Iron Man 3 (2013)",
+   "assembly": "implants",
+   "tier": 5,
+   "requires": 7,
+   "capacity": 1800000,
+   "boost": 1.7,
+   "power": 1.25,
+   "defense": 0,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "missiles",
+    "4": "house_party",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#D6AF5A",
+    "secondary": "#8E1A1E",
+    "face": "#D6AF5A",
+    "sleeve": "#D6AF5A",
+    "thigh": "#D6AF5A",
+    "reactor": "circle",
+    "features": [
+     "red_helmet"
+    ]
+   }
+  },
+  {
+   "number": 43,
+   "name": "",
+   "film": "Avengers: Age of Ultron (2015)",
+   "assembly": "implants",
+   "tier": 5,
+   "requires": 42,
+   "capacity": 2400000,
+   "boost": 1.8,
+   "power": 1.35,
+   "defense": 1,
+   "scale": 1.0,
+   "ai": "jarvis",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "missiles",
+    "4": "sentry",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#9E181C",
+    "secondary": "#DEA83A",
+    "face": "#DEA83A",
+    "sleeve": "#DEA83A",
+    "thigh": "#DEA83A",
+    "reactor": "circle",
+    "features": []
+   }
+  },
+  {
+   "number": 44,
+   "name": "Hulkbuster",
+   "film": "Avengers: Age of Ultron (2015)",
+   "assembly": "drop",
+   "tier": 6,
+   "requires": 43,
+   "capacity": 6000000,
+   "boost": 1.0,
+   "power": 2.2,
+   "defense": 5,
+   "scale": 1.7,
+   "ai": "jarvis",
+   "traits": [
+    "heavy"
+   ],
+   "abilities": {
+    "1": "repulsor",
+    "2": "mega_beam",
+    "3": "ground_slam",
+    "4": "rapid_punch",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#A01A1C",
+    "secondary": "#D3A03C",
+    "face": "#D3A03C",
+    "sleeve": "#D3A03C",
+    "thigh": "#D3A03C",
+    "reactor": "circle",
+    "features": [
+     "hulkbuster"
+    ]
+   }
+  },
+  {
+   "number": 45,
+   "name": "",
+   "film": "Avengers: Age of Ultron (2015)",
+   "assembly": "implants",
+   "tier": 5,
+   "requires": 43,
+   "capacity": 2800000,
+   "boost": 1.9,
+   "power": 1.45,
+   "defense": 1,
+   "scale": 1.0,
+   "ai": "friday",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "laser",
+    "4": "sentry",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#A5161B",
+    "secondary": "#D0A24A",
+    "face": "#D0A24A",
+    "sleeve": "#A5161B",
+    "thigh": "#D0A24A",
+    "reactor": "hexagon",
+    "features": [
+     "smooth"
+    ]
+   }
+  },
+  {
+   "number": 46,
+   "name": "",
+   "film": "Captain America: Civil War (2016)",
+   "assembly": "implants",
+   "tier": 5,
+   "requires": 45,
+   "capacity": 3000000,
+   "boost": 2.1,
+   "power": 1.5,
+   "defense": 1,
+   "scale": 1.0,
+   "ai": "friday",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "missiles",
+    "4": "laser",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#A0191D",
+    "secondary": "#C2C8CE",
+    "face": "#D3A84C",
+    "sleeve": "#C2C8CE",
+    "thigh": "#C2C8CE",
+    "reactor": "pentagon",
+    "features": [
+     "body_reactors"
+    ]
+   }
+  },
+  {
+   "number": 47,
+   "name": "",
+   "film": "Spider-Man: Homecoming (2017)",
+   "assembly": "implants",
+   "tier": 5,
+   "requires": 46,
+   "capacity": 3000000,
+   "boost": 2.0,
+   "power": 1.5,
+   "defense": 1,
+   "scale": 1.0,
+   "ai": "friday",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "laser",
+    "4": "sentry",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#A8191D",
+    "secondary": "#C9CFD5",
+    "face": "#D3A84C",
+    "sleeve": "#C9CFD5",
+    "thigh": "#D3A84C",
+    "reactor": "pentagon",
+    "features": [
+     "body_reactors"
+    ]
+   }
+  },
+  {
+   "number": 48,
+   "name": "Hulkbuster 2.0",
+   "film": "Avengers: Infinity War (2018)",
+   "assembly": "drop",
+   "tier": 6,
+   "requires": 44,
+   "capacity": 7000000,
+   "boost": 1.15,
+   "power": 2.4,
+   "defense": 6,
+   "scale": 1.7,
+   "ai": "friday",
+   "traits": [
+    "heavy"
+   ],
+   "abilities": {
+    "1": "repulsor",
+    "2": "mega_beam",
+    "3": "ground_slam",
+    "4": "missiles",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#7E1418",
+    "secondary": "#C99B40",
+    "face": "#C99B40",
+    "sleeve": "#A9B1BA",
+    "thigh": "#C99B40",
+    "reactor": "circle",
+    "features": [
+     "hulkbuster"
+    ]
+   }
+  },
+  {
+   "number": 49,
+   "name": "Rescue",
+   "film": "Avengers: Endgame (2019)",
+   "assembly": "implants",
+   "tier": 5,
+   "requires": 47,
+   "capacity": 3200000,
+   "boost": 2.0,
+   "power": 1.45,
+   "defense": 1,
+   "scale": 1.0,
+   "ai": "friday",
+   "traits": [],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "energy_shield",
+    "4": "rescue_field",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#4B559E",
+    "secondary": "#BFC7D2",
+    "face": "#BFC7D2",
+    "sleeve": "#BFC7D2",
+    "thigh": "#BFC7D2",
+    "reactor": "triangle",
+    "features": [
+     "slim",
+     "boosters"
+    ]
+   }
+  },
+  {
+   "number": 50,
+   "name": "Bleeding Edge",
+   "film": "Avengers: Infinity War (2018)",
+   "assembly": "nano",
+   "tier": 7,
+   "requires": 47,
+   "capacity": 5000000,
+   "boost": 2.4,
+   "power": 1.8,
+   "defense": 2,
+   "scale": 1.0,
+   "ai": "friday",
+   "traits": [
+    "self_repair",
+    "space"
+   ],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "nano_blade",
+    "4": "nano_shield",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#A3141A",
+    "secondary": "#D8A23E",
+    "face": "#D8A23E",
+    "sleeve": "#A3141A",
+    "thigh": "#A3141A",
+    "reactor": "rounded",
+    "features": [
+     "nano"
+    ]
+   }
+  },
+  {
+   "number": 85,
+   "name": "",
+   "film": "Avengers: Endgame (2019)",
+   "assembly": "nano",
+   "tier": 7,
+   "requires": 50,
+   "capacity": 8000000,
+   "boost": 2.6,
+   "power": 2.2,
+   "defense": 4,
+   "scale": 1.0,
+   "ai": "friday",
+   "traits": [
+    "self_repair",
+    "space",
+    "efficient"
+   ],
+   "abilities": {
+    "1": "repulsor",
+    "2": "unibeam",
+    "3": "nano_lightning",
+    "4": "nano_shield",
+    "5": "visor",
+    "6": "suit"
+   },
+   "look": {
+    "primary": "#A0151B",
+    "secondary": "#E0AE48",
+    "face": "#E0AE48",
+    "sleeve": "#E0AE48",
+    "thigh": "#A0151B",
+    "reactor": "rounded",
+    "features": [
+     "nano",
+     "plated"
+    ]
+   }
+  }
+ ]
+}

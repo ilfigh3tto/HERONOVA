@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "legacyheroes:block/suit_fabricator"
+    }
+  }
+}

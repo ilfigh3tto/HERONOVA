@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TCT",
+    "GDG",
+    "TCT"
+  ],
+  "key": {
+    "T": {
+      "item": "legacyheroes:gold_titanium_ingot"
+    },
+    "C": {
+      "item": "legacyheroes:stark_circuit"
+    },
+    "G": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "item": "legacyheroes:repulsor",
+    "count": 1
+  }
+}

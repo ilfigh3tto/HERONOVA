@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "LUL",
+    "U U",
+    "U U"
+  ],
+  "key": {
+    "U": {
+      "item": "legacyheroes:uru_ingot"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    }
+  },
+  "result": {
+    "item": "legacyheroes:thor_leggings",
+    "count": 1
+  }
+}

@@ -1,0 +1,110 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[7.0,8)'
+    id 'net.minecraftforge.renamer' version '1.1.8+'
+}
+
+version = "${minecraft_version}-${mod_version}"
+group = mod_group_id
+base.archivesName = mod_id
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: mapping_channel, version: minecraft_version
+
+    runs {
+        configureEach {
+            workingDir.convention layout.projectDirectory.dir('run')
+            systemProperty 'forge.enabledGameTestNamespaces', mod_id
+            // Traduce i mixin delle librerie (GeckoLib) nei nomi usati durante lo sviluppo
+            systemProperty 'mixin.env.remapRefMap', 'true'
+        }
+
+        register('client') {
+            // gradlew runClient -Pfoto: scatta le foto di controllo in run-photo/screenshots e si chiude
+            if (providers.gradleProperty('foto').isPresent()) {
+                workingDir = layout.projectDirectory.dir('run-photo')
+                systemProperty 'legacyheroes.photo', 'true'
+            }
+        }
+
+        register('server') {
+            args '--nogui'
+        }
+
+        // Avvia un server temporaneo, esegue i test automatici e si chiude
+        register('gameTestServer') {
+            workingDir = layout.projectDirectory.dir('run-test')
+        }
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content {
+            includeGroup 'software.bernie.geckolib'
+        }
+    }
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:$minecraft_version-$forge_version")
+    implementation renamer.dependency("software.bernie.geckolib:geckolib-forge-$minecraft_version:$geckolib_version")
+}
+
+// Sostituisce ${...} dentro mods.toml e pack.mcmeta con i valori di gradle.properties
+tasks.named('processResources', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version_range: minecraft_version_range,
+            forge_version_range    : forge_version_range,
+            loader_version_range   : loader_version_range,
+            geckolib_version_range : geckolib_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+    ]
+    inputs.property('replaceProperties', replaceProperties)
+
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties
+    }
+}
+
+tasks.named('jar', Jar) {
+    manifest {
+        attributes([
+                'Specification-Title'   : mod_id,
+                'Specification-Vendor'  : mod_authors,
+                'Specification-Version' : '1',
+                'Implementation-Title'  : mod_name,
+                'Implementation-Version': mod_version,
+                'Implementation-Vendor' : mod_authors
+        ])
+    }
+    // I test servono solo durante lo sviluppo
+    exclude 'com/legacyheroes/gametest/**', 'data/legacyheroes/structures/test_*.nbt'
+    // Versione per sviluppatori: NON va nella cartella mods
+    archiveClassifier = 'unobfuscated'
+}
+
+renamer.mappings.from minecraft.dependency.toSrgFile
+
+// Versione da mettere nella cartella mods
+renamer.classes(tasks.named('jar', Jar)) {
+    archiveClassifier = ''
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
