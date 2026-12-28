@@ -48,6 +48,10 @@ public class MjolnirItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                && stack.is(com.legacyheroes.registry.ModItems.MJOLNIR.get()) && !com.legacyheroes.hero.Worthiness.mayLift(serverPlayer)) {
+            return InteractionResultHolder.fail(stack);
+        }
         if (!level.isClientSide) {
             int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().selected : Inventory.SLOT_OFFHAND;
             MjolnirEntity hammer = new MjolnirEntity(level, player, stack.copy(), slot);

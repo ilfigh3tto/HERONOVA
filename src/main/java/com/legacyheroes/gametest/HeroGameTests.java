@@ -21,6 +21,8 @@ import com.legacyheroes.hero.Profile;
 import com.legacyheroes.hero.Reactor;
 import com.legacyheroes.hero.SkySlam;
 import com.legacyheroes.hero.ThorHero;
+import com.legacyheroes.hero.Worthiness;
+import com.legacyheroes.hero.Mentors;
 import com.legacyheroes.item.SuitData;
 import com.legacyheroes.mark.Mark;
 import com.legacyheroes.mark.Marks;
@@ -98,6 +100,7 @@ public class HeroGameTests {
 
     private static ServerPlayer thor(GameTestHelper helper) {
         ServerPlayer player = player(helper);
+        Profile.of(player).setValor(100);
         player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ModItems.THOR_HELMET.get()));
         player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.THOR_CHESTPLATE.get()));
         player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(ModItems.THOR_LEGGINGS.get()));
@@ -586,6 +589,40 @@ public class HeroGameTests {
             Palladium.tick(player);
         }
         helper.assertTrue(profile.toxicity() == 0.0F, "Il nuovo elemento deve guarire: " + profile.toxicity());
+        finish(helper, player);
+    }
+
+    @GameTest(template = EMPTY)
+    public static void gammaMentorOnlyRewardsOnce(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SLIME_BALL, 32));
+        for (int visit = 0; visit < 3; visit++) {
+            Mentors.visit(player, Mentors.Path.GAMMA);
+        }
+        helper.assertTrue(player.getInventory().countItem(ModItems.GAMMA_SERUM.get()) == 1, "Ricompensa duplicata o mancante");
+        helper.assertTrue(player.getInventory().countItem(Items.SLIME_BALL) == 16, "Costo errato");
+        finish(helper, player);
+    }
+
+    @GameTest(template = EMPTY, batch = "degno")
+    public static void onlyTheWorthyLiftMjolnir(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Vec3 spot = helper.absoluteVec(new Vec3(4.5, 2.0, 4.5));
+        helper.assertTrue(MjolnirEntity.plant(helper.getLevel(), spot, new ItemStack(ModItems.MJOLNIR.get()), false), "Martello non piantato");
+        MjolnirEntity hammer = helper.getLevel().getEntitiesOfClass(MjolnirEntity.class, new net.minecraft.world.phys.AABB(spot, spot).inflate(2.0)).get(0);
+        hammer.setOnGround(true);
+        hammer.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(!hammer.isRemoved() && player.getMainHandItem().isEmpty(), "Un indegno lo ha sollevato");
+        Worthiness.award(player, 60);
+        Worthiness.award(player, 60);
+        helper.assertTrue(Profile.of(player).valor() == 100 && Worthiness.mayLift(player), "Valore non accumulato");
+        hammer.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(hammer.isRemoved() && player.getMainHandItem().is(ModItems.MJOLNIR.get()), "Il degno non lo solleva");
+        helper.assertTrue(Heroes.THOR.isWornBy(player), "La prima presa deve trasformare in Thor");
+        Worthiness.award(player, -40);
+        Worthiness.checkHands(player);
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "Chi perde il valore deve lasciarlo cadere");
+        helper.killAllEntities();
         finish(helper, player);
     }
 

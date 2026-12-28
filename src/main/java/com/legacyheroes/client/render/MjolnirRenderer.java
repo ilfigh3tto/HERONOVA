@@ -27,9 +27,9 @@ public class MjolnirRenderer extends EntityRenderer<MjolnirEntity> {
     public void render(MjolnirEntity entity, float yaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffers, int packedLight) {
         poseStack.pushPose();
-        poseStack.translate(0.0F, entity.getBbHeight() / 2.0F, 0.0F);
+        poseStack.translate(0.0F, entity.planted() ? 0.50F : entity.getBbHeight() / 2.0F, 0.0F);
         poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTick, entity.yRotO, entity.getYRot())));
-        poseStack.mulPose(Axis.XP.rotationDegrees((entity.tickCount + partialTick) * SPIN_DEGREES_PER_TICK));
+        poseStack.mulPose(Axis.XP.rotationDegrees(entity.planted() ? 180.0F : (entity.tickCount + partialTick) * SPIN_DEGREES_PER_TICK));
         itemRenderer.renderStatic(entity.getItem(), ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY,
                 poseStack, buffers, entity.level(), entity.getId());
         poseStack.popPose();

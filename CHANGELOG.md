@@ -1,5 +1,11 @@
 # Registro delle modifiche
 
+## 0.6.0
+
+- Mjolnir cade dai temporali e rimane nel mondo: niente raccolta automatica, nemmeno lasciandolo cadere con Q. Prima presa degna: fulmine e costume di Thor.
+- Valore persistente da 0 a 100; consulta `/valore`. Incursioni, difesa di villici, cure e boss premiano; uccidere innocenti penalizza. I crateri rispettano `mobGriefing`.
+- Incarichi Survival presso fabbricanti di frecce, bibliotecari e chierici; ricompense individuali senza sostituire gli scambi normali.
+
 ## 0.5.0
 
 ### Equipaggiamento e volo

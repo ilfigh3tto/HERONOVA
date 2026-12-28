@@ -153,6 +153,16 @@ della Legione di Ferro (Mark 8-41) sono un'interpretazione.
 
 </details>
 
+## Diventare degni e trovare i poteri in Survival
+
+Durante un temporale, un martello può cadere vicino a ciascun giocatore. Il messaggio indica le coordinate. Dopo **Q** resta piantato, non sparisce e non si raccoglie camminandoci sopra. Clic destro con la mano principale vuota: servono 100 punti e, per la prima trasformazione, quattro slot armatura liberi. Se perdi la dignità non puoi impugnarlo. Anche un martello costruito richiede Valore.
+
+`/valore` mostra i punti. Mostro eliminato in un villaggio: +4; predone in un'incursione: +8; prima vittoria dell'incursione: +25; prima cura di un villico zombi: +30; Wither o drago: +40. Uccidere un villico, un golem o un animale addomesticato: −40. In creativa un operatore può usare `/valore prova`. Gli impatti non distruggono il terreno con `mobGriefing false`; il fuoco è un effetto visivo.
+
+![Mjolnir cade, si pianta e trasforma il giocatore](anteprime/martello.png)
+
+**Incarichi**: Maiusc + clic destro su un villico adulto, poi torna con i campioni nella mano. Fabbricante di frecce: 8 occhi di ragno per il lanciaragnatele. Bibliotecario: 12 schegge di ametista per l'anello a fionda. Chierico: 16 palle di slime per il siero gamma. Una ricompensa per incarico e giocatore; gli altri pezzi hanno ricette. Gli scambi normali restano invariati.
+
 ## Thor
 
 Palladio e titanio si trovano sottoterra; l'**uru** nell'End, con un piccone di diamante. Con l'uru si forgiano il

@@ -67,6 +67,7 @@ public final class HeroEvents {
                 hero.serverTick(player);
             }
             Combat.tick(player, hero);
+            Worthiness.checkHands(player);
             Palladium.tick(player);
             Landing.tick(player, hero);
         }

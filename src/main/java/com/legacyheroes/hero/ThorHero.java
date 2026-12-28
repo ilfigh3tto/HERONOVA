@@ -237,7 +237,7 @@ public class ThorHero extends Hero {
         return true;
     }
 
-    private static void animate(ServerPlayer player, String animation) {
+    public static void animate(ServerPlayer player, String animation) {
         ModNetwork.sendToTracking(player, new HeroAnimationPacket(player.getId(), animation));
     }
 

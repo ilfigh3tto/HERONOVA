@@ -181,6 +181,7 @@ public final class PhotoTour {
 
     private static void dressThor(String weapon) {
         undress();
+        onServer(player -> com.legacyheroes.hero.Profile.of(player).setValor(100));
         commands("item replace entity @p armor.head with legacyheroes:thor_helmet",
                 "item replace entity @p armor.chest with legacyheroes:thor_chestplate",
                 "item replace entity @p armor.legs with legacyheroes:thor_leggings",
@@ -308,6 +309,7 @@ public final class PhotoTour {
         scenes.put("unibeam", PhotoTour::unibeam);
         scenes.put("acqua", PhotoTour::overWater);
         scenes.put("scalata", PhotoTour::climbing);
+        scenes.put("martello", PhotoTour::worthy);
         scenes.put("crepe", PhotoTour::hardLandings);
         scenes.put("schede", PhotoTour::creativeTabs);
         scenes.put("parata", PhotoTour::parade);
@@ -978,6 +980,31 @@ public final class PhotoTour {
             MINECRAFT.options.keySprint.setDown(false);
             fly(false);
         });
+    }
+
+    private static void worthy() {
+        then(10, () -> {
+            undress();
+            commands("kill @e[type=!player]", "time set 13000", "weather thunder", "tp @p 160.5 -60 0.5 90 0");
+            onServer(player -> com.legacyheroes.entity.MjolnirEntity.plant(player.serverLevel(), new Vec3(156.5, -30.0, 0.5),
+                    new ItemStack(com.legacyheroes.registry.ModItems.MJOLNIR.get()), true));
+            film(162.0, -57.0, 6.0, 156.5, -58.0, 0.5, 70);
+        });
+        photo(10, "d01_cade");
+        photo(10, "d02_impatto");
+        photo(20, "d03_a_terra");
+        then(1, () -> film(157.6, -59.0, 1.6, 156.5, -59.7, 0.5, 60));
+        photo(10, "d04_capovolto");
+        then(1, () -> {
+            commands("tp @p 157.8 -60 0.5 90 20");
+            onServer(player -> com.legacyheroes.hero.Worthiness.award(player, 100));
+        });
+        then(10, () -> onServer(player -> player.level().getEntitiesOfClass(com.legacyheroes.entity.MjolnirEntity.class, player.getBoundingBox().inflate(6.0))
+                .forEach(hammer -> hammer.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND))));
+        then(1, () -> film(160.5, -58.0, 3.6, 157.8, -58.6, 0.5, 60));
+        photo(6, "d05_degno");
+        photo(20, "d06_thor");
+        then(1, () -> commands("weather clear"));
     }
 
     private static void climbing() {

@@ -193,7 +193,8 @@ public class PortalEntity extends Entity {
 
     private void welcome(ServerLevel level) {
         Vec3 normal = Vec3.directionFromRotation(0.0F, getYRot());
-        for (Entity entity : level.getEntities(this, getBoundingBox().inflate(0.4), candidate -> candidate.isAlive() && !(candidate instanceof PortalEntity))) {
+        for (Entity entity : level.getEntities(this, getBoundingBox().inflate(0.4), candidate -> candidate.isAlive() && !(candidate instanceof PortalEntity)
+                && !(candidate instanceof MjolnirEntity hammer && hammer.planted()))) {
             Vec3 offset = entity.getBoundingBox().getCenter().subtract(position().add(0.0, RADIUS, 0.0));
             boolean onPlane = Math.abs(offset.dot(normal)) < 0.5 && offset.lengthSqr() < RADIUS * RADIUS * 1.4;
             if (onPlane && level.getGameTime() - entity.getPersistentData().getLong(LAST_TRIP) > COOLDOWN) {

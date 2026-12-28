@@ -1,6 +1,11 @@
 package com.legacyheroes.entity;
 
 import com.legacyheroes.hero.Heroes;
+import com.legacyheroes.hero.Worthiness;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
 import com.legacyheroes.hero.ThorHero;
 import com.legacyheroes.item.MjolnirItem;
 import com.legacyheroes.registry.ModDamageTypes;
@@ -36,6 +41,9 @@ public class MjolnirEntity extends ThrowableItemProjectile {
     private static final double CATCH_DISTANCE = 2.0;
     private static final float THOR_BONUS_DAMAGE = 8.0F;
 
+    private static final EntityDataAccessor<Boolean> PLANTED =
+            SynchedEntityData.defineId(MjolnirEntity.class, EntityDataSerializers.BOOLEAN);
+    private boolean meteor;
     private int returnSlot = -1;
     private int outboundTicks;
 
@@ -53,6 +61,7 @@ public class MjolnirEntity extends ThrowableItemProjectile {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(RETURNING, false);
+        entityData.define(PLANTED, false);
     }
 
     @Override
@@ -73,8 +82,60 @@ public class MjolnirEntity extends ThrowableItemProjectile {
         entityData.set(RETURNING, true);
     }
 
+    public static boolean plant(ServerLevel level, Vec3 position, ItemStack original, boolean fallingStar) {
+        MjolnirEntity hammer = new MjolnirEntity(ModEntities.MJOLNIR.get(), level);
+        hammer.setPos(position);
+        hammer.setItem(original.copy());
+        hammer.entityData.set(PLANTED, true);
+        hammer.meteor = fallingStar;
+        return level.addFreshEntity(hammer);
+    }
+
+    public boolean planted() {
+        return entityData.get(PLANTED);
+    }
+
+    @Override
+    public boolean isPickable() {
+        return planted();
+    }
+
+    @Override
+    public InteractionResult interact(Player player, InteractionHand hand) {
+        if (!planted() || isRemoved() || hand != InteractionHand.MAIN_HAND) {
+            return InteractionResult.PASS;
+        }
+        if (player instanceof ServerPlayer serverPlayer && onGround() && Worthiness.claim(serverPlayer, getItem())) {
+            discard();
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    private void fall() {
+        baseTick();
+        if (!(level() instanceof ServerLevel level)) {
+            return;
+        }
+        double speed = meteor ? -1.4 : Math.max(-1.0, getDeltaMovement().y - 0.08);
+        setDeltaMovement(0, speed, 0);
+        move(MoverType.SELF, getDeltaMovement());
+        if (meteor && onGround()) {
+            meteor = false;
+            Worthiness.impact(level, position());
+        } else if (meteor && tickCount % 6 == 0) {
+            ThorHero.skyLightning(level, position(), false);
+        }
+        if (onGround()) {
+            setDeltaMovement(Vec3.ZERO);
+        }
+    }
+
     @Override
     public void tick() {
+        if (planted()) {
+            fall();
+            return;
+        }
         if (level().isClientSide) {
             level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.3, getZ(), 0.0, 0.0, 0.0);
         }
@@ -167,6 +228,8 @@ public class MjolnirEntity extends ThrowableItemProjectile {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putBoolean("Planted", planted());
+        tag.putBoolean("Meteor", meteor);
         tag.putBoolean("Returning", isReturning());
         tag.putInt("ReturnSlot", returnSlot);
     }
@@ -174,6 +237,8 @@ public class MjolnirEntity extends ThrowableItemProjectile {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        entityData.set(PLANTED, tag.getBoolean("Planted"));
+        meteor = tag.getBoolean("Meteor");
         entityData.set(RETURNING, tag.getBoolean("Returning"));
         returnSlot = tag.contains("ReturnSlot") ? tag.getInt("ReturnSlot") : -1;
     }
