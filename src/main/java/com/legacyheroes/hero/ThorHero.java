@@ -1,7 +1,6 @@
 package com.legacyheroes.hero;
 
 import com.legacyheroes.entity.MjolnirEntity;
-import com.legacyheroes.item.HeroSuitItem;
 import com.legacyheroes.item.MjolnirItem;
 import com.legacyheroes.item.SuitData;
 import com.legacyheroes.network.BeamStyle;
@@ -38,6 +37,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 
 public class ThorHero extends Hero {
     private static final String CHARGE_START = "legacyheroes_overcharge_start";
@@ -50,6 +50,7 @@ public class ThorHero extends Hero {
     private static final double BURST_RADIUS = 11.0;
     private static final float BURST_DAMAGE = 22.0F;
     private static final double SKY_HEIGHT = 42.0;
+    private static final float BOLT_DAMAGE = 8.0F;
     private static final float STRIKE_DAMAGE = 16.0F;
     private static final float SLAM_DAMAGE = 12.0F;
     private static final float CHAIN_DAMAGE = 6.0F;
@@ -60,14 +61,16 @@ public class ThorHero extends Hero {
 
     private final Ability bifrost = new Ability("bifrost", 200, 0, this::bifrost);
     private final Map<AbilityKey, Ability> abilities = new EnumMap<>(AbilityKey.class);
+    private final Attack light = new Attack("lightning_bolt", 12, 0, 30, this::bolt);
+    private final Attack heavy = new Attack("lightning_strike", 45, 0, 50, this::strike);
 
     public ThorHero() {
         super("thor");
-        abilities.put(AbilityKey.Z, new Ability("lightning_strike", 40, 0, this::strike));
-        abilities.put(AbilityKey.X, new Ability("thunder_clap", 160, 0, this::thunderClap));
-        abilities.put(AbilityKey.C, new Ability("hammer", 10, 0, this::throwOrRecall));
+        abilities.put(AbilityKey.Z, new Ability("thunder_clap", 160, 0, this::thunderClap));
+        abilities.put(AbilityKey.X, new Ability("hammer", 10, 0, this::throwOrRecall));
+        abilities.put(AbilityKey.C, new Ability("storm", 200, 0, this::toggleStorm));
         abilities.put(AbilityKey.V, bifrost);
-        abilities.put(AbilityKey.B, new Ability("storm", 200, 0, this::toggleStorm));
+        abilities.put(AbilityKey.B, IronManAbilities.get("suit"));
         abilities.put(AbilityKey.N, new Ability("overcharge", 1_600, 0, this::overcharge));
     }
 
@@ -81,12 +84,40 @@ public class ThorHero extends Hero {
         return 0xFFD75E;
     }
 
-    private boolean strike(ServerPlayer player) {
+    @Override
+    public Attack attack(LivingEntity wearer, boolean heavyAttack) {
+        return heavyAttack ? heavy : light;
+    }
+
+    /** Il fulmine parte dalla mano, o dall'arma, e salta su un secondo nemico. */
+    private boolean bolt(ServerPlayer player, float charge) {
+        ServerLevel level = player.serverLevel();
+        BeamStyle style = isOvercharged(player) ? BeamStyle.GOLD_LIGHTNING : BeamStyle.LIGHTNING;
+        BeamTrace trace = BeamTrace.cast(player, 40.0, 0.5, false);
+        Vec3 hand = player.getEyePosition().add(player.getLookAngle().scale(0.8))
+                .add(Vec3.directionFromRotation(0.0F, player.getYRot() + 90.0F).scale(0.35)).add(0.0, -0.25, 0.0);
+        style.send(level, hand, trace.end());
+        for (LivingEntity target : trace.targets()) {
+            target.invulnerableTime = 0;
+            hurt(player, target, BOLT_DAMAGE * Attack.power(charge));
+            BeamTrace.livingAround(player, trace.end(), 5.0).stream().filter(other -> other != target).limit(charge > 0.6F ? 3 : 1)
+                    .forEach(other -> {
+                        hurt(player, other, BOLT_DAMAGE * 0.6F);
+                        style.send(level, trace.end(), other.getBoundingBox().getCenter());
+                    });
+        }
+        level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 1.0F, 1.7F - 0.4F * charge);
+        return true;
+    }
+
+    /** Il fulmine dal cielo: più è caricato, più è largo. */
+    private boolean strike(ServerPlayer player, float charge) {
         ServerLevel level = player.serverLevel();
         Vec3 impact = BeamTrace.cast(player, 64.0, 0.5, false).end();
         boolean golden = isOvercharged(player);
-        for (LivingEntity target : BeamTrace.livingAround(player, impact, golden ? STRIKE_RADIUS * 1.8 : STRIKE_RADIUS)) {
-            hurt(player, target, STRIKE_DAMAGE);
+        for (LivingEntity target : BeamTrace.livingAround(player, impact, (golden ? STRIKE_RADIUS * 1.8 : STRIKE_RADIUS) + charge * 1.5)) {
+            target.invulnerableTime = 0;
+            hurt(player, target, STRIKE_DAMAGE * Attack.power(charge));
         }
         skyLightning(level, impact, golden);
         for (int i = 0; golden && i < 4; i++) {
@@ -342,34 +373,24 @@ public class ThorHero extends Hero {
             SuitData.setOvercharged(player.getItemBySlot(EquipmentSlot.CHEST), false);
         }
         if (player.tickCount % 20 == 0) {
-            Hangar.of(player).rememberThor();
+            Hangar.of(player).rememberHero(this);
         }
     }
 
-    /** Il tasto B rimette il costume di Thor se è tutto nello zaino, con un fulmine. */
-    public static boolean dressUp(ServerPlayer player) {
-        Inventory inventory = player.getInventory();
-        Map<EquipmentSlot, Integer> found = new EnumMap<>(EquipmentSlot.class);
-        for (int i = 0; i < inventory.items.size(); i++) {
-            if (inventory.items.get(i).getItem() instanceof HeroSuitItem piece && piece.getHero() == Heroes.THOR) {
-                found.putIfAbsent(piece.getEquipmentSlot(), i);
-            }
-        }
-        if (found.size() < SUIT_SLOTS.size()) {
+    @Override
+    public boolean dressUp(ServerPlayer player) {
+        if (!super.dressUp(player)) {
             return false;
         }
-        found.forEach((slot, index) -> {
-            ItemStack previous = player.getItemBySlot(slot).copy();
-            player.setItemSlot(slot, inventory.items.get(index).copy());
-            inventory.items.set(index, previous);
-        });
         skyLightning(player.serverLevel(), player.position(), false);
         animate(player, "thor_dress");
         return true;
     }
 
     /** Durante il sovraccarico ogni colpo in mischia fa saltare il fulmine sui nemici vicini. */
-    void onMeleeHit(ServerPlayer player, LivingEntity victim) {
+    @Override
+    public void onMeleeHit(ServerPlayer player, LivingHurtEvent event) {
+        LivingEntity victim = event.getEntity();
         if (!isOvercharged(player)) {
             return;
         }

@@ -28,8 +28,10 @@ public record AbilityPacket(AbilityKey key) {
         if (hero != null) {
             hero.useAbility(player, key);
         } else if (key == AbilityKey.B) {
-            // Senza costume lo stesso tasto richiama l'armatura
+            // Senza costume lo stesso tasto lo richiama
             SuitCommands.onSuitKey(player);
+        } else if (key == AbilityKey.N) {
+            SuitCommands.openNearestOrders(player);
         }
     }
 }

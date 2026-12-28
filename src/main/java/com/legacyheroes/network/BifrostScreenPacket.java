@@ -11,14 +11,15 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 /** Tutto ciò che serve alla schermata del Bifrost: i mondi raggiungibili e le mete già note. */
-public record BifrostScreenPacket(List<ResourceLocation> dimensions, List<BifrostPlace> places) {
+public record BifrostScreenPacket(List<ResourceLocation> dimensions, List<BifrostPlace> places, boolean portal) {
     public void write(FriendlyByteBuf buffer) {
         buffer.writeCollection(dimensions, FriendlyByteBuf::writeResourceLocation);
         buffer.writeCollection(places, (target, place) -> place.write(target));
+        buffer.writeBoolean(portal);
     }
 
     public static BifrostScreenPacket read(FriendlyByteBuf buffer) {
-        return new BifrostScreenPacket(buffer.readList(FriendlyByteBuf::readResourceLocation), buffer.readList(BifrostPlace::read));
+        return new BifrostScreenPacket(buffer.readList(FriendlyByteBuf::readResourceLocation), buffer.readList(BifrostPlace::read), buffer.readBoolean());
     }
 
     public void handle(Supplier<NetworkEvent.Context> context) {

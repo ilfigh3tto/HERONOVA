@@ -4,20 +4,24 @@ import com.legacyheroes.mark.Mark;
 import com.legacyheroes.suit.AssemblyTimeline;
 import com.legacyheroes.suit.BodyPart;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /** Le traiettorie dei pezzi: dove si trova e com'è girata ogni sezione mentre viaggia verso il corpo. */
 public final class AssemblyPaths {
-    /** Posizione in pianta dei quattro bracci: {avanti, sinistra}. */
-    private static final int[][] CORNERS = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
-    public static final int ARMS = CORNERS.length;
-    public static final float CORNER_DISTANCE = 1.0F;
+    /** Gli angoli della pedana da cui escono i bracci porta-pezzi. */
+    private static final int[][] CORNERS = {{1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
+    /** I due bracci più piccoli, con l'avvitatore, escono a metà di due lati. */
+    private static final int[][] TOOLS = {{1, 0}, {-1, 0}};
+    public static final int CARRIERS = CORNERS.length;
+    public static final int ARMS = CARRIERS + TOOLS.length;
+    public static final float REST_HEIGHT = -0.95F;
     private static final float APPROACH = 0.78F;
-    /** Tick in cui un braccio resta sul pezzo ad avvitarlo, e poi quelli per tornare nella botola. */
-    private static final int SCREWING_TICKS = 12;
-    private static final int RETURN_TICKS = 14;
+    private static final int SCREWING_TICKS = 13;
+    private static final int RETURN_TICKS = 12;
+    private static final float REACH = 2.3F;
 
     /** @param offset distanza dal posto finale; @param rotation rotazione attorno al proprio centro */
     public record Placement(Vector3f offset, Quaternionf rotation, float scale) {
@@ -44,37 +48,46 @@ public final class AssemblyPaths {
     }
 
     /** @param progress 0..1 secondo la tabella dei tempi; @param center posto finale, nel mondo ma con origine qualsiasi */
-    static Placement place(AssemblyAnimations.Animation animation, BodyPart part, float progress, Vector3f center) {
-        float travel = animation.leaving() ? 1.0F - progress : progress;
+    static Placement place(AssemblyAnimations.Animation animation, BodyPart part, float progress, Vector3f center,
+                           LivingEntity entity, float partialTick) {
+        float travel = animation.isFlyingAway() ? 1.0F - progress : progress;
         if (travel >= 1.0F) {
             return new Placement(new Vector3f(), new Quaternionf(), 1.0F);
         }
-        float yaw = animation.yaw();
+        float yaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+        Vec3 origin = animation.origin().map(point -> point.subtract(entity.getPosition(partialTick))).orElse(null);
         return switch (animation.method()) {
-            case GANTRY -> carried(part, travel, yaw);
+            case GANTRY -> carried(animation, part, travel, yaw, entity, partialTick);
             case DROP -> falling(part, travel);
+            case AUTOPILOT -> closing(part, travel, yaw);
             case SUITCASE, MANUAL -> unfolding(part, travel, yaw, animation.method() == Mark.Assembly.SUITCASE ? 0.32F : 1.1F);
-            case BRACELETS -> part == BodyPart.TORSO ? flying(part, travel, 14.0F, yaw + 180.0F, 22.0F) : unfolding(part, travel, yaw, -0.3F);
-            default -> flying(part, travel, 16.0F, yaw + 95.0F + part.ordinal() * 50.0F, 12.0F + part.ordinal() % 3 * 16.0F);
+            case BRACELETS -> part == BodyPart.TORSO ? flying(part, travel, 14.0F, yaw + 180.0F, 22.0F, origin) : unfolding(part, travel, yaw, -0.3F);
+            default -> flying(part, travel, 16.0F, yaw + 95.0F + part.ordinal() * 50.0F, 12.0F + part.ordinal() % 3 * 16.0F, origin);
         };
     }
 
     // ------------------------------------------------------------ In volo
 
     /** Arriva da lontano roteando, frena a un palmo dal corpo, si allinea e scatta al suo posto. */
-    private static Placement flying(BodyPart part, float travel, float distance, float yaw, float elevation) {
-        Vec3 direction = Vec3.directionFromRotation(-elevation, yaw);
+    private static Placement flying(BodyPart part, float travel, float distance, float yaw, float elevation, Vec3 origin) {
         float approach = Math.min(1.0F, travel / APPROACH);
         float eased = 1.0F - (1.0F - approach) * (1.0F - approach);
         float snap = Math.max(0.0F, (travel - APPROACH) / (1.0F - APPROACH));
-        float remaining = Mth.lerp(eased, distance, 0.55F) * (1.0F - snap * snap * snap);
+        float closing = 1.0F - snap * snap * snap;
+        float spin = (1.0F - eased) * 9.0F;
+        Quaternionf rotation = new Quaternionf().rotateY(spin).rotateX(spin * 0.7F);
+        Vec3 direction = Vec3.directionFromRotation(-elevation, yaw);
+        if (origin != null) {
+            // Dalla teca: sale sopra gli ostacoli e poi scende sul pilota
+            double arch = Math.sin(approach * Math.PI) * Math.min(6.0, 1.5 + origin.length() * 0.12);
+            Vec3 path = origin.scale(1.0F - eased).add(direction.scale(0.55 * eased)).add(0.0, arch, 0.0);
+            return new Placement(path.scale(closing).toVector3f(), rotation, 1.0F);
+        }
+        float remaining = Mth.lerp(eased, distance, 0.55F) * closing;
         // Una curva laterale che si annulla all'arrivo
         Vec3 side = direction.cross(new Vec3(0.0, 1.0, 0.0)).normalize()
                 .scale(Mth.sin(approach * Mth.PI) * (part.ordinal() % 2 == 0 ? 2.2 : -2.2));
-        Vector3f offset = direction.scale(remaining).add(side).toVector3f();
-        float spin = (1.0F - eased) * 9.0F;
-        Quaternionf rotation = new Quaternionf().rotateY(spin).rotateX(spin * 0.7F);
-        return new Placement(offset, rotation, 1.0F);
+        return new Placement(direction.scale(remaining).add(side).toVector3f(), rotation, 1.0F);
     }
 
     /** I moduli di Veronica cadono dall'orbita a piena velocità. */
@@ -83,6 +96,19 @@ public final class AssemblyPaths {
         float drift = remaining * (part.ordinal() % 2 == 0 ? 3.0F : -3.0F);
         Vector3f offset = new Vector3f(drift, remaining * 34.0F, drift * 0.5F);
         return new Placement(offset, new Quaternionf().rotateY(remaining * 2.5F), 1.0F);
+    }
+
+    /** L'armatura aperta alle spalle si richiude sul pilota: ogni guscio ruota sul proprio cardine. */
+    private static Placement closing(BodyPart part, float travel, float yaw) {
+        float remaining = 1.0F - HeroMotion.smooth(travel);
+        Vec3 back = Vec3.directionFromRotation(0.0F, yaw + 180.0F).scale(part == BodyPart.TORSO ? 0.42 : 0.24);
+        Vec3 side = Vec3.directionFromRotation(0.0F, yaw - 90.0F).scale(part.side() * 0.34);
+        double lift = part == BodyPart.HELMET ? 0.42 : 0.0;
+        Vector3f axis = Vec3.directionFromRotation(0.0F, yaw).toVector3f();
+        Quaternionf rotation = part.side() == 0
+                ? new Quaternionf().rotateAxis(remaining * (part == BodyPart.HELMET ? 0.9F : -0.35F), Vec3.directionFromRotation(0.0F, yaw + 90.0F).toVector3f())
+                : new Quaternionf().rotateAxis(remaining * 0.6F * part.side(), axis);
+        return new Placement(back.add(side).add(0.0, lift, 0.0).scale(remaining).toVector3f(), rotation, 1.0F);
     }
 
     /** Le piastre escono da un punto davanti (o dietro) al petto e si aprono sul corpo. */
@@ -105,98 +131,132 @@ public final class AssemblyPaths {
 
     // ------------------------------------------------------------ Piattaforma
 
-    /** Il braccio principale che porta ogni sezione; il busto ne usa due. */
-    static int armOf(BodyPart part) {
-        return switch (part) {
-            case LEFT_BOOT, TORSO, HELMET -> 0;
-            case RIGHT_BOOT -> 1;
-            case LEFT_LEG, LEFT_ARM -> 2;
-            case RIGHT_LEG, RIGHT_ARM -> 3;
-        };
+    /** L'angolo più comodo per quella sezione, secondo come è girato chi viene vestito. */
+    static int chooseCorner(BodyPart part, float yaw) {
+        boolean fromFront = part == BodyPart.LEFT_BOOT || part == BodyPart.RIGHT_BOOT || part == BodyPart.TORSO;
+        Vec3 wanted = Vec3.directionFromRotation(0.0F, yaw).scale(fromFront ? 0.8 : -0.8)
+                .add(Vec3.directionFromRotation(0.0F, yaw - 90.0F).scale(part.side() == 0 ? 0.3 : part.side()));
+        int best = 0;
+        for (int i = 1; i < CORNERS.length; i++) {
+            if (wanted.x * CORNERS[i][0] + wanted.z * CORNERS[i][1] > wanted.x * CORNERS[best][0] + wanted.z * CORNERS[best][1]) {
+                best = i;
+            }
+        }
+        return best;
     }
 
-    /** Dove esce il braccio, rispetto al centro della pedana. */
-    public static Vector3f corner(int arm, float yaw) {
-        Vec3 forward = Vec3.directionFromRotation(0.0F, yaw).scale(CORNERS[arm][0] * CORNER_DISTANCE);
-        Vec3 left = Vec3.directionFromRotation(0.0F, yaw - 90.0F).scale(CORNERS[arm][1] * CORNER_DISTANCE);
-        return forward.add(left).toVector3f();
+    /** Dove esce il braccio, rispetto al centro della sua pedana. */
+    public static Vector3f outlet(int arm) {
+        return arm < CARRIERS ? new Vector3f(CORNERS[arm][0], 0.0F, CORNERS[arm][1])
+                : new Vector3f(TOOLS[arm - CARRIERS][0] * 1.12F, 0.0F, TOOLS[arm - CARRIERS][1]);
     }
 
-    /** Centro della sezione montata, rispetto ai piedi di chi sta sulla pedana. */
+    /** Centro della sezione montata, rispetto ai piedi. */
     private static Vector3f mountedCenter(BodyPart part, float yaw) {
-        Vector3f model = modelCenter(part, 0.5F);
+        Vector3f model = modelCenter(part, 0.46F);
         Vec3 left = Vec3.directionFromRotation(0.0F, yaw - 90.0F).scale(model.x * 0.9375F);
         return new Vector3f((float) left.x, (1.501F - model.y) * 0.9375F, (float) left.z);
     }
 
-    private static Placement carried(BodyPart part, float travel, float yaw) {
+    private static Placement carried(AssemblyAnimations.Animation animation, BodyPart part, float travel, float yaw,
+                                     LivingEntity entity, float partialTick) {
         float eased = HeroMotion.smooth(travel);
         Vector3f target = mountedCenter(part, yaw);
-        Vector3f offset = curve(armOf(part), part, target, eased, yaw).sub(target);
+        Vector3f unit = animation.anchor(partialTick).subtract(entity.getPosition(partialTick)).toVector3f();
+        Vector3f offset = curve(unit, animation.corner(part, yaw), part, target, eased, yaw).sub(target);
         float remaining = 1.0F - Math.min(1.0F, eased * 1.25F);
         Quaternionf rotation = new Quaternionf().rotateY(remaining * 1.9F * (part.side() == 0 ? 1 : part.side())).rotateX(remaining * 0.8F);
         return new Placement(offset, rotation, 1.0F);
     }
 
     /** Curva di Bézier: su dalla botola, larga attorno al corpo, poi dritta in posizione dall'esterno. */
-    private static Vector3f curve(int arm, BodyPart part, Vector3f target, float t, float yaw) {
-        Vector3f corner = corner(arm, yaw);
-        Vector3f start = new Vector3f(corner.x, -0.7F, corner.z);
-        Vector3f above = new Vector3f(corner.x * 1.05F, target.y + (part == BodyPart.HELMET ? 0.9F : 0.45F), corner.z * 1.05F);
+    private static Vector3f curve(Vector3f unit, int corner, BodyPart part, Vector3f target, float t, float yaw) {
+        Vector3f outlet = outlet(corner).add(unit);
+        Vector3f start = new Vector3f(outlet.x, unit.y - 0.7F, outlet.z);
+        Vector3f above = new Vector3f(outlet.x * 1.05F, target.y + (part == BodyPart.HELMET ? 0.9F : 0.45F), outlet.z * 1.05F);
         Vector3f outside = new Vector3f(target);
         if (part == BodyPart.HELMET) {
             outside.add(0.0F, 0.65F, 0.0F);
         } else if (part == BodyPart.TORSO) {
             outside.add(Vec3.directionFromRotation(0.0F, yaw).scale(0.75).toVector3f());
         } else {
-            outside.add(corner.x * 0.55F, 0.05F, corner.z * 0.55F);
+            Vector3f outward = outlet(corner);
+            outside.add(outward.x * 0.55F, 0.05F, outward.z * 0.55F);
         }
         float u = 1.0F - t;
         return start.mul(u * u * u).add(above.mul(3.0F * u * u * t)).add(outside.mul(3.0F * u * t * t)).add(target.mul(t * t * t, new Vector3f()));
     }
 
-    /** Dove punta la mano di un braccio e se sta avvitando. {@code extended} vale 0 quando il braccio è chiuso nella botola. */
+    /** Dove punta la mano di un braccio (rispetto al centro della sua pedana) e cosa sta facendo. */
     public record ArmState(Vector3f tip, boolean working, boolean carrying) {
+        private static ArmState resting(int arm) {
+            Vector3f outlet = outlet(arm);
+            return new ArmState(new Vector3f(outlet.x, REST_HEIGHT, outlet.z), false, false);
+        }
     }
 
-    /** @param age tempo del montaggio in avanti (vedi Animation.forwardAge) */
-    public static ArmState arm(int arm, float age, float yaw) {
-        AssemblyTimeline timeline = AssemblyTimeline.of(Mark.Assembly.GANTRY, false);
-        Vector3f corner = corner(arm, yaw);
-        Vector3f rest = new Vector3f(corner.x, -0.9F, corner.z);
+    /** @param feet posizione di chi viene vestito rispetto al centro di questa pedana */
+    public static ArmState arm(AssemblyAnimations.Animation animation, int arm, Vector3f feet, float yaw, float partialTick) {
+        if (Math.abs(feet.x) > REACH || Math.abs(feet.z) > REACH) {
+            return ArmState.resting(arm);
+        }
+        ArmState state = arm < CARRIERS ? carrier(animation, arm, feet, yaw, partialTick) : tool(animation, arm, feet, yaw, partialTick);
+        return state == null ? ArmState.resting(arm) : state;
+    }
+
+    private static ArmState carrier(AssemblyAnimations.Animation animation, int arm, Vector3f feet, float yaw, float partialTick) {
+        AssemblyTimeline timeline = animation.timeline();
+        float age = animation.age(partialTick);
+        Vector3f unit = new Vector3f(feet).negate();
+        ArmState result = null;
         for (BodyPart part : BodyPart.values()) {
-            boolean helpsWithTorso = part == BodyPart.TORSO && arm == 1;
-            if (armOf(part) != arm && !helpsWithTorso) {
+            // Al busto servono due mani: aiuta anche il braccio sull'altro lato del petto
+            boolean helper = part == BodyPart.TORSO && arm == otherFront(animation.corner(part, yaw), yaw);
+            if (animation.corner(part, yaw) != arm && !helper) {
                 continue;
             }
             float start = timeline.start(part);
             float end = timeline.end(part);
             Vector3f target = mountedCenter(part, yaw);
-            Vector3f grip = new Vector3f(corner).normalize().mul(part == BodyPart.TORSO ? 0.34F : 0.24F);
-            if (part == BodyPart.HELMET) {
-                grip.set(0.0F, 0.3F, 0.0F);
-            }
+            Vector3f grip = part == BodyPart.HELMET ? new Vector3f(0.0F, 0.3F, 0.0F)
+                    : outlet(arm).normalize().mul(part == BodyPart.TORSO ? 0.34F : 0.24F);
             if (age >= start && age < end) {
-                Vector3f position = curve(helpsWithTorso ? 1 : armOf(part), part, target, HeroMotion.smooth((age - start) / (end - start)), yaw);
-                return new ArmState(position.add(grip), false, true);
-            }
-            if (age >= end && age < end + SCREWING_TICKS) {
-                // Tre colpi di avvitatore attorno al punto di presa
+                Vector3f position = curve(unit, arm, part, target, HeroMotion.smooth((age - start) / (end - start)), yaw);
+                result = new ArmState(position.add(grip).add(feet), false, true);
+            } else if (age >= end && age < end + SCREWING_TICKS) {
                 float turn = (age - end) * 1.6F;
-                Vector3f tremor = new Vector3f(Mth.sin(turn * 5.0F), Mth.sin(turn) * 5.0F, Mth.cos(turn * 5.0F)).mul(0.012F);
-                return new ArmState(target.add(grip).add(tremor), true, false);
-            }
-            float back = (age - end - SCREWING_TICKS) / RETURN_TICKS;
-            if (back >= 0.0F && back < 1.0F) {
-                Vector3f position = curve(helpsWithTorso ? 1 : armOf(part), part, target, 1.0F - HeroMotion.smooth(back), yaw);
-                return new ArmState(position.add(grip.mul(1.0F - back)), false, false);
+                Vector3f tremor = new Vector3f(Mth.sin(turn * 5.0F), Mth.sin(turn) * 5.0F, Mth.cos(turn * 5.0F)).mul(0.01F);
+                result = new ArmState(target.add(grip).add(tremor).add(feet), true, false);
+            } else if (age >= end + SCREWING_TICKS && age < end + SCREWING_TICKS + RETURN_TICKS && result == null) {
+                float back = (age - end - SCREWING_TICKS) / RETURN_TICKS;
+                Vector3f position = curve(unit, arm, part, target, 1.0F - HeroMotion.smooth(back), yaw);
+                result = new ArmState(position.add(grip.mul(1.0F - back)).add(feet), false, false);
             }
         }
-        return new ArmState(rest, false, false);
+        return result;
     }
 
-    /** Tempo in cui le botole sono aperte, da 0 a 1. */
-    public static float hatch(float age, float duration) {
-        return HeroMotion.smooth(Mth.clamp(Math.min(age / 11.0F, (duration - age) / 9.0F), 0.0F, 1.0F));
+    private static int otherFront(int corner, float yaw) {
+        Vec3 forward = Vec3.directionFromRotation(0.0F, yaw);
+        // Specchia l'angolo rispetto alla direzione dello sguardo
+        return Math.abs(forward.z) > Math.abs(forward.x) ? corner ^ 1 : corner ^ 2;
+    }
+
+    /** Gli avvitatori inseguono l'ultima sezione montata e la fissano, uno per lato. */
+    private static ArmState tool(AssemblyAnimations.Animation animation, int arm, Vector3f feet, float yaw, float partialTick) {
+        AssemblyTimeline timeline = animation.timeline();
+        float age = animation.age(partialTick);
+        ArmState result = null;
+        for (BodyPart part : BodyPart.values()) {
+            float since = age - timeline.end(part);
+            if (since < -6.0F || since > 16.0F) {
+                continue;
+            }
+            Vector3f outward = outlet(arm).normalize();
+            float wander = Mth.sin(since * 0.55F) * 0.12F;
+            Vector3f tip = mountedCenter(part, yaw).add(outward.x * 0.27F, wander, outward.z * 0.27F + wander * 0.6F).add(feet);
+            result = new ArmState(tip, since >= 0.0F, false);
+        }
+        return result;
     }
 }

@@ -7,14 +7,18 @@ import com.legacyheroes.mark.Mark;
 import com.legacyheroes.mark.Marks;
 import com.legacyheroes.network.BeamStyle;
 import com.legacyheroes.registry.ModDamageTypes;
+import com.legacyheroes.registry.ModSounds;
+import com.legacyheroes.suit.BodyPart;
 import com.legacyheroes.suit.Hangar;
 import com.legacyheroes.suit.SuitCommands;
+import com.legacyheroes.suit.SuitParts;
 import com.legacyheroes.suit.SuitPieces;
 import com.legacyheroes.util.BeamTrace;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -45,6 +49,13 @@ import net.minecraftforge.common.ForgeHooks;
 /** Le abilità citate per nome in marks.json. I danni sono moltiplicati per il campo "power" della Mark. */
 public final class IronManAbilities {
     private static final Map<String, Ability> BY_ID = new HashMap<>();
+    private static final Map<String, Attack> ATTACKS = new HashMap<>();
+    /** Le sezioni che servono a ogni potere: finché non arrivano, l'icona non c'è. */
+    private static final Map<String, Predicate<Set<BodyPart>>> NEEDS = new HashMap<>();
+    private static final Predicate<Set<BodyPart>> ANY_ARM = parts -> parts.contains(BodyPart.LEFT_ARM) || parts.contains(BodyPart.RIGHT_ARM);
+    private static final Predicate<Set<BodyPart>> TORSO = parts -> parts.contains(BodyPart.TORSO);
+    private static final Predicate<Set<BodyPart>> HELMET = parts -> parts.contains(BodyPart.HELMET);
+    private static final Predicate<Set<BodyPart>> BOOTS = parts -> parts.contains(BodyPart.LEFT_BOOT) && parts.contains(BodyPart.RIGHT_BOOT);
     static final String SHIELD_UNTIL = "legacyheroes_shield_until";
     private static final int SHIELD_TICKS = 200;
     private static final int MISSILE_COUNT = 6;
@@ -52,11 +63,14 @@ public final class IronManAbilities {
 
     static {
         // id, ricarica in tick, energia, azione
-        add("repulsor", 12, 4_000, IronManAbilities::repulsor);
+        attack("repulsor", 8, 4_000, 30, IronManAbilities::repulsor);
+        attack("heavy_repulsor", 34, 16_000, 50, IronManAbilities::heavyRepulsor);
+        attack("flamethrower", 3, 400, 0, (player, charge) -> flamethrower(player));
+        attack("rocket", 60, 20_000, 40, IronManAbilities::rocket);
+        attack("power_punch", 26, 9_000, 40, IronManAbilities::powerPunch);
         add("unibeam", 140, 60_000, player -> chestBeam(player, 26.0F, 0.8, BeamStyle.UNIBEAM));
         add("mega_beam", 200, 120_000, player -> chestBeam(player, 40.0F, 1.6, BeamStyle.MEGA_BEAM));
         add("flamethrower", 3, 400, IronManAbilities::flamethrower);
-        add("rocket", 100, 20_000, IronManAbilities::rocket);
         add("jet_jump", 60, 15_000, IronManAbilities::jetJump);
         add("missiles", 120, 30_000, IronManAbilities::missiles);
         add("smart_guns", 80, 20_000, IronManAbilities::smartGuns);
@@ -80,6 +94,36 @@ public final class IronManAbilities {
         add("nano_lightning", 300, 150_000, IronManAbilities::nanoLightning);
         add("visor", 15, 0, IronManAbilities::toggleVisor);
         add("suit", 0, 0, SuitCommands::onSuitKey);
+        add("eject", 20, 0, SuitCommands::eject);
+
+        need(ANY_ARM, "repulsor", "heavy_repulsor", "flamethrower", "rocket", "power_punch", "laser", "blades", "nano_blade",
+                "jackhammer", "rapid_punch", "claw", "energy_shield", "nano_shield", "ground_slam");
+        need(TORSO, "unibeam", "mega_beam", "missiles", "smart_guns", "flares", "cloak", "emp", "rescue_field", "nano_lightning");
+        need(HELMET, "visor", "sonar", "house_party", "sentry");
+        need(BOOTS, "sonic", "jet_jump");
+        need(parts -> parts.size() == BodyPart.values().length, "eject");
+    }
+
+    private static void need(Predicate<Set<BodyPart>> condition, String... abilities) {
+        for (String ability : abilities) {
+            NEEDS.put(ability, condition);
+        }
+    }
+
+    private static void attack(String id, int cooldown, int energy, int maxCharge, Attack.Action action) {
+        ATTACKS.put(id, new Attack(id, cooldown, energy, maxCharge, action));
+    }
+
+    public static Attack getAttack(String id) {
+        Attack attack = ATTACKS.get(id);
+        if (attack == null) {
+            throw new IllegalArgumentException("Attacco sconosciuto in marks.json: " + id);
+        }
+        return attack;
+    }
+
+    static boolean isAvailable(String id, Set<BodyPart> parts) {
+        return NEEDS.getOrDefault(id, any -> true).test(parts);
     }
 
     private IronManAbilities() {
@@ -100,7 +144,7 @@ public final class IronManAbilities {
     // ------------------------------------------------------------ Strumenti comuni
 
     private static Mark mark(ServerPlayer player) {
-        return SuitPieces.completeMark(player);
+        return SuitPieces.wornMark(player);
     }
 
     private static boolean hurt(ServerPlayer player, LivingEntity target, float damage) {
@@ -152,15 +196,57 @@ public final class IronManAbilities {
 
     // ------------------------------------------------------------ Armi a energia
 
-    private static boolean repulsor(ServerPlayer player) {
-        BeamTrace trace = BeamTrace.cast(player, 48.0, 0.3, false);
+    private static boolean repulsor(ServerPlayer player, float charge) {
+        BeamTrace trace = BeamTrace.cast(player, 48.0, 0.3 + 0.3 * charge, false);
         for (LivingEntity target : trace.targets()) {
-            if (hurt(player, target, 9.0F)) {
-                push(target, player.getLookAngle(), 1.1);
+            target.invulnerableTime = 0;
+            if (hurt(player, target, 9.0F * Attack.power(charge))) {
+                push(target, player.getLookAngle(), 1.1 + charge);
             }
         }
-        BeamStyle.REPULSOR.send(player.serverLevel(), hand(player), trace.end());
-        play(player, SoundEvents.FIREWORK_ROCKET_BLAST, 1.0F, 1.7F);
+        // Se è arrivato solo il braccio sinistro, si spara con quello
+        Vec3 from = SuitParts.has(player, BodyPart.RIGHT_ARM) ? hand(player) : hand(player).subtract(sideways(player, 0.76));
+        (charge > 0.6F ? BeamStyle.CHARGED_REPULSOR : BeamStyle.REPULSOR).send(player.serverLevel(), from, trace.end());
+        play(player, ModSounds.REPULSOR.get(), 1.0F, 1.25F - 0.3F * charge);
+        return true;
+    }
+
+    /** Le due mani insieme: un raggio largo che trapassa e scaraventa via. */
+    private static boolean heavyRepulsor(ServerPlayer player, float charge) {
+        int arms = Math.max(1, SuitParts.arms(player));
+        BeamTrace trace = BeamTrace.cast(player, 56.0, 0.7 + 0.5 * charge, true);
+        for (LivingEntity target : trace.targets()) {
+            if (hurt(player, target, 9.0F * arms * Attack.power(charge))) {
+                push(target, player.getLookAngle(), 2.2 + charge);
+            }
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            BodyPart arm = side > 0 ? BodyPart.RIGHT_ARM : BodyPart.LEFT_ARM;
+            if (SuitParts.has(player, arm)) {
+                Vec3 palm = player.getEyePosition().add(player.getLookAngle().scale(0.7)).add(sideways(player, 0.34 * side)).add(0.0, -0.3, 0.0);
+                BeamStyle.CHARGED_REPULSOR.send(player.serverLevel(), palm, trace.end());
+            }
+        }
+        launch(player, player.getDeltaMovement().subtract(player.getLookAngle().scale(player.onGround() ? 0.15 : 0.45)));
+        play(player, ModSounds.REPULSOR.get(), 1.6F, 0.75F);
+        return true;
+    }
+
+    /** Il pugno pesante delle armature da sfondamento. */
+    private static boolean powerPunch(ServerPlayer player, float charge) {
+        double reach = 4.5 * mark(player).scale();
+        for (LivingEntity target : BeamTrace.cast(player, reach, 1.0, true).targets()) {
+            target.invulnerableTime = 0;
+            hurt(player, target, 20.0F * Attack.power(charge));
+            push(target, player.getLookAngle(), 2.5 + 1.5 * charge);
+            target.setDeltaMovement(target.getDeltaMovement().add(0.0, 0.45, 0.0));
+        }
+        Vec3 look = player.getLookAngle();
+        launch(player, player.getDeltaMovement().add(look.x * 0.7, 0.05, look.z * 0.7));
+        Vec3 impact = player.getEyePosition().add(look.scale(2.2));
+        player.serverLevel().sendParticles(ParticleTypes.EXPLOSION, impact.x, impact.y, impact.z, 1, 0.0, 0.0, 0.0, 0.0);
+        play(player, SoundEvents.PISTON_EXTEND, 1.4F, 0.6F);
+        play(player, SoundEvents.GENERIC_EXPLODE, 0.6F, 1.4F);
         return true;
     }
 
@@ -254,9 +340,9 @@ public final class IronManAbilities {
 
     // ------------------------------------------------------------ Missili
 
-    private static boolean rocket(ServerPlayer player) {
+    private static boolean rocket(ServerPlayer player, float charge) {
         LivingEntity target = BeamTrace.cast(player, 48.0, 1.5, false).targets().stream().findFirst().orElse(null);
-        MissileEntity.launch(player, hand(player), player.getLookAngle().scale(1.1), target, 18.0F * mark(player).power(), 4.0);
+        MissileEntity.launch(player, hand(player), player.getLookAngle().scale(1.1), target, 18.0F * mark(player).power() * Attack.power(charge), 4.0);
         play(player, SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.2F, 0.7F);
         return true;
     }

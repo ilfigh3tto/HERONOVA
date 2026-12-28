@@ -36,11 +36,6 @@ public class MarkArmorItem extends HeroSuitItem implements PoweredItem {
     }
 
     @Override
-    protected boolean hasMovingVisor() {
-        return mark.assembly() != Mark.Assembly.NANO;
-    }
-
-    @Override
     public int energyCapacity() {
         return getType() == Type.CHESTPLATE ? mark.capacity() : 0;
     }

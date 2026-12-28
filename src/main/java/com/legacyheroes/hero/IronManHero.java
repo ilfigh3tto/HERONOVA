@@ -1,13 +1,17 @@
 package com.legacyheroes.hero;
 
+import com.legacyheroes.item.MarkArmorItem;
 import com.legacyheroes.item.SuitData;
 import com.legacyheroes.mark.Mark;
+import com.legacyheroes.suit.BodyPart;
 import com.legacyheroes.suit.Hangar;
+import com.legacyheroes.suit.SuitParts;
 import com.legacyheroes.suit.SuitPieces;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,6 +25,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 
 /** Tutte le Mark: poteri, energia e caratteristiche dipendono dall'armatura indossata. */
 public class IronManHero extends Hero {
@@ -33,6 +38,7 @@ public class IronManHero extends Hero {
     private static final float ABSORBED_FRACTION = 0.4F;
     private static final float HEAVY_ABSORBED_FRACTION = 0.65F;
     private static final float SHIELD_ABSORBED_FRACTION = 0.9F;
+    private static final float SUIT_PUNCH_DAMAGE = 5.0F;
     private static final double FREEZING_HEIGHT = 200.0;
     private static final double THAWING_HEIGHT = 140.0;
     private static final int FIRST_SEALED_MARK = 3;
@@ -49,36 +55,62 @@ public class IronManHero extends Hero {
         return entity.getItemBySlot(EquipmentSlot.CHEST);
     }
 
+    /** Basta un pezzo: ognuno funziona anche da solo, come quelli della Mark XLII. */
     @Override
     public boolean isWornBy(LivingEntity entity) {
-        return SuitPieces.completeMark(entity) != null;
+        return !SuitParts.of(entity).isEmpty();
     }
 
     @Override
     public Map<AbilityKey, Ability> abilities(LivingEntity wearer) {
-        Mark mark = SuitPieces.completeMark(wearer);
-        return mark == null ? Map.of() : abilitiesByMark.computeIfAbsent(mark.number(), number -> {
+        Mark mark = SuitPieces.wornMark(wearer);
+        if (mark == null) {
+            return Map.of();
+        }
+        Map<AbilityKey, Ability> all = abilitiesByMark.computeIfAbsent(mark.number(), number -> {
             Map<AbilityKey, Ability> abilities = new EnumMap<>(AbilityKey.class);
             mark.abilities().forEach((key, id) -> abilities.put(key, IronManAbilities.get(id)));
             return Collections.unmodifiableMap(abilities);
         });
+        Set<BodyPart> parts = SuitParts.of(wearer);
+        if (parts.size() == BodyPart.values().length) {
+            return all;
+        }
+        Map<AbilityKey, Ability> available = new EnumMap<>(all);
+        available.values().removeIf(ability -> !IronManAbilities.isAvailable(ability.id(), parts));
+        return available;
+    }
+
+    @Override
+    public Attack attack(LivingEntity wearer, boolean heavy) {
+        Mark mark = SuitPieces.wornMark(wearer);
+        if (mark == null) {
+            return null;
+        }
+        String id = heavy ? mark.heavy() : mark.light();
+        return IronManAbilities.isAvailable(id, SuitParts.of(wearer)) ? IronManAbilities.getAttack(id) : null;
+    }
+
+    /** Senza la corazza, cioè senza reattore, i pezzi vanno avanti con la loro piccola riserva. */
+    private static boolean onReserve(LivingEntity wearer) {
+        return !(chestplate(wearer).getItem() instanceof MarkArmorItem);
     }
 
     @Override
     public int hudColor(LivingEntity wearer) {
-        Mark mark = SuitPieces.completeMark(wearer);
+        Mark mark = SuitPieces.wornMark(wearer);
         return mark != null && mark.ai().equals("friday") ? 0x7FD0FF : 0x5FE3FF;
     }
 
     @Override
     public boolean hasEnergy(LivingEntity wearer, int amount) {
         boolean creative = wearer instanceof Player player && player.isCreative();
-        return creative || SuitData.getEnergy(chestplate(wearer)) >= amount;
+        return creative || onReserve(wearer) || SuitData.getEnergy(chestplate(wearer)) >= amount;
     }
 
     @Override
     protected void spendEnergy(ServerPlayer player, int amount) {
-        if (!player.isCreative()) {
+        if (!player.isCreative() && !onReserve(player)) {
             SuitData.consumeEnergy(chestplate(player), amount);
         }
     }
@@ -89,6 +121,9 @@ public class IronManHero extends Hero {
     public void serverTick(ServerPlayer player) {
         Mark mark = SuitPieces.completeMark(player);
         ItemStack chestplate = chestplate(player);
+        if (mark == null) {
+            return;
+        }
         updateShield(player, chestplate);
         updateIcing(player, mark, chestplate);
         if (player.tickCount % ENERGY_INTERVAL != 0) {
@@ -194,13 +229,21 @@ public class IronManHero extends Hero {
         }
         ItemStack chestplate = chestplate(player);
         if (source.is(DamageTypeTags.IS_FALL)) {
-            return SuitData.getEnergy(chestplate) > 0 ? 0.0F : amount;
+            // Gli stivali attutiscono la caduta, finché c'è energia
+            boolean powered = onReserve(player) || SuitData.getEnergy(chestplate) > 0;
+            return !powered ? amount : SuitParts.hasBoots(player) ? 0.0F : SuitParts.has(player, BodyPart.LEFT_BOOT)
+                    || SuitParts.has(player, BodyPart.RIGHT_BOOT) ? amount * 0.5F : amount;
         }
-        Mark mark = SuitPieces.completeMark(player);
+        if (onReserve(player)) {
+            return amount;
+        }
+        Mark mark = SuitPieces.wornMark(player);
         float fraction = mark != null && mark.has(Mark.Trait.HEAVY) ? HEAVY_ABSORBED_FRACTION : ABSORBED_FRACTION;
         if (SuitData.isShielded(chestplate)) {
             fraction = SHIELD_ABSORBED_FRACTION;
         }
+        // Ogni sezione protegge per la sua parte
+        fraction *= SuitParts.of(player).size() / (float) BodyPart.values().length;
         float absorbed = amount * fraction;
         int cost = Math.round(absorbed * COST_PER_ABSORBED_DAMAGE);
         return player.isCreative() || SuitData.consumeEnergy(chestplate, cost) ? amount - absorbed : amount;
@@ -208,21 +251,35 @@ public class IronManHero extends Hero {
 
     @Override
     public boolean canFly(Player player) {
-        Mark mark = SuitPieces.completeMark(player);
+        Mark mark = SuitPieces.wornMark(player);
         ItemStack chestplate = chestplate(player);
         return mark != null && !mark.has(Mark.Trait.NO_FLIGHT) && !SuitData.isFrozen(chestplate)
-                && SuitData.getEnergy(chestplate) > 0;
+                && SuitParts.hasBoots(player) && (onReserve(player) || SuitData.getEnergy(chestplate) > 0);
     }
 
     @Override
     public double boostSpeed(LivingEntity wearer) {
-        Mark mark = SuitPieces.completeMark(wearer);
-        return mark == null ? 1.0 : mark.boost();
+        Mark mark = SuitPieces.wornMark(wearer);
+        return mark == null ? 1.0 : mark.boost() * stability(wearer);
     }
 
-    /** Dimensioni del corpo: le Hulkbuster sono molto più grandi di una persona. */
-    public static float scaleOf(LivingEntity entity) {
-        Mark mark = SuitPieces.completeMark(entity);
+    /** Senza i palmi a bilanciare la spinta si vola piano e sbandando. */
+    public static float stability(LivingEntity wearer) {
+        return 0.36F + 0.32F * SuitParts.arms(wearer);
+    }
+
+    /** Le Hulkbuster sono molto più grandi di una persona. */
+    @Override
+    public float scale(LivingEntity wearer) {
+        Mark mark = SuitPieces.completeMark(wearer);
         return mark == null ? 1.0F : mark.scale();
+    }
+
+    @Override
+    public void onMeleeHit(ServerPlayer player, LivingHurtEvent event) {
+        Mark mark = SuitPieces.wornMark(player);
+        if (mark != null && SuitParts.arms(player) > 0) {
+            event.setAmount(event.getAmount() + SUIT_PUNCH_DAMAGE * mark.power());
+        }
     }
 }

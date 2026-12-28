@@ -49,8 +49,7 @@ public class ArmoryScreen extends Screen {
     private int top;
 
     private ArmoryScreen(ArmoryPacket data) {
-        super(Component.translatable(data.mode() == ArmoryPacket.Mode.FABRICATOR
-                ? "screen.legacyheroes.fabricator" : "screen.legacyheroes.hangar"));
+        super(Component.translatable("screen.legacyheroes." + data.mode().name().toLowerCase(Locale.ROOT)));
         this.data = data;
         Mark last = Marks.get(data.selected());
         selected = last != null ? last : nextToBuild(data);
@@ -97,8 +96,9 @@ public class ArmoryScreen extends Screen {
 
     private void act() {
         boolean build = data.mode() == ArmoryPacket.Mode.FABRICATOR;
-        ModNetwork.CHANNEL.sendToServer(new ArmoryActionPacket(
-                build ? ArmoryActionPacket.Action.BUILD : ArmoryActionPacket.Action.WEAR, selected.number(), data.pos()));
+        ArmoryActionPacket.Action action = build ? ArmoryActionPacket.Action.BUILD
+                : data.mode() == ArmoryPacket.Mode.CASE ? ArmoryActionPacket.Action.ASSIGN : ArmoryActionPacket.Action.WEAR;
+        ModNetwork.CHANNEL.sendToServer(new ArmoryActionPacket(action, selected.number(), data.pos()));
         if (!build) {
             onClose();
         }
@@ -132,8 +132,11 @@ public class ArmoryScreen extends Screen {
             actionButton.setMessage(Component.translatable("screen.legacyheroes.build"));
             actionButton.active = canBuild();
         } else {
-            actionButton.setMessage(Component.translatable("screen.legacyheroes.wear"));
-            actionButton.active = data.stored().containsKey(selected.number());
+            boolean suitCase = data.mode() == ArmoryPacket.Mode.CASE;
+            // Le armature rigide si indossano solo passando sulla piattaforma
+            boolean callable = suitCase || selected.assembly() != Mark.Assembly.GANTRY;
+            actionButton.setMessage(Component.translatable(suitCase ? "screen.legacyheroes.assign" : "screen.legacyheroes.wear"));
+            actionButton.active = data.stored().containsKey(selected.number()) && callable;
         }
     }
 

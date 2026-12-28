@@ -6,9 +6,11 @@ import java.util.Map;
 import net.minecraft.client.KeyMapping;
 import org.lwjgl.glfw.GLFW;
 
-/** Tasti predefiniti Z X C V B N, modificabili in Opzioni > Comandi. */
+/** Tasti predefiniti: R per la guardia, Z X C V B N per i poteri. Modificabili in Opzioni > Comandi. */
 public final class ModKeys {
     private static final String CATEGORY = "key.categories.legacyheroes";
+    /** Tenuto premuto si sta in guardia: il clic sinistro è l'attacco leggero, il destro quello pesante. */
+    public static final KeyMapping AIM = new KeyMapping("key.legacyheroes.aim", GLFW.GLFW_KEY_R, CATEGORY);
     public static final Map<AbilityKey, KeyMapping> ABILITIES = new EnumMap<>(AbilityKey.class);
 
     static {

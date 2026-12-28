@@ -10,7 +10,8 @@ import net.minecraft.network.chat.MutableComponent;
 /** Un'armatura di Iron Man. Tutti i valori arrivano da resources/legacyheroes/marks.json. */
 public record Mark(int number, String name, String film, Assembly assembly, int tier, int requires,
                    int capacity, double boost, float power, int defense, float scale, String ai,
-                   Set<Trait> traits, Map<AbilityKey, String> abilities, int primaryColor, int secondaryColor) {
+                   Set<Trait> traits, String light, String heavy,
+                   Map<AbilityKey, String> abilities, int primaryColor, int secondaryColor) {
 
     /** Come si indossa l'armatura. */
     public enum Assembly {
@@ -24,6 +25,8 @@ public record Mark(int number, String name, String film, Assembly assembly, int 
         BRACELETS,
         /** Pezzi autonomi richiamati dagli impianti sottocutanei. */
         IMPLANTS,
+        /** Arriva intera, guidata dall'IA, e si apre per far entrare il pilota. */
+        AUTOPILOT,
         /** Moduli lanciati dall'orbita (Veronica). */
         DROP,
         /** Naniti custoditi nel reattore sul petto. */
@@ -32,6 +35,11 @@ public record Mark(int number, String name, String film, Assembly assembly, int 
         /** L'armatura vive dentro un oggetto portatile invece che nell'hangar. */
         public boolean isPortable() {
             return this == SUITCASE || this == NANO;
+        }
+
+        /** Il pilota può uscirne e lasciarla in piedi, agli ordini dell'IA. */
+        public boolean isAutonomous() {
+            return this == AUTOPILOT || this == IMPLANTS || this == DROP;
         }
     }
 

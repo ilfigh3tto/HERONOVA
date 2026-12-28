@@ -1,5 +1,7 @@
 package com.legacyheroes.suit;
 
+import com.legacyheroes.hero.Hero;
+import com.legacyheroes.hero.Heroes;
 import com.legacyheroes.item.SuitData;
 import com.legacyheroes.mark.Mark;
 import java.util.EnumMap;
@@ -9,9 +11,15 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -27,8 +35,11 @@ public class Hangar extends SavedData {
     private final Map<UUID, Bay> bays = new HashMap<>();
 
     public static Bay of(ServerPlayer player) {
-        return player.server.overworld().getDataStorage()
-                .computeIfAbsent(Hangar::load, Hangar::new, FILE_NAME).bay(player.getUUID());
+        return get(player.server).bay(player.getUUID());
+    }
+
+    public static Hangar get(MinecraftServer server) {
+        return server.overworld().getDataStorage().computeIfAbsent(Hangar::load, Hangar::new, FILE_NAME);
     }
 
     public Bay bay(UUID player) {
@@ -65,7 +76,11 @@ public class Hangar extends SavedData {
         private final Map<Integer, StoredSuit> suits = new TreeMap<>();
         private final Set<Integer> built = new TreeSet<>();
         private boolean implants;
-        private boolean thorLast;
+        /** L'ultimo eroe indossato, se non era una Mark. */
+        private String lastHero = "";
+        private boolean gamma;
+        /** Le teche assegnate: da lì escono le armature e lì ritornano. */
+        private final Map<Integer, GlobalPos> homes = new HashMap<>();
         /** L'ultima Mark indossata: è quella che il tasto B richiama. */
         private int selected;
 
@@ -83,20 +98,46 @@ public class Hangar extends SavedData {
         }
 
         public void setSelected(int number) {
-            if (selected != number || thorLast) {
+            if (selected != number || !lastHero.isEmpty()) {
                 selected = number;
-                thorLast = false;
+                lastHero = "";
                 setDirty();
             }
         }
 
-        public boolean wasThorLast() {
-            return thorLast;
+        public Hero lastHero() {
+            return Heroes.byId(lastHero);
         }
 
-        public void rememberThor() {
-            if (!thorLast) {
-                thorLast = true;
+        public void rememberHero(Hero hero) {
+            if (!lastHero.equals(hero.id())) {
+                lastHero = hero.id();
+                setDirty();
+            }
+        }
+
+        /** Chi ha usato il siero gamma può trasformarsi in Hulk quando vuole. */
+        public boolean hasGamma() {
+            return gamma;
+        }
+
+        public void exposeToGamma() {
+            gamma = true;
+            setDirty();
+        }
+
+        public GlobalPos home(int number) {
+            return homes.get(number);
+        }
+
+        public void setHome(int number, GlobalPos position) {
+            homes.values().removeIf(position::equals);
+            homes.put(number, position);
+            setDirty();
+        }
+
+        public void removeHome(GlobalPos position) {
+            if (homes.values().removeIf(position::equals)) {
                 setDirty();
             }
         }
@@ -171,7 +212,17 @@ public class Hangar extends SavedData {
             CompoundTag tag = new CompoundTag();
             tag.putBoolean("Implants", implants);
             tag.putInt("Selected", selected);
-            tag.putBoolean("ThorLast", thorLast);
+            tag.putString("LastHero", lastHero);
+            tag.putBoolean("Gamma", gamma);
+            ListTag homeList = new ListTag();
+            homes.forEach((number, position) -> {
+                CompoundTag home = new CompoundTag();
+                home.putInt("Mark", number);
+                home.putString("Dimension", position.dimension().location().toString());
+                home.putLong("Pos", position.pos().asLong());
+                homeList.add(home);
+            });
+            tag.put("Homes", homeList);
             tag.putIntArray("Built", built.stream().mapToInt(Integer::intValue).toArray());
             ListTag list = new ListTag();
             suits.forEach((number, suit) -> {
@@ -188,7 +239,16 @@ public class Hangar extends SavedData {
         private void load(CompoundTag tag) {
             implants = tag.getBoolean("Implants");
             selected = tag.getInt("Selected");
-            thorLast = tag.getBoolean("ThorLast");
+            lastHero = tag.getBoolean("ThorLast") ? "thor" : tag.getString("LastHero");
+            gamma = tag.getBoolean("Gamma");
+            for (Tag element : tag.getList("Homes", Tag.TAG_COMPOUND)) {
+                CompoundTag home = (CompoundTag) element;
+                ResourceLocation dimension = ResourceLocation.tryParse(home.getString("Dimension"));
+                if (dimension != null) {
+                    homes.put(home.getInt("Mark"), GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dimension),
+                            BlockPos.of(home.getLong("Pos"))));
+                }
+            }
             for (int number : tag.getIntArray("Built")) {
                 built.add(number);
             }

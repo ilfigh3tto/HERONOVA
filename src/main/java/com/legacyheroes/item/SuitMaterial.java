@@ -11,7 +11,11 @@ import net.minecraft.world.item.crafting.Ingredient;
 
 /** Materiali dei costumi; quelli di Iron Man stanno in MarkMaterial. */
 public enum SuitMaterial implements ArmorMaterial {
-    ASGARDIAN("asgardian", 4, 9, 7, 4, 4.0F, 0.15F, () -> Ingredient.of(ModItems.URU_INGOT.get()));
+    ASGARDIAN("asgardian", 4, 9, 7, 4, 4.0F, 0.15F, () -> Ingredient.of(ModItems.URU_INGOT.get())),
+    /** Tessuto Stark: leggero ma resistente. */
+    WEB_WEAVE("web_weave", 3, 7, 5, 3, 1.0F, 0.0F, () -> Ingredient.of(ModItems.WEB_SHOOTER.get())),
+    MYSTIC("mystic", 3, 7, 5, 3, 2.0F, 0.05F, () -> Ingredient.of(ModItems.SLING_RING.get())),
+    GAMMA("gamma", 5, 10, 8, 5, 6.0F, 0.25F, () -> Ingredient.EMPTY);
 
     private final String name;
     private final int helmet;

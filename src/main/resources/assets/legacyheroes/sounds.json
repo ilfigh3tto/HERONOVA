@@ -1,0 +1,98 @@
+{
+  "thruster": {
+    "subtitle": "subtitles.legacyheroes.thruster",
+    "sounds": [
+      "legacyheroes:thruster"
+    ]
+  },
+  "thruster_inside": {
+    "subtitle": "subtitles.legacyheroes.thruster_inside",
+    "sounds": [
+      "legacyheroes:thruster_inside"
+    ]
+  },
+  "repulsor": {
+    "subtitle": "subtitles.legacyheroes.repulsor",
+    "sounds": [
+      "legacyheroes:repulsor"
+    ]
+  },
+  "charge": {
+    "subtitle": "subtitles.legacyheroes.charge",
+    "sounds": [
+      "legacyheroes:charge"
+    ]
+  },
+  "suit_online": {
+    "subtitle": "subtitles.legacyheroes.suit_online",
+    "sounds": [
+      "legacyheroes:suit_online"
+    ]
+  },
+  "nanites": {
+    "subtitle": "subtitles.legacyheroes.nanites",
+    "sounds": [
+      "legacyheroes:nanites"
+    ]
+  },
+  "servo": {
+    "subtitle": "subtitles.legacyheroes.servo",
+    "sounds": [
+      "legacyheroes:servo"
+    ]
+  },
+  "web": {
+    "subtitle": "subtitles.legacyheroes.web",
+    "sounds": [
+      "legacyheroes:web"
+    ]
+  },
+  "magic": {
+    "subtitle": "subtitles.legacyheroes.magic",
+    "sounds": [
+      "legacyheroes:magic"
+    ]
+  },
+  "portal": {
+    "subtitle": "subtitles.legacyheroes.portal",
+    "sounds": [
+      "legacyheroes:portal"
+    ]
+  },
+  "portal_hum": {
+    "subtitle": "subtitles.legacyheroes.portal_hum",
+    "sounds": [
+      "legacyheroes:portal_hum"
+    ]
+  },
+  "time": {
+    "subtitle": "subtitles.legacyheroes.time",
+    "sounds": [
+      "legacyheroes:time"
+    ]
+  },
+  "hulk_transform": {
+    "subtitle": "subtitles.legacyheroes.hulk_transform",
+    "sounds": [
+      "legacyheroes:hulk_transform"
+    ]
+  },
+  "hulk_roar": {
+    "subtitle": "subtitles.legacyheroes.hulk_roar",
+    "sounds": [
+      "legacyheroes:hulk_roar"
+    ]
+  },
+  "hulk_clap": {
+    "subtitle": "subtitles.legacyheroes.hulk_clap",
+    "sounds": [
+      "legacyheroes:hulk_clap"
+    ]
+  },
+  "heavy_hit": {
+    "subtitle": "subtitles.legacyheroes.heavy_hit",
+    "sounds": [
+      "legacyheroes:heavy_hit"
+    ]
+  }
+}

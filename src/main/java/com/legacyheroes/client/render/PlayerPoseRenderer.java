@@ -3,7 +3,7 @@ package com.legacyheroes.client.render;
 import com.legacyheroes.LegacyHeroes;
 import com.legacyheroes.client.anim.HeroMotion;
 import com.legacyheroes.hero.HeroFlight;
-import com.legacyheroes.hero.IronManHero;
+import com.legacyheroes.hero.Heroes;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.HashSet;
@@ -28,7 +28,7 @@ public final class PlayerPoseRenderer {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void beforeRender(RenderPlayerEvent.Pre event) {
         Player player = event.getEntity();
-        float scale = IronManHero.scaleOf(player);
+        float scale = Heroes.scaleOf(player);
         HeroMotion motion = HeroMotion.of(player);
         float boost = motion.boost(event.getPartialTick());
         float hover = motion.hover(event.getPartialTick());
@@ -42,7 +42,17 @@ public final class PlayerPoseRenderer {
             // Da fermi si galleggia piano su e giù
             float time = player.tickCount + event.getPartialTick();
             poseStack.translate(0.0F, 0.06F * hover * Mth.sin(time * 0.09F), 0.0F);
-            layFlat(player, poseStack, event.getPartialTick(), boost, motion.roll(event.getPartialTick()));
+            float roll = motion.roll(event.getPartialTick());
+            if (HeroFlight.isUnstable(player)) {
+                // Senza le mani il corpo sbanda da una parte all'altra e non si distende mai del tutto
+                float half = player.getBbHeight() / 2.0F;
+                poseStack.translate(0.0F, half, 0.0F);
+                poseStack.mulPose(Axis.ZP.rotationDegrees(11.0F * Mth.sin(time * 0.23F)));
+                poseStack.mulPose(Axis.XP.rotationDegrees(9.0F * Mth.sin(time * 0.31F + 1.0F)));
+                poseStack.translate(0.0F, -half, 0.0F);
+                boost *= 0.45F;
+            }
+            layFlat(player, poseStack, event.getPartialTick(), boost, roll);
         }
         poseStack.scale(scale, scale, scale);
     }

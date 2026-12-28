@@ -5,14 +5,20 @@ import com.legacyheroes.client.anim.HeroMotion;
 import com.legacyheroes.client.render.BeamRenderer;
 import com.legacyheroes.hero.Ability;
 import com.legacyheroes.hero.AbilityKey;
+import com.legacyheroes.hero.Attack;
+import com.legacyheroes.hero.Combat;
 import com.legacyheroes.hero.Hero;
 import com.legacyheroes.hero.HeroFlight;
 import com.legacyheroes.hero.Heroes;
 import com.legacyheroes.hero.ThorHero;
 import com.legacyheroes.network.AbilityPacket;
+import com.legacyheroes.network.AimPacket;
 import com.legacyheroes.network.BeamStyle;
 import com.legacyheroes.network.ModNetwork;
+import com.legacyheroes.suit.SuitParts;
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -26,6 +32,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -35,6 +43,9 @@ public final class ClientEvents {
     private static final double BOOST_RESPONSE = 0.6;
     /** Le armi con ricarica così breve sparano a ripetizione tenendo premuto il tasto. */
     private static final int REPEATABLE_COOLDOWN = 12;
+
+    private static final Set<AbilityKey> HELD = EnumSet.noneOf(AbilityKey.class);
+    private static Combat.Phase sentPhase = Combat.Phase.NONE;
 
     private ClientEvents() {
     }
@@ -49,14 +60,67 @@ public final class ClientEvents {
         Hero hero = Heroes.wornBy(player);
         Map<AbilityKey, Ability> abilities = hero == null ? Map.of() : hero.abilities(player);
         ModKeys.ABILITIES.forEach((key, mapping) -> {
-            boolean pressed = false;
-            while (mapping.consumeClick()) {
-                pressed = true;
-            }
-            if (pressed || isHeld(mapping, abilities.get(key))) {
+            if (justPressed(key, mapping) || isHeld(mapping, abilities.get(key))) {
                 ModNetwork.CHANNEL.sendToServer(new AbilityPacket(key));
             }
         });
+        updateGuard(player, hero);
+        WebLines.tick(player, hero == Heroes.SPIDER_MAN && ModKeys.ABILITIES.get(AbilityKey.Z).isDown());
+        ThrusterSound.update(player.clientLevel);
+    }
+
+    /** Minecraft ripete il clic finché il tasto resta giù: conta solo il momento in cui viene premuto. */
+    private static boolean justPressed(AbilityKey key, KeyMapping mapping) {
+        boolean clicked = false;
+        while (mapping.consumeClick()) {
+            clicked = true;
+        }
+        boolean wasDown = mapping.isDown() ? !HELD.add(key) : HELD.remove(key);
+        return clicked && !wasDown;
+    }
+
+    // ------------------------------------------------------------ Guardia e attacchi
+
+    private static boolean isGuarding(LocalPlayer player, Hero hero) {
+        return hero != null && ModKeys.AIM.isDown() && !player.isSpectator()
+                && (hero.attack(player, false) != null || hero.attack(player, true) != null);
+    }
+
+    private static void updateGuard(LocalPlayer player, Hero hero) {
+        Combat.Phase wanted = Combat.Phase.NONE;
+        if (isGuarding(player, hero)) {
+            wanted = Combat.Phase.AIM;
+            if (Minecraft.getInstance().options.keyAttack.isDown() && canCharge(player, hero, Combat.Phase.LIGHT)) {
+                wanted = Combat.Phase.LIGHT;
+            } else if (Minecraft.getInstance().options.keyUse.isDown() && canCharge(player, hero, Combat.Phase.HEAVY)) {
+                wanted = Combat.Phase.HEAVY;
+            }
+        }
+        if (wanted != sentPhase) {
+            sentPhase = wanted;
+            ModNetwork.CHANNEL.sendToServer(new AimPacket(player.getId(), wanted));
+        }
+    }
+
+    private static boolean canCharge(LocalPlayer player, Hero hero, Combat.Phase phase) {
+        Attack attack = hero.attack(player, phase == Combat.Phase.HEAVY);
+        return attack != null && (sentPhase == phase || ClientState.cooldownTicksLeft(attack.ability()) <= 0.0F);
+    }
+
+    /** Con R premuto i pulsanti del mouse non rompono blocchi e non usano l'oggetto in mano. */
+    @SubscribeEvent
+    public static void onMouseAction(InputEvent.InteractionKeyMappingTriggered event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && !event.isPickBlock() && isGuarding(player, Heroes.wornBy(player))) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        sentPhase = Combat.Phase.NONE;
+        HELD.clear();
     }
 
     private static boolean isHeld(KeyMapping mapping, Ability ability) {
@@ -72,6 +136,12 @@ public final class ClientEvents {
         }
         if (player instanceof LocalPlayer local && local.isLocalPlayer()) {
             boost(local);
+            if (Heroes.SPIDER_MAN.isWornBy(local)) {
+                WebLines.climb(local);
+            }
+            if (HeroFlight.isUnstable(local) && local.getAbilities().flying) {
+                stagger(local);
+            }
         }
         if (HeroFlight.isFlying(player)) {
             spawnFlightParticles(player);
@@ -93,6 +163,16 @@ public final class ClientEvents {
         }
     }
 
+    /** Senza le mani a correggere l'assetto la spinta degli stivali trascina di qua e di là. */
+    private static void stagger(LocalPlayer player) {
+        float time = player.tickCount;
+        double strength = 0.008 * (2 - SuitParts.arms(player));
+        player.setDeltaMovement(player.getDeltaMovement().add(
+                strength * (Mth.sin(time * 0.19F) + 0.6 * Mth.sin(time * 0.47F)),
+                strength * 0.7 * Mth.sin(time * 0.31F),
+                strength * (Mth.cos(time * 0.23F) + 0.6 * Mth.sin(time * 0.41F))));
+    }
+
     /** I getti li disegna il modello: qui solo scia di condensa, polvere sollevata da terra e scariche di Thor. */
     private static void spawnFlightParticles(Player player) {
         Level level = player.level();
@@ -103,6 +183,17 @@ public final class ClientEvents {
                 level.addParticle(ParticleTypes.ELECTRIC_SPARK, player.getRandomX(0.6), player.getRandomY(), player.getRandomZ(0.6), 0.0, 0.0, 0.0);
             }
             return;
+        }
+        if (Heroes.DOCTOR_STRANGE.isWornBy(player)) {
+            // Il Mantello non ha motori: lascia solo qualche scintilla di magia
+            if (boosting && random.nextInt(2) == 0) {
+                level.addParticle(ParticleTypes.SMALL_FLAME, player.getRandomX(0.7), player.getRandomY(), player.getRandomZ(0.7), 0.0, 0.0, 0.0);
+            }
+            return;
+        }
+        if (HeroFlight.isUnstable(player) && random.nextInt(3) == 0) {
+            level.addParticle(ParticleTypes.SMOKE, player.getRandomX(0.4), player.getY() + 0.1, player.getRandomZ(0.4),
+                    random.nextGaussian() * 0.05, -0.08, random.nextGaussian() * 0.05);
         }
         if (boosting) {
             Vec3 behind = player.position().add(0.0, player.getBbHeight() / 2.0, 0.0)

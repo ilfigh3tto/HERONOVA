@@ -33,7 +33,8 @@ public final class SuitPieces {
 
     /** La Mark a cui appartiene almeno un pezzo indossato, oppure null. */
     public static Mark wornMark(LivingEntity entity) {
-        for (EquipmentSlot slot : Hero.SUIT_SLOTS) {
+        // La corazza ha la precedenza: è lei a portare il reattore
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.CHEST, EquipmentSlot.HEAD, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             if (entity.getItemBySlot(slot).getItem() instanceof MarkArmorItem item) {
                 return item.getMark();
             }

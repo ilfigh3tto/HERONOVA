@@ -3,8 +3,11 @@ package com.legacyheroes.client;
 import com.legacyheroes.LegacyHeroes;
 import com.legacyheroes.hero.HeroFlight;
 import com.legacyheroes.hero.Heroes;
+import com.legacyheroes.item.MarkArmorItem;
 import com.legacyheroes.item.SuitData;
 import com.legacyheroes.mark.Mark;
+import com.legacyheroes.suit.BodyPart;
+import com.legacyheroes.suit.SuitParts;
 import com.legacyheroes.suit.SuitPieces;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
@@ -53,8 +56,9 @@ public class HelmetHud implements IGuiOverlay {
         if (player == null || minecraft.options.hideGui || minecraft.options.renderDebug || player.isSpectator()) {
             return;
         }
-        Mark mark = SuitPieces.completeMark(player);
-        if (mark == null) {
+        Mark mark = SuitPieces.wornMark(player);
+        if (mark == null || !SuitParts.has(player, BodyPart.HELMET)) {
+            // L'interfaccia vive nell'elmo: finché non arriva non si vede nulla
             return;
         }
         int accent = Heroes.IRON_MAN.hudColor(player);
@@ -257,7 +261,7 @@ public class HelmetHud implements IGuiOverlay {
     /** In alto a sinistra: reattore con l'energia, nome della Mark, IA di bordo e dati ambientali. */
     private static void drawStatus(GuiGraphics graphics, Font font, LocalPlayer player, Mark mark, int accent) {
         ItemStack chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
-        float energy = SuitData.getEnergyFraction(chestplate);
+        float energy = chestplate.getItem() instanceof MarkArmorItem ? SuitData.getEnergyFraction(chestplate) : 1.0F;
         boolean low = energy < LOW_ENERGY;
         int centerX = 30;
         int centerY = 32;
@@ -305,6 +309,9 @@ public class HelmetHud implements IGuiOverlay {
     private static void drawWarnings(GuiGraphics graphics, Font font, LocalPlayer player, int centerX, int screenHeight) {
         ItemStack chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
         String warning = null;
+        if (!(chestplate.getItem() instanceof MarkArmorItem)) {
+            return;
+        }
         if (SuitData.isFrozen(chestplate)) {
             warning = "icing";
         } else if (SuitData.getEnergy(chestplate) <= 0) {

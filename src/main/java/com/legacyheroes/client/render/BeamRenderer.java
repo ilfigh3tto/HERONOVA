@@ -173,7 +173,7 @@ public final class BeamRenderer {
     }
 
     /** Fascia luminosa al centro e trasparente ai bordi. */
-    static void glowStrip(VertexConsumer consumer, Matrix4f matrix, Vec3 from, Vec3 to, float width, int color, float alpha) {
+    public static void glowStrip(VertexConsumer consumer, Matrix4f matrix, Vec3 from, Vec3 to, float width, int color, float alpha) {
         Vec3 side = side(from, to).scale(width);
         for (int sign = -1; sign <= 1; sign += 2) {
             Vec3 edge = side.scale(sign);

@@ -3,7 +3,6 @@ package com.legacyheroes.hero;
 import com.legacyheroes.item.HeroSuitItem;
 import com.legacyheroes.network.HeroAnimationPacket;
 import com.legacyheroes.network.ModNetwork;
-import com.legacyheroes.suit.SuitAssembly;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,6 +10,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 
 /**
  * Base di ogni supereroe. Per aggiungerne uno: estendi questa classe, registralo in {@link Heroes}
@@ -34,7 +34,34 @@ public abstract class Hero {
     /** Le abilità disponibili adesso; i tasti assenti non mostrano icone. */
     public abstract Map<AbilityKey, Ability> abilities(LivingEntity wearer);
 
+    /** L'attacco leggero (R + sinistro) o pesante (R + destro); null se in questo momento manca. */
+    public abstract Attack attack(LivingEntity wearer, boolean heavy);
+
     public abstract int hudColor(LivingEntity wearer);
+
+    /** Dimensioni del corpo rispetto a una persona. */
+    public float scale(LivingEntity wearer) {
+        return 1.0F;
+    }
+
+    /** Riserva da mostrare come barra sopra i poteri, da 0 a 1; negativa se l'eroe non ne ha. */
+    public float gauge(LivingEntity wearer) {
+        return -1.0F;
+    }
+
+    /** Il danno in più dei pugni. */
+    public void onMeleeHit(ServerPlayer player, LivingHurtEvent event) {
+    }
+
+    /** Rimette il costume con B; false se non è disponibile. */
+    public boolean dressUp(ServerPlayer player) {
+        return Costumes.wearFromInventory(player, this);
+    }
+
+    /** Toglie il costume con B. */
+    public boolean undress(ServerPlayer player) {
+        return Costumes.stow(player, this);
+    }
 
     /** I poteri si attivano solo con il costume completo. */
     public boolean isWornBy(LivingEntity entity) {
@@ -48,7 +75,7 @@ public abstract class Hero {
 
     public final boolean useAbility(ServerPlayer player, AbilityKey key) {
         Ability ability = abilities(player).get(key);
-        if (ability == null || player.isSpectator() || SuitAssembly.isRunning(player) || !AbilityCooldowns.isReady(player, ability)) {
+        if (ability == null || player.isSpectator() || !AbilityCooldowns.isReady(player, ability)) {
             return false;
         }
         if (!hasEnergy(player, ability.energyCost()) || !ability.action().test(player)) {

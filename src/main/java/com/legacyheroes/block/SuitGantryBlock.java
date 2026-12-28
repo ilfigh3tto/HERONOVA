@@ -1,8 +1,9 @@
 package com.legacyheroes.block;
 
-import com.legacyheroes.network.ArmoryPacket;
+import com.legacyheroes.suit.GantryControl;
 import com.legacyheroes.suit.SuitCommands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -16,9 +17,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -39,12 +42,15 @@ public class SuitGantryBlock extends Block implements EntityBlock {
 
     public SuitGantryBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(PART, CENTER));
+        registerDefaultState(stateDefinition.any().setValue(PART, CENTER)
+                .setValue(BlockStateProperties.NORTH, false).setValue(BlockStateProperties.EAST, false)
+                .setValue(BlockStateProperties.SOUTH, false).setValue(BlockStateProperties.WEST, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(PART);
+        // I quattro lati dicono se accanto c'è un'altra piattaforma: lì il bordo a strisce sparisce
+        builder.add(PART, BlockStateProperties.NORTH, BlockStateProperties.EAST, BlockStateProperties.SOUTH, BlockStateProperties.WEST);
     }
 
     @Override
@@ -91,6 +97,22 @@ public class SuitGantryBlock extends Block implements EntityBlock {
                     level.setBlockAndUpdate(partPosition(pos, part), state.setValue(PART, part));
                 }
             }
+            GantryControl.units(level, pos).forEach(unit -> updateLinks(level, unit));
+        }
+    }
+
+    /** Aggiorna i bordi di una piattaforma guardando le vicine allineate. */
+    private void updateLinks(Level level, BlockPos center) {
+        for (int part = 0; part <= 8; part++) {
+            BlockPos pos = partPosition(center, part);
+            BlockState state = level.getBlockState(pos);
+            if (!isPart(level, pos, part)) {
+                continue;
+            }
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                state = state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(direction), isPart(level, center.relative(direction, 3), CENTER));
+            }
+            level.setBlock(pos, state, Block.UPDATE_CLIENTS);
         }
     }
 
@@ -123,6 +145,11 @@ public class SuitGantryBlock extends Block implements EntityBlock {
                 level.setBlock(partPosition(center, part), Blocks.AIR.defaultBlockState(), UPDATE_WITHOUT_DROPS);
             }
         }
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            if (isPart(level, center.relative(direction, 3), CENTER)) {
+                updateLinks(level, center.relative(direction, 3));
+            }
+        }
     }
 
     private boolean isPart(Level level, BlockPos pos, int part) {
@@ -140,7 +167,7 @@ public class SuitGantryBlock extends Block implements EntityBlock {
                                  InteractionHand hand, BlockHitResult hit) {
         if (player instanceof ServerPlayer serverPlayer) {
             SuitCommands.storeLooseSuits(serverPlayer);
-            SuitCommands.sendArmory(serverPlayer, ArmoryPacket.Mode.HANGAR, pos, true);
+            GantryControl.openScreen(serverPlayer, centerOf(pos, state));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

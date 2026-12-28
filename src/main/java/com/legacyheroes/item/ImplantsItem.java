@@ -36,7 +36,7 @@ public class ImplantsItem extends Item {
                 return InteractionResultHolder.fail(stack);
             }
             bay.installImplants();
-            ModNetwork.sendTo(serverPlayer, new ImplantsPacket(true));
+            ModNetwork.sendTo(serverPlayer, ImplantsPacket.of(serverPlayer));
             player.hurt(level.damageSources().generic(), INJECTION_DAMAGE);
             level.playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0F, 1.6F);
             player.displayClientMessage(Component.translatable("message.legacyheroes.implants_installed"), false);

@@ -31,8 +31,6 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /** Pezzo di costume con modello 3D modificabile in Blockbench (geo/item/armor). */
 public class HeroSuitItem extends ArmorItem implements GeoItem {
-    private static final RawAnimation VISOR_OPEN = RawAnimation.begin().thenPlayAndHold("visor.open");
-    private static final RawAnimation VISOR_CLOSE = RawAnimation.begin().thenPlayAndHold("visor.close");
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("suit.idle");
     private static final RawAnimation MOVE = RawAnimation.begin().thenLoop("suit.move");
     private static final RawAnimation FLY = RawAnimation.begin().thenLoop("suit.fly");
@@ -95,23 +93,9 @@ public class HeroSuitItem extends ArmorItem implements GeoItem {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        if (getType() == Type.HELMET) {
-            controllers.add(new AnimationController<>(this, "visor", 0, this::animateVisor));
-        }
         if (getType() == Type.CHESTPLATE) {
             controllers.add(new AnimationController<>(this, "body", 8, this::animateBody));
         }
-    }
-
-    private PlayState animateVisor(AnimationState<HeroSuitItem> state) {
-        ItemStack stack = state.getData(DataTickets.ITEMSTACK);
-        boolean open = hasMovingVisor() && stack != null && SuitData.isVisorOpen(stack);
-        return state.setAndContinue(open ? VISOR_OPEN : VISOR_CLOSE);
-    }
-
-    /** I caschi di naniti non hanno parti mobili: si sciolgono. */
-    protected boolean hasMovingVisor() {
-        return true;
     }
 
     private PlayState animateBody(AnimationState<HeroSuitItem> state) {

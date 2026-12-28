@@ -110,6 +110,31 @@ public final class SuitData {
         setFlag(stack, OVERCHARGED, overcharged);
     }
 
+    /** Trasformazione di Hulk: passo dell'animazione, crescita raggiunta (0-100) e ritorno a Banner. */
+    public static int getStep(ItemStack stack) {
+        return stack.hasTag() ? stack.getTag().getInt("Step") : 0;
+    }
+
+    public static void setStep(ItemStack stack, int step) {
+        stack.getOrCreateTag().putInt("Step", step);
+    }
+
+    public static int getGrowth(ItemStack stack) {
+        return stack.hasTag() ? stack.getTag().getInt("Growth") : 0;
+    }
+
+    public static void setGrowth(ItemStack stack, int growth) {
+        stack.getOrCreateTag().putInt("Growth", growth);
+    }
+
+    public static boolean isShrinking(ItemStack stack) {
+        return getFlag(stack, "Shrinking");
+    }
+
+    public static void setShrinking(ItemStack stack, boolean shrinking) {
+        setFlag(stack, "Shrinking", shrinking);
+    }
+
     /** Spegne gli stati temporanei quando l'armatura viene riposta. */
     public static void clearTransientState(ItemStack stack) {
         for (String key : new String[]{FLYING, VISOR_OPEN, CLOAKED, SHIELDED, FROZEN, OVERCHARGED}) {

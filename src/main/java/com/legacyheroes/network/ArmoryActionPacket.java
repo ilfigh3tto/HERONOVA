@@ -13,7 +13,7 @@ import net.minecraftforge.network.NetworkEvent;
 /** Pulsante premuto nella sala delle armature. Il server ricontrolla tutto. */
 public record ArmoryActionPacket(Action action, int mark, BlockPos pos) {
     public enum Action {
-        BUILD, WEAR
+        BUILD, WEAR, ASSIGN
     }
 
     public void write(FriendlyByteBuf buffer) {
@@ -37,7 +37,9 @@ public record ArmoryActionPacket(Action action, int mark, BlockPos pos) {
             if (SuitCommands.isFabricatorReachable(player, pos)) {
                 SuitCommands.sendArmory(player, ArmoryPacket.Mode.FABRICATOR, pos, false);
             }
-        } else if (Hangar.of(player).hasImplants() || SuitCommands.isNearGantry(player) || player.isCreative()) {
+        } else if (action == Action.ASSIGN) {
+            SuitCommands.assignCase(player, selected, pos);
+        } else if (Hangar.of(player).hasImplants() || player.isCreative()) {
             SuitCommands.wear(player, selected);
         }
     }

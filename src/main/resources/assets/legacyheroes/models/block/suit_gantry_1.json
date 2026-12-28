@@ -1,7 +1,6 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "casing": "legacyheroes:block/arc_reactor_casing",
     "side": "legacyheroes:block/suit_gantry_side",
     "top": "legacyheroes:block/suit_gantry_1",
     "particle": "legacyheroes:block/arc_reactor_casing"

@@ -1,0 +1,31 @@
+{
+  "textures": {
+    "edge": "legacyheroes:block/suit_gantry_edge",
+    "particle": "legacyheroes:block/arc_reactor_casing"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        4,
+        0
+      ],
+      "to": [
+        2,
+        4.05,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            2,
+            16
+          ],
+          "texture": "#edge"
+        }
+      }
+    }
+  ]
+}

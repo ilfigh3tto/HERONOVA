@@ -3,16 +3,14 @@ package com.legacyheroes.hero;
 import com.legacyheroes.LegacyHeroes;
 import com.legacyheroes.entity.MjolnirEntity;
 import com.legacyheroes.item.SuitData;
-import com.legacyheroes.mark.Mark;
 import com.legacyheroes.mark.Marks;
 import com.legacyheroes.network.ImplantsPacket;
 import com.legacyheroes.network.ModNetwork;
 import com.legacyheroes.registry.ModDamageTypes;
 import com.legacyheroes.registry.ModItems;
-import com.legacyheroes.suit.Hangar;
+import com.legacyheroes.suit.GantryControl;
 import com.legacyheroes.suit.SuitAssembly;
 import com.legacyheroes.suit.SuitCommands;
-import com.legacyheroes.suit.SuitPieces;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,7 +34,6 @@ import net.minecraftforge.registries.MissingMappingsEvent;
 
 @Mod.EventBusSubscriber(modid = LegacyHeroes.MOD_ID)
 public final class HeroEvents {
-    private static final float SUIT_PUNCH_DAMAGE = 5.0F;
     private static final double CLOAK_VISIBILITY = 0.07;
     /** Ultima scala nota di ogni giocatore, per ricalcolare l'ingombro solo quando cambia. */
     private static final Map<Player, Float> KNOWN_SCALE = new WeakHashMap<>();
@@ -51,17 +48,19 @@ public final class HeroEvents {
         }
         updateSize(event.player);
         if (event.player instanceof ServerPlayer player) {
+            GantryControl.tick(player);
             SuitAssembly.tick(player);
             Hero hero = Heroes.wornBy(player);
             HeroFlight.serverTick(player, hero);
             if (hero != null) {
                 hero.serverTick(player);
             }
+            Combat.tick(player, hero);
         }
     }
 
     private static synchronized void updateSize(Player player) {
-        float scale = IronManHero.scaleOf(player);
+        float scale = Heroes.scaleOf(player);
         Float previous = KNOWN_SCALE.put(player, scale);
         if (previous == null ? scale != 1.0F : previous != scale) {
             player.refreshDimensions();
@@ -72,7 +71,7 @@ public final class HeroEvents {
     public static void onSize(EntityEvent.Size event) {
         // Durante la costruzione dell'entità l'inventario non esiste ancora
         if (event.getEntity() instanceof Player player && player.getInventory() != null) {
-            float scale = IronManHero.scaleOf(player);
+            float scale = Heroes.scaleOf(player);
             if (scale != 1.0F) {
                 event.setNewSize(event.getNewSize().scale(scale));
                 event.setNewEyeHeight(event.getNewEyeHeight() * scale);
@@ -83,9 +82,11 @@ public final class HeroEvents {
     /** Le immunità totali vanno annullate prima, così non si vedono né sentono i colpi. */
     @SubscribeEvent
     public static void onAttacked(LivingAttackEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && Heroes.wornBy(player) == Heroes.THOR
-                && Heroes.THOR.modifyDamage(player, event.getSource(), event.getAmount()) <= 0.0F) {
-            event.setCanceled(true);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            Hero hero = Heroes.wornBy(player);
+            if (hero != null && hero != Heroes.IRON_MAN && hero.modifyDamage(player, event.getSource(), event.getAmount()) <= 0.0F) {
+                event.setCanceled(true);
+            }
         }
     }
 
@@ -94,11 +95,8 @@ public final class HeroEvents {
         if (event.getSource().getDirectEntity() instanceof ServerPlayer attacker
                 && !event.getSource().is(ModDamageTypes.ENERGY_BEAM) && !event.getSource().is(ModDamageTypes.DIVINE_LIGHTNING)) {
             Hero hero = Heroes.wornBy(attacker);
-            Mark mark = SuitPieces.completeMark(attacker);
-            if (mark != null) {
-                event.setAmount(event.getAmount() + SUIT_PUNCH_DAMAGE * mark.power());
-            } else if (hero == Heroes.THOR) {
-                Heroes.THOR.onMeleeHit(attacker, event.getEntity());
+            if (hero != null) {
+                hero.onMeleeHit(attacker, event);
             }
         }
         if (event.getEntity() instanceof Player player) {
@@ -122,6 +120,10 @@ public final class HeroEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && Heroes.HULK.isWornBy(player)) {
+            // Chi muore è Banner: la sua armatura vera torna al suo posto prima che gli oggetti cadano
+            HulkHero.restoreBanner(player);
+        }
         if (event.getEntity() instanceof ServerPlayer player
                 && !player.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
             SuitCommands.stowOnDeath(player);
@@ -131,7 +133,7 @@ public final class HeroEvents {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            ModNetwork.sendTo(player, new ImplantsPacket(Hangar.of(player).hasImplants()));
+            ModNetwork.sendTo(player, ImplantsPacket.of(player));
         }
     }
 
@@ -142,6 +144,8 @@ public final class HeroEvents {
             MjolnirEntity.recallAll(player);
             SuitAssembly.finishNow(player);
             BifrostTravel.forget(player);
+            GantryControl.forget(player);
+            Combat.forget(player);
             AbilityCooldowns.forget(player.getUUID());
         }
     }

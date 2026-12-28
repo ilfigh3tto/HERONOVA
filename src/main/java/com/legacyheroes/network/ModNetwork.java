@@ -11,7 +11,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "3";
+    private static final String PROTOCOL = "4";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LegacyHeroes.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
@@ -55,6 +55,27 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(BifrostPlacePacket.class, 11, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(BifrostPlacePacket::write).decoder(BifrostPlacePacket::read)
                 .consumerMainThread(BifrostPlacePacket::handle).add();
+        CHANNEL.messageBuilder(AimPacket.class, 12)
+                .encoder(AimPacket::write).decoder(AimPacket::read)
+                .consumerMainThread(AimPacket::handle).add();
+        CHANNEL.messageBuilder(AssemblySyncPacket.class, 13, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(AssemblySyncPacket::write).decoder(AssemblySyncPacket::read)
+                .consumerMainThread(AssemblySyncPacket::handle).add();
+        CHANNEL.messageBuilder(GantryPacket.class, 14, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(GantryPacket::write).decoder(GantryPacket::read)
+                .consumerMainThread(GantryPacket::handle).add();
+        CHANNEL.messageBuilder(GantryActionPacket.class, 15, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(GantryActionPacket::write).decoder(GantryActionPacket::read)
+                .consumerMainThread(GantryActionPacket::handle).add();
+        CHANNEL.messageBuilder(SuitOrdersPacket.class, 16)
+                .encoder(SuitOrdersPacket::write).decoder(SuitOrdersPacket::read)
+                .consumerMainThread(SuitOrdersPacket::handle).add();
+        CHANNEL.messageBuilder(EffectPacket.class, 17, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(EffectPacket::write).decoder(EffectPacket::read)
+                .consumerMainThread(EffectPacket::handle).add();
+        CHANNEL.messageBuilder(WebLinePacket.class, 18)
+                .encoder(WebLinePacket::write).decoder(WebLinePacket::read)
+                .consumerMainThread(WebLinePacket::handle).add();
     }
 
     /** A chi vede il giocatore, e al giocatore stesso. */

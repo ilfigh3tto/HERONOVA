@@ -23,13 +23,13 @@ public record BeamPacket(BeamStyle style, Vec3 start, Vec3 end) {
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> BeamRenderer.add(style, start, end));
     }
 
-    private static void writeVector(FriendlyByteBuf buffer, Vec3 vector) {
+    static void writeVector(FriendlyByteBuf buffer, Vec3 vector) {
         buffer.writeDouble(vector.x);
         buffer.writeDouble(vector.y);
         buffer.writeDouble(vector.z);
     }
 
-    private static Vec3 readVector(FriendlyByteBuf buffer) {
+    static Vec3 readVector(FriendlyByteBuf buffer) {
         return new Vec3(buffer.readDouble(), buffer.readDouble(), buffer.readDouble());
     }
 }

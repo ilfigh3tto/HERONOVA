@@ -1021,16 +1021,12 @@ def gantry():
     """La pedana di vestizione: un disegno da 96x96 pixel ritagliato nei nove blocchi, più i bracci mobili."""
     steel, dark, yellow = (74, 82, 94), (38, 44, 53), (214, 164, 40)
     floor = Canvas(96, 96, 92, steel)
-    # Bordo con strisce di sicurezza
-    for index in range(96):
-        for depth in range(5):
-            for x, y in ((index, depth), (index, 95 - depth), (depth, index), (95 - depth, index)):
-                stripe = (x + y) // 5 % 2 == 0
-                floor.set(x, y, shade(yellow if stripe else (30, 33, 39), floor.random.randint(-7, 7)))
-    floor.rect(5, 5, 86, 1, shade(steel, -46))
-    floor.rect(5, 90, 86, 1, shade(steel, -46))
-    floor.rect(5, 5, 1, 86, shade(steel, -46))
-    floor.rect(90, 5, 1, 86, shade(steel, -46))
+    # Le strisce di sicurezza sono pezzi a parte: compaiono solo sui lati senza un'altra pedana accanto
+    edge = Canvas(32, 32, 96)
+    for x in range(32):
+        for y in range(32):
+            edge.set(x, y, shade(yellow if (x + y) // 4 % 2 == 0 else (30, 33, 39), edge.random.randint(-7, 7)))
+    edge.save("textures/block/suit_gantry_edge.png")
     # Piastre e bulloni
     for line in (32, 63):
         for start in (6, 66):
@@ -1079,6 +1075,10 @@ def gantry():
     for part in range(9):
         left, top_edge = part % 3 * 32, part // 3 * 32
         save_image(floor.image.crop((left, top_edge, left + 32, top_edge + 32)), f"textures/block/suit_gantry_{part}.png")
+    for index in range(96):
+        for depth in range(5):
+            for x, y in ((index, depth), (index, 95 - depth), (depth, index), (95 - depth, index)):
+                floor.set(x, y, yellow if (x + y) // 6 % 2 == 0 else (30, 33, 39))
     save_image(floor.image.resize((64, 64), Image.LANCZOS), "textures/block/suit_gantry_item.png")
 
     side = Canvas(16, 16, 94, steel)
@@ -1087,40 +1087,31 @@ def gantry():
     for x in range(0, 16, 4):
         side.rect(x, 1, 2, 2, (30, 34, 41))
     side.save("textures/block/suit_gantry_side.png")
-    arm = Canvas(16, 16, 93, yellow)
-    arm.rect(0, 0, 16, 2, (44, 48, 56))
-    arm.rect(0, 14, 16, 2, (44, 48, 56))
-    for y in range(4, 12, 4):
-        arm.rect(3, y, 10, 1, shade(yellow, -44))
-    arm.save("textures/block/suit_gantry_arm.png")
 
-    # Bracci: la disposizione segue SuitGantryRenderer (scatole con le facce srotolate alla maniera di Minecraft)
-    skin = Canvas(64, 64, 95)
+    # Bracci: sei materiali in zone da 24 unità, da cui SuitGantryRenderer ritaglia ogni scatola
+    skin = Canvas(128, 128, 95)
 
-    def wrap(u, v, width, height, depth, color, bands=(), stripe=None):
-        """Disegna le sei facce di una scatola larga width, alta height e profonda depth."""
-        for x, y, w, h, tone in ((u + depth, v, width, depth, 24), (u + depth + width, v, width, depth, -30),
-                                 (u, v + depth, depth, height, -10), (u + depth, v + depth, width, height, 8),
-                                 (u + depth + width, v + depth, depth, height, -16), (u + 2 * depth + width, v + depth, width, height, 0)):
-            for px in range(x, x + w):
-                for py in range(y, y + h):
-                    edge = px in (x, x + w - 1) or py in (y, y + h - 1)
-                    skin.set(px, py, shade(color, tone + skin.random.randint(-5, 5) - (26 if edge else 0)))
-        for start, size, tone in bands:
-            skin.rect(u, v + depth + start, 2 * (width + depth), size, tone)
-        if stripe:
-            for px in range(u, u + 2 * (width + depth)):
-                for py in range(v + depth + stripe[0], v + depth + stripe[0] + stripe[1]):
-                    skin.set(px, py, (30, 33, 39) if (px + py) // 2 % 2 else yellow)
+    def material(u, v, width, height, color, grain=5, streaks=0, wear=None, bands=None):
+        """Superficie spazzolata: righe lungo il pezzo, graffi e zone consumate dall'uso."""
+        for x in range(u, u + width):
+            line = skin.random.randint(-grain, grain)
+            for y in range(v, v + height):
+                tone = shade(color, line + skin.random.randint(-grain, grain))
+                if bands and (y - v) % bands[0] < bands[1]:
+                    tone = shade(tone, bands[2])
+                if wear and skin.random.random() < 0.05:
+                    tone = wear
+                skin.set(x, y, tone)
+        for _ in range(streaks):
+            x, y = u + skin.random.randrange(width), v + skin.random.randrange(height - 6)
+            skin.rect(x, y, 1, skin.random.randint(2, 6), shade(color, 44))
 
-    metal = (120, 130, 144)
-    wrap(0, 0, 5, 20, 5, yellow, bands=((0, 2, dark), (18, 2, dark), (9, 1, shade(yellow, -60))), stripe=(3, 4))
-    wrap(20, 0, 4, 20, 4, metal, bands=((0, 2, dark), (6, 1, shade(metal, -50)), (12, 1, (70, 190, 225)), (18, 2, dark)))
-    wrap(36, 0, 7, 7, 7, dark, bands=((3, 1, (70, 190, 225)),))
-    wrap(0, 26, 9, 6, 9, (66, 74, 86), bands=((2, 1, yellow),))
-    wrap(36, 24, 5, 3, 5, (66, 74, 86))
-    wrap(36, 14, 2, 6, 2, (168, 178, 190), bands=((4, 2, dark),))
-    wrap(0, 42, 6, 1, 12, (92, 102, 116))
+    material(0, 0, 48, 48, (226, 170, 38), 5, 14, (150, 118, 52), (12, 1, -60))
+    material(48, 0, 48, 48, (128, 138, 152), 6, 18, None, (10, 1, -46))
+    material(0, 48, 48, 48, (44, 50, 60), 5, 10, (78, 86, 98), (8, 1, -18))
+    material(48, 48, 48, 48, (24, 26, 31), 3, 0, None, (3, 1, 26))
+    material(96, 0, 32, 48, (206, 216, 226), 9, 12, None, (14, 1, -70))
+    material(96, 48, 32, 48, (196, 122, 62), 7, 10, None, (4, 1, -50))
     skin.save("textures/entity/gantry_arm.png")
 
 
@@ -1206,34 +1197,178 @@ def machines():
             box([0, 12, 0], [16, 16, 16], "casing", up="top"),
         ],
     })
-    for part in range(9):
-        write_json(f"models/block/suit_gantry_{part}.json", {
-            "parent": "minecraft:block/block",
-            "textures": {"casing": casing, "side": "legacyheroes:block/suit_gantry_side",
-                         "top": f"legacyheroes:block/suit_gantry_{part}", "particle": casing},
-            "elements": [box([0, 0, 0], [16, 4, 16], "side", up="top")],
-        })
-    write_json("blockstates/suit_gantry.json", {
-        "variants": {f"part={part}": {"model": f"legacyheroes:block/suit_gantry_{part}"} for part in range(9)}})
-    # Nello zaino si vede tutta la pedana in miniatura, con i bracci alzati
-    arms = []
-    for x in (2, 12):
-        arms += [
-            box([x, 1.5, 11], [x + 2, 2.5, 13], "casing"),
-            box([x + 0.5, 2.5, 11.5], [x + 1.5, 9, 12.5], "arm"),
-            box([x + 0.2, 8.6, 11.2], [x + 1.8, 10.2, 12.8], "casing"),
-            box([x + 0.5, 9, 6.5], [x + 1.5, 10, 11.5], "arm"),
-            box([x + 0.3, 7.6, 5.8], [x + 1.7, 10, 6.8], "casing"),
-        ]
-    write_json("models/item/suit_gantry.json", {
-        "parent": "minecraft:block/block",
-        "textures": {"casing": casing, "side": "legacyheroes:block/suit_gantry_side",
-                     "top": "legacyheroes:block/suit_gantry_item", "arm": "legacyheroes:block/suit_gantry_arm", "particle": casing},
-        "elements": [box([0, 0, 0], [16, 1.5, 16], "side", up="top"), *arms],
-    })
+    gantry_models(box, casing)
+    suit_case(box)
     for name in ("suit_fabricator",):
         write_json(f"blockstates/{name}.json", {"variants": {"": {"model": f"legacyheroes:block/{name}"}}})
         write_json(f"models/item/{name}.json", {"parent": f"legacyheroes:block/{name}"})
+
+
+def rotated(element, axis, angle, origin):
+    return {**element, "rotation": {"origin": origin, "axis": axis, "angle": angle}}
+
+
+def gantry_models(box, casing):
+    side_texture = "legacyheroes:block/suit_gantry_side"
+    for part in range(9):
+        write_json(f"models/block/suit_gantry_{part}.json", {
+            "parent": "minecraft:block/block",
+            "textures": {"side": side_texture, "top": f"legacyheroes:block/suit_gantry_{part}", "particle": casing},
+            "elements": [box([0, 0, 0], [16, 4, 16], "side", up="top")],
+        })
+    strips = {"north": ([0, 4, 0], [16, 4.06, 2]), "south": ([0, 4, 14], [16, 4.06, 16]),
+              "west": ([0, 4, 0], [2, 4.05, 16]), "east": ([14, 4, 0], [16, 4.05, 16])}
+    for direction, (start, end) in strips.items():
+        write_json(f"models/block/suit_gantry_edge_{direction}.json", {
+            "textures": {"edge": "legacyheroes:block/suit_gantry_edge", "particle": casing},
+            "elements": [{"from": start, "to": end, "faces": {"up": {
+                "uv": [start[0], start[2], end[0], end[2]], "texture": "#edge"}}}],
+        })
+    multipart = [{"when": {"part": str(part)}, "apply": {"model": f"legacyheroes:block/suit_gantry_{part}"}} for part in range(9)]
+    borders = {"north": "0|1|2", "south": "6|7|8", "west": "0|3|6", "east": "2|5|8"}
+    for direction, parts in borders.items():
+        multipart.append({"when": {"part": parts, direction: "false"}, "apply": {"model": f"legacyheroes:block/suit_gantry_edge_{direction}"}})
+    write_json("blockstates/suit_gantry.json", {"multipart": multipart})
+
+    # Nello zaino: la pedana con quattro bracci sottili che stanno montando un casco
+    elements = [box([0, 0, 0], [16, 1.6, 16], "side", up="top")]
+    for x in (3.4, 12.6):
+        for z, turn in ((3.0, 22.5), (13.0, -22.5)):
+            elements.append(box([x - 1.1, 1.6, z - 1.1], [x + 1.1, 2.5, z + 1.1], "dark"))
+            elements.append(rotated(box([x - 0.45, 2.3, z - 0.45], [x + 0.45, 9.2, z + 0.45], "yellow"), "z", 22.5 if x < 8 else -22.5, [x, 2.3, z]))
+            elbow_x = x + (-2.6 if x < 8 else 2.6)
+            elements.append(box([elbow_x - 0.75, 8.0, z - 0.75], [elbow_x + 0.75, 9.5, z + 0.75], "dark"))
+            inward = 1 if x < 8 else -1
+            forearm = box([min(elbow_x, elbow_x + inward * 6.4), 8.4, z - 0.32], [max(elbow_x, elbow_x + inward * 6.4), 9.1, z + 0.32], "steel")
+            elements.append(rotated(forearm, "y", turn * inward * -1, [elbow_x, 8.7, z]))
+    # Il casco sospeso al centro
+    elements += [
+        box([5.6, 6.6, 5.8], [10.4, 11.4, 10.2], "red"),
+        box([6.0, 6.2, 5.3], [10.0, 9.6, 6.0], "gold"),
+        box([6.5, 8.5, 5.15], [7.6, 9.0, 5.4], "glow"),
+        box([8.4, 8.5, 5.15], [9.5, 9.0, 5.4], "glow"),
+        box([5.2, 7.4, 7.0], [5.7, 9.4, 9.0], "gold"),
+        box([10.3, 7.4, 7.0], [10.8, 9.4, 9.0], "gold"),
+    ]
+    paints = {"yellow": (226, 170, 38), "steel": (150, 160, 174), "dark": (44, 50, 60), "red": (176, 26, 30), "gold": (226, 172, 62)}
+    for seed, (name, color) in enumerate(paints.items()):
+        Canvas(16, 16, 120 + seed, color).save(f"textures/block/paint_{name}.png")
+    glow = Canvas(16, 16, 130)
+    glow.rect(0, 0, 16, 16, (214, 250, 255))
+    glow.save("textures/block/paint_glow.png")
+    write_json("models/item/suit_gantry.json", {
+        "parent": "minecraft:block/block",
+        "textures": {"side": side_texture, "top": "legacyheroes:block/suit_gantry_item", "particle": casing,
+                     **{name: f"legacyheroes:block/paint_{name}" for name in (*paints, "glow")}},
+        "elements": elements,
+        "display": {
+            "gui": {"rotation": [28, 215, 0], "translation": [0, 0.4, 0], "scale": [0.68, 0.68, 0.68]},
+            "ground": {"translation": [0, 3, 0], "scale": [0.35, 0.35, 0.35]},
+            "fixed": {"scale": [0.6, 0.6, 0.6]},
+            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.4, 0.4, 0.4]},
+            "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.42, 0.42, 0.42]},
+            "firstperson_lefthand": {"rotation": [0, 225, 0], "scale": [0.42, 0.42, 0.42]},
+        },
+    })
+
+
+def suit_case(box):
+    """Teca della sala delle armature: base e tettuccio luminosi, montanti sottili, schienale tecnico e vetri laterali."""
+    frame_color, back_color = (72, 80, 92), (30, 36, 45)
+    Canvas(16, 16, 110, frame_color).save("textures/block/suit_case_frame.png")
+    base = Canvas(32, 32, 111, (54, 61, 72))
+    base.disc((16, 16), 13.5, (28, 33, 40))
+    base.disc((16, 16), 12.2, (120, 214, 244), 11.2)
+    base.disc((16, 16), 10.4, (66, 75, 88))
+    for angle in range(0, 360, 45):
+        base.rect(int(15 + 8 * math.cos(math.radians(angle))), int(15 + 8 * math.sin(math.radians(angle))), 2, 2, (36, 42, 51))
+    base.save("textures/block/suit_case_base.png")
+
+    for half in ("lower", "upper"):
+        back = Canvas(32, 32, 112, back_color)
+        for x in (3, 28):
+            back.rect(x, 0, 1, 32, (120, 214, 244))
+        for y in range(3, 32, 7):
+            back.rect(6, y, 20, 5, shade(back_color, 9))
+            back.rect(6, y + 4, 20, 1, shade(back_color, -12))
+            back.rect(7 + (y * 5) % 9, y + 2, 4 + y % 5, 1, (70, 128, 152))
+        if half == "upper":
+            back.disc((16, 15), 6.5, (58, 68, 82))
+            back.disc((16, 15), 5.2, (120, 214, 244), 4.2)
+            back.disc((16, 15), 2.2, (214, 246, 255))
+        back.save(f"textures/block/suit_case_back_{half}.png")
+
+    glass = Image.new("RGBA", (32, 32), (176, 224, 240, 34))
+    for y in range(32):
+        for x in range(32):
+            if (x + y) % 32 in (6, 7, 8, 12):
+                glass.putpixel((x, y), (235, 250, 255, 82))
+            if x in (0, 31):
+                glass.putpixel((x, y), (205, 240, 250, 120))
+    save_image(glass, "textures/block/suit_case_glass.png")
+
+    textures = {name: f"legacyheroes:block/suit_case_{name}" for name in ("frame", "base", "glass")}
+
+    def posts(bottom, top):
+        return [box([x, bottom, z], [x + 1.2, top, z + 1.2], "frame") for x in (0, 14.8) for z in (0, 14.8)]
+
+    def panes(bottom, top):
+        parts = []
+        for x in (0.4, 15.2):
+            parts.append({"from": [x, bottom, 1.2], "to": [x + 0.4, top, 14.8], "faces": {
+                name: {"uv": [0, 0, 16, 16], "texture": "#glass"} for name in ("east", "west")}})
+        return parts
+
+    def lower(shift=0.0):
+        return [
+            box([0, shift, 0], [16, 3 + shift, 16], "frame", up="base"),
+            *posts(3 + shift, 16 + shift),
+            box([1.2, 3 + shift, 14.6], [14.8, 16 + shift, 15.6], "back_lower"),
+            *panes(3 + shift, 16 + shift),
+        ]
+
+    def upper(shift=0.0):
+        return [
+            box([0, 13.4 + shift, 0], [16, 16 + shift, 16], "frame"),
+            box([1, 12.9 + shift, 1], [15, 13.4 + shift, 15], "base"),
+            *posts(shift, 13.4 + shift),
+            box([1.2, shift, 14.6], [14.8, 13.4 + shift, 15.6], "back_upper"),
+            *panes(shift, 13.4 + shift),
+        ]
+
+    for half, elements in (("lower", lower()), ("upper", upper())):
+        write_json(f"models/block/suit_case_{half}.json", {
+            "parent": "minecraft:block/block", "render_type": "minecraft:translucent", "ambientocclusion": False,
+            "textures": {**textures, f"back_{half}": f"legacyheroes:block/suit_case_back_{half}", "particle": textures["frame"]},
+            "elements": elements,
+        })
+    write_json("blockstates/suit_case.json", {"variants": {
+        f"facing={facing},half={half}": {"model": f"legacyheroes:block/suit_case_{half}", **({"y": turn} if turn else {})}
+        for facing, turn in (("north", 0), ("east", 90), ("south", 180), ("west", 270)) for half in ("lower", "upper")}})
+    # Nello zaino la teca intera, con una piccola Mark III dentro
+    figure = [
+        box([6, 3, 7], [7.8, 10, 9], "red"), box([8.2, 3, 7], [10, 10, 9], "red"),
+        box([5.6, 10, 6.6], [10.4, 17, 9.4], "red"), box([6.8, 14, 6.3], [9.2, 15.8, 6.7], "gold"),
+        box([7.4, 14.4, 6.1], [8.6, 15.4, 6.4], "glow"),
+        box([3.6, 10, 6.9], [5.4, 17, 9.1], "gold"), box([10.6, 10, 6.9], [12.4, 17, 9.1], "gold"),
+        box([5.9, 17.4, 6.2], [10.1, 21.4, 9.8], "red"), box([6.3, 17.6, 5.9], [9.7, 20.6, 6.3], "gold"),
+        box([6.7, 19.4, 5.8], [7.7, 19.9, 6.0], "glow"), box([8.3, 19.4, 5.8], [9.3, 19.9, 6.0], "glow"),
+    ]
+    display = {
+        "gui": {"rotation": [18, 215, 0], "translation": [0, -4.2, 0], "scale": [0.5, 0.5, 0.5]},
+        "ground": {"translation": [0, 2, 0], "scale": [0.25, 0.25, 0.25]},
+        "fixed": {"translation": [0, -4, 0], "scale": [0.45, 0.45, 0.45]},
+        "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 1.5, 0], "scale": [0.3, 0.3, 0.3]},
+        "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, -3, 0], "scale": [0.32, 0.32, 0.32]},
+        "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, -3, 0], "scale": [0.32, 0.32, 0.32]},
+    }
+    write_json("models/item/suit_case.json", {
+        "parent": "minecraft:block/block", "render_type": "minecraft:translucent",
+        "textures": {**textures, "back_lower": "legacyheroes:block/suit_case_back_lower", "back_upper": "legacyheroes:block/suit_case_back_upper",
+                     "red": "legacyheroes:block/paint_red", "gold": "legacyheroes:block/paint_gold", "glow": "legacyheroes:block/paint_glow",
+                     "particle": textures["frame"]},
+        "elements": [*lower(), *figure, *upper(16.0)], "display": display,
+    })
 
 
 def generate(numbers=()):

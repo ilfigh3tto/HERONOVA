@@ -74,7 +74,7 @@ public class SuitFabricatorRenderer implements BlockEntityRenderer<SuitFabricato
         poseStack.popPose();
     }
 
-    private static ArmorItem.Type typeOf(EquipmentSlot slot) {
+    static ArmorItem.Type typeOf(EquipmentSlot slot) {
         return switch (slot) {
             case HEAD -> ArmorItem.Type.HELMET;
             case CHEST -> ArmorItem.Type.CHESTPLATE;

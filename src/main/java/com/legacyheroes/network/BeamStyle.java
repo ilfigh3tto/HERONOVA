@@ -6,6 +6,10 @@ import net.minecraft.world.phys.Vec3;
 /** Aspetto dei raggi e dei fulmini: colore, spessore, durata in tick e forma. */
 public enum BeamStyle {
     REPULSOR(0x4AB4FF, 0.07F, 6, Shape.STRAIGHT),
+    CHARGED_REPULSOR(0x5CC4FF, 0.15F, 10, Shape.STRAIGHT),
+    WEB(0xF2F6FA, 0.022F, 12, Shape.STRAIGHT),
+    ELDRITCH(0xFF9A2E, 0.09F, 9, Shape.STRAIGHT),
+    CYTTORAK(0xE01828, 0.05F, 14, Shape.ARC),
     UNIBEAM(0x66C8FF, 0.32F, 16, Shape.STRAIGHT),
     MEGA_BEAM(0x7FD4FF, 0.75F, 20, Shape.STRAIGHT),
     LASER(0xFF2A1E, 0.05F, 8, Shape.STRAIGHT),

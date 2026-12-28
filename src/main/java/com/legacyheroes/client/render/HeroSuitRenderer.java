@@ -5,7 +5,10 @@ import com.legacyheroes.client.anim.AssemblyAnimations;
 import com.legacyheroes.client.anim.HeroMotion;
 import com.legacyheroes.client.anim.HeroPose;
 import com.legacyheroes.entity.IronLegionEntity;
+import com.legacyheroes.entity.SuitEntity;
+import com.legacyheroes.hero.Hero;
 import com.legacyheroes.hero.Heroes;
+import com.legacyheroes.hero.HulkHero;
 import com.legacyheroes.hero.ThorHero;
 import com.legacyheroes.item.HeroSuitItem;
 import com.legacyheroes.item.MarkArmorItem;
@@ -107,7 +110,10 @@ public class HeroSuitRenderer extends GeoArmorRenderer<HeroSuitItem> {
     // ------------------------------------------------------------ Naniti
 
     private boolean prepareNano(Matrix4f pose, float partialTick) {
-        if (!(getAnimatable() instanceof MarkArmorItem item) || item.getMark().assembly() != Mark.Assembly.NANO) {
+        if (!(getAnimatable() instanceof MarkArmorItem item)) {
+            return prepareCostume(pose, partialTick);
+        }
+        if (item.getMark().assembly() != Mark.Assembly.NANO) {
             return false;
         }
         AssemblyAnimations.Animation assembly = AssemblyAnimations.of(currentEntity);
@@ -127,6 +133,23 @@ public class HeroSuitRenderer extends GeoArmorRenderer<HeroSuitItem> {
         return false;
     }
 
+    /** Lo stesso fronte serve agli altri eroi: stoffa che si tesse, magia che avvolge, e la pelle di Banner che diventa verde. */
+    private boolean prepareCostume(Matrix4f pose, float partialTick) {
+        if (!(currentEntity instanceof Player player)) {
+            return false;
+        }
+        Hero hero = getAnimatable().getHero();
+        if (hero == Heroes.HULK) {
+            int growth = HulkHero.growth(player);
+            NanoShader.swarm(pose, new Vector3f(0.08F, 0.2F, 0.0F), -0.05F + 2.3F * growth / 100.0F, currentSlot == EquipmentSlot.HEAD ? 0.3F : 0.0F, 0x5BFF3A);
+            return growth < 100;
+        }
+        float dress = HeroMotion.of(player).dress(partialTick);
+        int color = hero == Heroes.THOR ? 0x9CC4FF : hero == Heroes.DOCTOR_STRANGE ? 0xFF9A2E : 0xFF5A60;
+        NanoShader.swarm(pose, new Vector3f(REACTOR), -0.1F + BODY_REACH * dress, currentSlot == EquipmentSlot.HEAD ? HELMET_DELAY : 0.0F, color);
+        return dress < 1.0F;
+    }
+
     // ------------------------------------------------------------ Propulsori
 
     private void renderJets(VertexConsumer consumer, float partialTick) {
@@ -138,6 +161,8 @@ public class HeroSuitRenderer extends GeoArmorRenderer<HeroSuitItem> {
         if (currentEntity instanceof Player player) {
             boost = HeroMotion.of(player).boost(partialTick);
             thrust = HeroMotion.of(player).thrust(partialTick);
+        } else if (currentEntity instanceof SuitEntity suit) {
+            thrust = suit.isAirborne() ? 0.35F + (float) Math.min(0.6, suit.getDeltaMovement().length()) : 0.0F;
         } else if (!(currentEntity instanceof IronLegionEntity)) {
             return;
         }
@@ -197,6 +222,10 @@ public class HeroSuitRenderer extends GeoArmorRenderer<HeroSuitItem> {
             }
             return;
         }
+        if (name.equals("visor") && onlyPart == null) {
+            placeVisor(bone, partialTick);
+        }
+        boolean shifted = currentEntity instanceof SuitEntity suit && name.startsWith("armor") && openShell(poseStack, name, suit, partialTick);
         float bend = onlyPart == null ? HeroPose.joints(currentEntity).angle(name) : 0.0F;
         if (bend != 0.0F) {
             // Nel sistema di GeckoLib l'asse X è rovesciato rispetto a Minecraft
@@ -207,6 +236,39 @@ public class HeroSuitRenderer extends GeoArmorRenderer<HeroSuitItem> {
         if (bend != 0.0F) {
             bone.setRotX(0.0F);
         }
+        if (shifted) {
+            poseStack.popPose();
+        }
+    }
+
+    /** La visiera scatta in avanti, scorre sulla fronte e ci resta: la posizione dipende solo dallo stato del casco. */
+    private void placeVisor(GeoBone bone, float partialTick) {
+        float open;
+        if (currentEntity instanceof Player) {
+            open = HeroMotion.of(currentEntity).visor(partialTick);
+        } else if (currentEntity instanceof SuitEntity suit) {
+            open = Mth.lerp(partialTick, suit.openAmountOld, suit.openAmount);
+        } else {
+            open = 0.0F;
+        }
+        float eased = HeroMotion.smooth(open);
+        bone.setRotX(eased * 88.0F * Mth.DEG_TO_RAD);
+        bone.setPosY(0.9F * eased);
+        bone.setPosZ(5.5F * eased - 0.6F * Mth.sin(Mth.PI * Math.min(1.0F, open * 3.0F)) * (1.0F - open));
+    }
+
+    /** L'armatura vuota si apre a guscio: petto in avanti, braccia e gambe di lato, casco sollevato. */
+    private static boolean openShell(PoseStack poseStack, String bone, SuitEntity suit, float partialTick) {
+        float open = HeroMotion.smooth(Mth.lerp(partialTick, suit.openAmountOld, suit.openAmount));
+        if (open <= 0.0F) {
+            return false;
+        }
+        float side = bone.contains("Right") ? -1.0F : bone.contains("Left") ? 1.0F : 0.0F;
+        boolean limb = bone.contains("Leg") || bone.contains("Boot");
+        poseStack.pushPose();
+        poseStack.translate(side * (limb ? 0.12F : 0.26F) * open, bone.equals("armorHead") ? 0.36F * open : 0.0F,
+                bone.equals("armorBody") ? -0.3F * open : bone.equals("armorHead") ? 0.18F * open : 0.0F);
+        return true;
     }
 
     // ------------------------------------------------------------ Una sezione alla volta

@@ -7,6 +7,7 @@ import com.legacyheroes.registry.ModCreativeTabs;
 import com.legacyheroes.registry.ModEntities;
 import com.legacyheroes.registry.ModItems;
 import com.legacyheroes.registry.ModMenus;
+import com.legacyheroes.registry.ModSounds;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
@@ -25,6 +26,7 @@ public class LegacyHeroes {
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         ModMenus.MENUS.register(modBus);
+        ModSounds.SOUNDS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
 
         modBus.addListener(ModEntities::registerAttributes);

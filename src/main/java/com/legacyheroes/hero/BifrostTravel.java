@@ -84,7 +84,8 @@ public final class BifrostTravel {
                 .sorted(Comparator.comparing((ResourceLocation id) -> !id.getNamespace().equals("minecraft"))
                         .thenComparing(ResourceLocation::toString))
                 .toList();
-        ModNetwork.sendTo(player, new BifrostScreenPacket(dimensions, places(player)));
+        ModNetwork.sendTo(player, new BifrostScreenPacket(dimensions, places(player),
+                Heroes.DOCTOR_STRANGE.isWornBy(player)));
     }
 
     public static List<BifrostPlace> places(ServerPlayer player) {
@@ -116,7 +117,7 @@ public final class BifrostTravel {
 
     public static void editPlace(ServerPlayer player, String name, boolean remove) {
         String clean = name.strip();
-        if (clean.isEmpty() || clean.length() > MAX_NAME_LENGTH || !Heroes.THOR.isWornBy(player)) {
+        if (clean.isEmpty() || clean.length() > MAX_NAME_LENGTH || !canTravel(player)) {
             return;
         }
         CompoundTag memory = memory(player);
@@ -134,12 +135,17 @@ public final class BifrostTravel {
         openScreen(player);
     }
 
+    private static boolean canTravel(ServerPlayer player) {
+        return Heroes.THOR.isWornBy(player) || Heroes.DOCTOR_STRANGE.isWornBy(player);
+    }
+
     // ------------------------------------------------------------ Partenza
 
     /** @param surface true per arrivare sul terreno, ignorando la quota indicata */
     public static boolean request(ServerPlayer player, ResourceLocation dimension, double x, double y, double z, boolean surface) {
         boolean finite = Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z);
-        if (!finite || !player.isAlive() || player.isSpectator() || !Heroes.THOR.canOpenBifrost(player)) {
+        if (!finite || !player.isAlive() || player.isSpectator()
+                || !Heroes.THOR.canOpenBifrost(player) && !Heroes.DOCTOR_STRANGE.canOpenPortal(player)) {
             return false;
         }
         ServerLevel level = player.server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
@@ -152,6 +158,11 @@ public final class BifrostTravel {
         Vec3 landing = surface ? surfaceNear(level, x, z) : freeSpot(player, level, x, y, z);
         if (landing == null) {
             return fail(player, surface ? "bifrost_no_ground" : "bifrost_blocked");
+        }
+        if (Heroes.DOCTOR_STRANGE.isWornBy(player)) {
+            // Lo stesso atlante serve allo sling ring, che apre una porta invece di un raggio
+            Heroes.DOCTOR_STRANGE.openPortal(player, level, landing);
+            return true;
         }
         start(player, level, landing);
         Heroes.THOR.startBifrostCooldown(player);

@@ -20,7 +20,7 @@ import net.minecraftforge.network.NetworkEvent;
 public record ArmoryPacket(Mode mode, BlockPos pos, int fabricatorEnergy, int selected,
                            Set<Integer> built, Map<Integer, Integer> stored, boolean open) {
     public enum Mode {
-        HANGAR, FABRICATOR
+        HANGAR, FABRICATOR, CASE
     }
 
     public void write(FriendlyByteBuf buffer) {

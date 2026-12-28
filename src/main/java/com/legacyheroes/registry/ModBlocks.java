@@ -2,6 +2,7 @@ package com.legacyheroes.registry;
 
 import com.legacyheroes.LegacyHeroes;
 import com.legacyheroes.block.ArcReactorBlock;
+import com.legacyheroes.block.SuitCaseBlock;
 import com.legacyheroes.block.SuitFabricatorBlock;
 import com.legacyheroes.block.SuitGantryBlock;
 import java.util.function.Supplier;
@@ -49,6 +50,9 @@ public final class ModBlocks {
             () -> new SuitFabricatorBlock(machine().lightLevel(state -> 6)));
     public static final RegistryObject<Block> SUIT_GANTRY = withItem("suit_gantry",
             () -> new SuitGantryBlock(machine().lightLevel(state -> 4)));
+
+    public static final RegistryObject<Block> SUIT_CASE = withItem("suit_case",
+            () -> new SuitCaseBlock(machine().lightLevel(state -> 9)));
 
     private ModBlocks() {
     }

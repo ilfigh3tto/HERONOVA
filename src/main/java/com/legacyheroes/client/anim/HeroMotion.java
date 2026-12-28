@@ -1,11 +1,17 @@
 package com.legacyheroes.client.anim;
 
 import com.legacyheroes.LegacyHeroes;
+import com.legacyheroes.client.WebLines;
 import com.legacyheroes.client.render.BifrostRenderer;
 import com.legacyheroes.client.render.ShockwaveRenderer;
+import com.legacyheroes.hero.Attack;
+import com.legacyheroes.hero.Combat;
+import com.legacyheroes.hero.Hero;
 import com.legacyheroes.hero.HeroFlight;
 import com.legacyheroes.hero.Heroes;
 import com.legacyheroes.item.SuitData;
+import com.legacyheroes.registry.ModSounds;
+import com.legacyheroes.suit.SuitParts;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -13,6 +19,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -52,7 +60,14 @@ public final class HeroMotion {
             Map.entry("repulsor", 9), Map.entry("flamethrower", 7), Map.entry("rocket", 12), Map.entry("claw", 14),
             Map.entry("laser", 14), Map.entry("unibeam", 20), Map.entry("mega_beam", 24), Map.entry("emp", 16),
             Map.entry("lightning_strike", 12), Map.entry("storm", 34), Map.entry("overcharge", 78), Map.entry("overcharge_release", 16),
-            Map.entry("bifrost", 36), Map.entry("thor_dress", 24), Map.entry("nano_lightning", 16));
+            Map.entry("bifrost", 36), Map.entry("thor_dress", 24), Map.entry("nano_lightning", 16),
+            Map.entry("heavy_repulsor", 16), Map.entry("power_punch", 14), Map.entry("lightning_bolt", 10),
+            Map.entry("web_shot", 9), Map.entry("web_yank", 14), Map.entry("web_zip", 16), Map.entry("web_bomb", 14), Map.entry("web_combo", 14),
+            Map.entry("spider_sense", 16), Map.entry("eldritch_bolt", 9), Map.entry("eldritch_blast", 22), Map.entry("seraphim_shield", 18),
+            Map.entry("cyttorak", 26), Map.entry("ikonn", 30), Map.entry("portal", 34), Map.entry("time_stone", 44),
+            Map.entry("hulk_out", 64), Map.entry("hulk_calm", 34), Map.entry("hulk_punch", 10), Map.entry("hulk_clap", 16),
+            Map.entry("boulder", 18), Map.entry("roar", 34), Map.entry("worldbreaker", 30), Map.entry("super_leap", 14));
+    private static final int DRESS_TICKS = 26;
 
     private float hover;
     private float hoverO;
@@ -67,9 +82,16 @@ public final class HeroMotion {
     private float landingStrength;
     private String power = "";
     private int powerAge;
-    private boolean visorOpen;
     private float visor;
     private float visorO;
+    private Combat.Phase phase = Combat.Phase.NONE;
+    private int phaseTicks;
+    private float aim;
+    private float aimO;
+    private int dressAge = DRESS_TICKS;
+    private float swing;
+    private float swingO;
+    private SoundInstance chargeSound;
 
     private HeroMotion() {
     }
@@ -85,7 +107,10 @@ public final class HeroMotion {
             return;
         }
         HeroMotion motion = of(entity);
-        if (Set.of("bifrost_arrive", "ground_slam", "thunder_clap").contains(animation)) {
+        if (animation.equals("dress")) {
+            motion.dressAge = 0;
+        }
+        if (Set.of("bifrost_arrive", "ground_slam", "thunder_clap", "hulk_smash").contains(animation)) {
             motion.land(entity, 1.0F);
         } else if (POSE_TICKS.containsKey(animation)) {
             motion.power = animation;
@@ -97,6 +122,18 @@ public final class HeroMotion {
         }
         if (animation.equals("bifrost") && entity == Minecraft.getInstance().player) {
             BifrostRenderer.startTunnel();
+        }
+    }
+
+    /** La guardia con R premuto: braccio teso, e poi la carica. */
+    public static void aim(int entityId, Combat.Phase phase) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(entityId) instanceof LivingEntity entity) {
+            HeroMotion motion = of(entity);
+            if (motion.phase != phase) {
+                motion.phase = phase;
+                motion.phaseTicks = 0;
+            }
         }
     }
 
@@ -118,16 +155,38 @@ public final class HeroMotion {
         boost += ((boosting ? 1.0F : 0.0F) - boost) * BLEND_SPEED;
         float turn = Mth.clamp(Mth.wrapDegrees(player.yBodyRot - player.yBodyRotO) * 4.5F, -45.0F, 45.0F);
         roll += ((boosting ? turn : 0.0F) - roll) * 0.18F;
-        visorOpen = SuitData.isVisorOpen(player.getItemBySlot(EquipmentSlot.HEAD));
-        visor = Mth.clamp(visor + (visorOpen ? 0.085F : -0.085F), 0.0F, 1.0F);
+        visor = Mth.clamp(visor + (SuitData.isVisorOpen(player.getItemBySlot(EquipmentSlot.HEAD)) ? 0.1F : -0.1F), 0.0F, 1.0F);
+        aimO = aim;
+        aim += ((phase != Combat.Phase.NONE ? 1.0F : 0.0F) - aim) * 0.35F;
+        phaseTicks++;
+        updateChargeSound(player);
+        dressAge++;
+        swingO = swing;
+        swing += ((WebLines.isSwinging(player) ? 1.0F : 0.0F) - swing) * 0.3F;
         powerAge++;
         landingAge = Math.min(LANDING_TICKS, landingAge + 1);
         detectLanding(player, flying);
     }
 
+    /** Il sibilo della carica parte solo se si tiene premuto, e si spegne con il colpo. */
+    private void updateChargeSound(Player player) {
+        boolean charging = phase.ordinal() >= Combat.Phase.LIGHT.ordinal() && phaseTicks >= 5 && Heroes.wornBy(player) == Heroes.IRON_MAN;
+        if (charging && chargeSound == null) {
+            Attack attack = Heroes.IRON_MAN.attack(player, phase == Combat.Phase.HEAVY);
+            if (attack != null && !attack.isContinuous()) {
+                chargeSound = new EntityBoundSoundInstance(ModSounds.CHARGE.get(), SoundSource.PLAYERS, 0.35F,
+                        phase == Combat.Phase.HEAVY ? 0.9F : 1.3F, player, player.getRandom().nextLong());
+                Minecraft.getInstance().getSoundManager().play(chargeSound);
+            }
+        } else if (!charging && chargeSound != null) {
+            Minecraft.getInstance().getSoundManager().stop(chargeSound);
+            chargeSound = null;
+        }
+    }
+
     private void detectLanding(Player player, boolean flying) {
         if (player.onGround()) {
-            boolean heroic = Heroes.wornBy(player) != null && !player.isInWater() && !player.isSpectator();
+            boolean heroic = canLandHeroically(player) && !player.isInWater() && !player.isSpectator();
             boolean fromFlight = sinceFlight < 5 && fallSpeed > FLIGHT_LANDING_SPEED;
             if (heroic && airTicks > MIN_AIR_TICKS && (fromFlight || fallSpeed > FALL_LANDING_SPEED)) {
                 land(player, Mth.clamp((float) fallSpeed * 0.8F, 0.25F, 1.0F));
@@ -139,6 +198,12 @@ public final class HeroMotion {
             fallSpeed = Math.max(fallSpeed * 0.8, player.yo - player.getY());
         }
         sinceFlight = flying ? 0 : sinceFlight + 1;
+    }
+
+    /** Ginocchio a terra per chi vola e per Spider-Man; Hulk atterra in piedi, con il suo cratere. */
+    private static boolean canLandHeroically(Player player) {
+        Hero hero = Heroes.wornBy(player);
+        return hero != null && hero != Heroes.HULK && (hero != Heroes.IRON_MAN || SuitParts.hasBoots(player));
     }
 
     /** Polvere a raggiera, tonfo e un piccolo scossone per chi atterra. */
@@ -193,6 +258,28 @@ public final class HeroMotion {
         return power;
     }
 
+    public Combat.Phase phase() {
+        return phase;
+    }
+
+    public float aim(float partialTick) {
+        return Mth.lerp(partialTick, aimO, aim);
+    }
+
+    /** Tick di carica dell'attacco in corso; zero se non si sta caricando. */
+    public float chargeTicks(float partialTick) {
+        return phase.ordinal() >= Combat.Phase.LIGHT.ordinal() ? phaseTicks + partialTick : 0.0F;
+    }
+
+    /** Quanto è coperto il corpo dal costume appena indossato, da 0 a 1. */
+    public float dress(float partialTick) {
+        return Math.min(1.0F, (dressAge + partialTick) / DRESS_TICKS);
+    }
+
+    public float swing(float partialTick) {
+        return Mth.lerp(partialTick, swingO, swing);
+    }
+
     public float powerAge(float partialTick) {
         return powerAge + partialTick;
     }
@@ -223,7 +310,7 @@ public final class HeroMotion {
         return Mth.clamp(hover(partialTick) * 0.55F + boost(partialTick), 0.0F, 1.0F);
     }
 
-    static float smooth(float value) {
+    public static float smooth(float value) {
         return value * value * (3.0F - 2.0F * value);
     }
 
@@ -235,7 +322,7 @@ public final class HeroMotion {
         HeroMotion motion = of(event.getEntity());
         boolean landing = motion.landingAge < LANDING_LOCK;
         boolean travelling = motion.power.equals("bifrost") && motion.powerAge < TRIP_LOCK;
-        if (landing || travelling || AssemblyAnimations.isHeldByPlatform(event.getEntity())) {
+        if (landing || travelling || motion.power.equals("hulk_out") && motion.powerAge < 62) {
             Input input = event.getInput();
             input.forwardImpulse = 0.0F;
             input.leftImpulse = 0.0F;
@@ -256,6 +343,10 @@ public final class HeroMotion {
         float shake = Math.max(0.0F, 1.0F - age / 10.0F) * motion.landingStrength * 2.2F + AssemblyAnimations.shake(viewed, partialTick);
         if (motion.power.equals("overcharge")) {
             shake += motion.powerWeight(partialTick) * 0.5F;
+        } else if (motion.power.equals("hulk_out")) {
+            shake += motion.powerAge(partialTick) > 42.0F ? motion.powerWeight(partialTick) * 3.0F : 0.4F;
+        } else if (Set.of("roar", "worldbreaker", "hulk_clap").contains(motion.power)) {
+            shake += motion.powerWeight(partialTick) * 1.6F;
         } else if (motion.power.equals("overcharge_release")) {
             shake += motion.powerWeight(partialTick) * 3.0F;
         }

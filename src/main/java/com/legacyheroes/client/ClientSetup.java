@@ -3,9 +3,13 @@ package com.legacyheroes.client;
 import com.legacyheroes.LegacyHeroes;
 import com.legacyheroes.client.render.ArcReactorRenderer;
 import com.legacyheroes.client.render.BifrostRenderer;
+import com.legacyheroes.client.render.BoulderRenderer;
 import com.legacyheroes.client.render.IronLegionRenderer;
 import com.legacyheroes.client.render.MjolnirRenderer;
 import com.legacyheroes.client.render.NanoShader;
+import com.legacyheroes.client.render.PortalRenderer;
+import com.legacyheroes.client.render.SuitCaseRenderer;
+import com.legacyheroes.client.render.SuitEntityRenderer;
 import com.legacyheroes.client.render.SuitFabricatorRenderer;
 import com.legacyheroes.client.render.SuitGantryRenderer;
 import com.legacyheroes.client.screen.ArcReactorScreen;
@@ -39,6 +43,10 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.MJOLNIR.get(), MjolnirRenderer::new);
         event.registerEntityRenderer(ModEntities.MISSILE.get(), context -> new ThrownItemRenderer<>(context, 0.6F, true));
         event.registerEntityRenderer(ModEntities.IRON_LEGION.get(), IronLegionRenderer::new);
+        event.registerEntityRenderer(ModEntities.SUIT.get(), SuitEntityRenderer::new);
+        event.registerEntityRenderer(ModEntities.PORTAL.get(), PortalRenderer::new);
+        event.registerEntityRenderer(ModEntities.BOULDER.get(), BoulderRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.SUIT_CASE.get(), SuitCaseRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SUIT_GANTRY.get(), SuitGantryRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ARC_REACTOR.get(), ArcReactorRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SUIT_FABRICATOR.get(), SuitFabricatorRenderer::new);
@@ -51,6 +59,7 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
+        event.register(ModKeys.AIM);
         ModKeys.ABILITIES.values().forEach(event::register);
     }
 

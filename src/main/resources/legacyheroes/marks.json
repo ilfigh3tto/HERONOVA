@@ -87,10 +87,10 @@
    "traits": [
     "no_flight"
    ],
+   "light": "flamethrower",
+   "heavy": "rocket",
    "abilities": {
-    "1": "flamethrower",
-    "2": "rocket",
-    "3": "jet_jump",
+    "1": "jet_jump",
     "5": "suit"
    },
    "look": {
@@ -122,11 +122,12 @@
    "traits": [
     "icing"
    ],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "4": "flares",
-    "5": "suit",
-    "6": "visor"
+    "1": "flares",
+    "4": "visor",
+    "5": "suit"
    },
    "look": {
     "primary": "#B2BCC8",
@@ -154,13 +155,14 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "missiles",
-    "4": "smart_guns",
-    "5": "suit",
-    "6": "visor"
+    "1": "missiles",
+    "2": "smart_guns",
+    "3": "unibeam",
+    "4": "visor",
+    "5": "suit"
    },
    "look": {
     "primary": "#9E181C",
@@ -186,13 +188,14 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "missiles",
-    "4": "flares",
-    "5": "suit",
-    "6": "visor"
+    "1": "missiles",
+    "2": "flares",
+    "3": "unibeam",
+    "4": "visor",
+    "5": "suit"
    },
    "look": {
     "primary": "#A81A1E",
@@ -220,11 +223,12 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "5": "suit",
-    "6": "visor"
+    "3": "unibeam",
+    "4": "visor",
+    "5": "suit"
    },
    "look": {
     "primary": "#A81C22",
@@ -252,13 +256,14 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "missiles",
-    "4": "laser",
-    "5": "suit",
-    "6": "visor"
+    "1": "missiles",
+    "2": "laser",
+    "3": "unibeam",
+    "4": "visor",
+    "5": "suit"
    },
    "look": {
     "primary": "#9E181C",
@@ -284,13 +289,14 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "missiles",
-    "4": "laser",
-    "5": "suit",
-    "6": "visor"
+    "1": "missiles",
+    "2": "laser",
+    "3": "unibeam",
+    "4": "visor",
+    "5": "suit"
    },
    "look": {
     "primary": "#9E181C",
@@ -309,7 +315,7 @@
    "number": 8,
    "name": "",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -319,13 +325,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "missiles",
-    "4": "smart_guns",
+    "1": "missiles",
+    "2": "smart_guns",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#A3201F",
@@ -341,7 +349,7 @@
    "number": 9,
    "name": "",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -351,13 +359,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "missiles",
-    "4": "laser",
+    "1": "missiles",
+    "2": "laser",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#8F1A1E",
@@ -373,7 +383,7 @@
    "number": 10,
    "name": "",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -383,13 +393,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "missiles",
-    "4": "sonic",
+    "1": "missiles",
+    "2": "sonic",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#A21C1C",
@@ -407,7 +419,7 @@
    "number": 11,
    "name": "",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -417,13 +429,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "missiles",
-    "4": "cloak",
+    "1": "missiles",
+    "2": "cloak",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#7E1519",
@@ -439,7 +453,7 @@
    "number": 12,
    "name": "",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -449,13 +463,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "missiles",
-    "4": "smart_guns",
+    "1": "missiles",
+    "2": "smart_guns",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#24262C",
@@ -471,7 +487,7 @@
    "number": 13,
    "name": "",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -481,13 +497,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "smart_guns",
-    "4": "flares",
+    "1": "smart_guns",
+    "2": "flares",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#8B939C",
@@ -503,7 +521,7 @@
    "number": 14,
    "name": "",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -513,13 +531,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "missiles",
-    "4": "sonic",
+    "1": "missiles",
+    "2": "sonic",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#6E757E",
@@ -537,7 +557,7 @@
    "number": 15,
    "name": "Sneaky",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -547,13 +567,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "cloak",
-    "4": "missiles",
+    "1": "cloak",
+    "2": "missiles",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#7C838A",
@@ -569,7 +591,7 @@
    "number": 16,
    "name": "Nightclub",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -579,13 +601,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "cloak",
-    "4": "blades",
+    "1": "cloak",
+    "2": "blades",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#1E2127",
@@ -603,7 +627,7 @@
    "number": 17,
    "name": "Heartbreaker",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -613,13 +637,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "mega_beam",
-    "3": "missiles",
-    "4": "energy_shield",
+    "1": "missiles",
+    "2": "energy_shield",
+    "3": "mega_beam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#A81C1C",
@@ -637,7 +663,7 @@
    "number": 18,
    "name": "Casanova",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -647,13 +673,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "mega_beam",
-    "3": "cloak",
-    "4": "missiles",
+    "1": "cloak",
+    "2": "missiles",
+    "3": "mega_beam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#25282F",
@@ -669,7 +697,7 @@
    "number": 19,
    "name": "Tiger",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -679,13 +707,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "sonic",
-    "4": "missiles",
+    "1": "sonic",
+    "2": "missiles",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#A11D1D",
@@ -703,7 +733,7 @@
    "number": 20,
    "name": "Python",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 3500000,
@@ -715,13 +745,15 @@
    "traits": [
     "efficient"
    ],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "sonic",
-    "4": "flares",
+    "1": "sonic",
+    "2": "flares",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#26282D",
@@ -737,7 +769,7 @@
    "number": 21,
    "name": "Midas",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -747,13 +779,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "sonic",
-    "4": "flares",
+    "1": "sonic",
+    "2": "flares",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#D9A93F",
@@ -769,7 +803,7 @@
    "number": 22,
    "name": "Hot Rod",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -779,13 +813,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "smart_guns",
-    "4": "missiles",
+    "1": "smart_guns",
+    "2": "missiles",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#23252B",
@@ -803,7 +839,7 @@
    "number": 23,
    "name": "Shades",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -815,13 +851,15 @@
    "traits": [
     "fireproof"
    ],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "flamethrower",
-    "4": "flares",
+    "1": "flamethrower",
+    "2": "flares",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#8A8474",
@@ -839,7 +877,7 @@
    "number": 24,
    "name": "Tank",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -849,13 +887,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "mega_beam",
-    "3": "energy_shield",
-    "4": "missiles",
+    "1": "energy_shield",
+    "2": "missiles",
+    "3": "mega_beam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#6B4E35",
@@ -874,7 +914,7 @@
    "number": 25,
    "name": "Striker",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -886,13 +926,15 @@
    "traits": [
     "fireproof"
    ],
+   "light": "repulsor",
+   "heavy": "power_punch",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "jackhammer",
-    "4": "missiles",
+    "1": "jackhammer",
+    "2": "missiles",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#E0B020",
@@ -911,7 +953,7 @@
    "number": 26,
    "name": "Gamma",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -924,13 +966,15 @@
     "fireproof",
     "radiation"
    ],
+   "light": "repulsor",
+   "heavy": "power_punch",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "jackhammer",
-    "4": "flares",
+    "1": "jackhammer",
+    "2": "flares",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#3F7D3C",
@@ -949,7 +993,7 @@
    "number": 27,
    "name": "Disco",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -959,13 +1003,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "cloak",
-    "4": "laser",
+    "1": "cloak",
+    "2": "laser",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#D9702A",
@@ -981,7 +1027,7 @@
    "number": 28,
    "name": "Jack",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -993,13 +1039,15 @@
    "traits": [
     "radiation"
    ],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "emp",
-    "4": "missiles",
+    "1": "emp",
+    "2": "missiles",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#2B2D31",
@@ -1017,7 +1065,7 @@
    "number": 29,
    "name": "Fiddler",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -1027,13 +1075,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "power_punch",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "jackhammer",
-    "4": "sonic",
+    "1": "jackhammer",
+    "2": "sonic",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#C8682A",
@@ -1051,7 +1101,7 @@
    "number": 30,
    "name": "Blue Steel",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 2800000,
@@ -1063,13 +1113,15 @@
    "traits": [
     "efficient"
    ],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "blades",
-    "4": "missiles",
+    "1": "blades",
+    "2": "missiles",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#2C4F8C",
@@ -1087,7 +1139,7 @@
    "number": 31,
    "name": "Piston",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 2600000,
@@ -1099,13 +1151,15 @@
    "traits": [
     "efficient"
    ],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "sonic",
-    "4": "missiles",
+    "1": "sonic",
+    "2": "missiles",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#3C6194",
@@ -1121,7 +1175,7 @@
    "number": 32,
    "name": "Romeo",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -1131,13 +1185,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "mega_beam",
-    "3": "missiles",
-    "4": "flares",
+    "1": "missiles",
+    "2": "flares",
+    "3": "mega_beam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#7F8FA6",
@@ -1153,7 +1209,7 @@
    "number": 33,
    "name": "Silver Centurion",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 3000000,
@@ -1165,13 +1221,15 @@
    "traits": [
     "efficient"
    ],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "blades",
-    "4": "laser",
+    "1": "blades",
+    "2": "laser",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#A8171C",
@@ -1190,7 +1248,7 @@
    "number": 34,
    "name": "Southpaw",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -1200,13 +1258,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "claw",
-    "4": "energy_shield",
+    "1": "claw",
+    "2": "energy_shield",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#9A2E26",
@@ -1225,7 +1285,7 @@
    "number": 35,
    "name": "Red Snapper",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -1235,13 +1295,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "claw",
-    "4": "laser",
+    "1": "claw",
+    "2": "laser",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#C4201F",
@@ -1260,7 +1322,7 @@
    "number": 36,
    "name": "Peacemaker",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -1270,13 +1332,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "emp",
-    "4": "energy_shield",
+    "1": "emp",
+    "2": "energy_shield",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#B5392A",
@@ -1294,7 +1358,7 @@
    "number": 37,
    "name": "Hammerhead",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -1306,13 +1370,15 @@
    "traits": [
     "deep_sea"
    ],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "sonar",
-    "4": "missiles",
+    "1": "sonar",
+    "2": "missiles",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#C79A3C",
@@ -1331,7 +1397,7 @@
    "number": 38,
    "name": "Igor",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -1343,13 +1409,15 @@
    "traits": [
     "heavy"
    ],
+   "light": "repulsor",
+   "heavy": "power_punch",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "ground_slam",
-    "4": "claw",
+    "1": "ground_slam",
+    "2": "claw",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#46607E",
@@ -1369,7 +1437,7 @@
    "number": 39,
    "name": "Gemini",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -1381,13 +1449,15 @@
    "traits": [
     "space"
    ],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "sonic",
-    "4": "missiles",
+    "1": "sonic",
+    "2": "missiles",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#E2E5E8",
@@ -1406,7 +1476,7 @@
    "number": 40,
    "name": "Shotgun",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -1416,13 +1486,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "sonic",
-    "4": "laser",
+    "1": "sonic",
+    "2": "laser",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#C9CED4",
@@ -1438,7 +1510,7 @@
    "number": 41,
    "name": "Bones",
    "film": "Iron Man 3 (2013)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 4,
    "requires": 7,
    "capacity": 1800000,
@@ -1448,13 +1520,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "sonic",
-    "4": "missiles",
+    "1": "sonic",
+    "2": "missiles",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#202227",
@@ -1483,13 +1557,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "missiles",
-    "4": "house_party",
+    "1": "missiles",
+    "2": "house_party",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#D6AF5A",
@@ -1507,7 +1583,7 @@
    "number": 43,
    "name": "",
    "film": "Avengers: Age of Ultron (2015)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 5,
    "requires": 42,
    "capacity": 2400000,
@@ -1517,13 +1593,15 @@
    "scale": 1.0,
    "ai": "jarvis",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "missiles",
-    "4": "sentry",
+    "1": "missiles",
+    "2": "sentry",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#9E181C",
@@ -1551,13 +1629,15 @@
    "traits": [
     "heavy"
    ],
+   "light": "repulsor",
+   "heavy": "power_punch",
    "abilities": {
-    "1": "repulsor",
-    "2": "mega_beam",
-    "3": "ground_slam",
-    "4": "rapid_punch",
+    "1": "ground_slam",
+    "2": "rapid_punch",
+    "3": "mega_beam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#A01A1C",
@@ -1575,7 +1655,7 @@
    "number": 45,
    "name": "",
    "film": "Avengers: Age of Ultron (2015)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 5,
    "requires": 43,
    "capacity": 2800000,
@@ -1585,13 +1665,15 @@
    "scale": 1.0,
    "ai": "friday",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "laser",
-    "4": "sentry",
+    "1": "laser",
+    "2": "sentry",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#A5161B",
@@ -1609,7 +1691,7 @@
    "number": 46,
    "name": "",
    "film": "Captain America: Civil War (2016)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 5,
    "requires": 45,
    "capacity": 3000000,
@@ -1619,13 +1701,15 @@
    "scale": 1.0,
    "ai": "friday",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "missiles",
-    "4": "laser",
+    "1": "missiles",
+    "2": "laser",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#A0191D",
@@ -1643,7 +1727,7 @@
    "number": 47,
    "name": "",
    "film": "Spider-Man: Homecoming (2017)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 5,
    "requires": 46,
    "capacity": 3000000,
@@ -1653,13 +1737,15 @@
    "scale": 1.0,
    "ai": "friday",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "laser",
-    "4": "sentry",
+    "1": "laser",
+    "2": "sentry",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#A8191D",
@@ -1689,13 +1775,15 @@
    "traits": [
     "heavy"
    ],
+   "light": "repulsor",
+   "heavy": "power_punch",
    "abilities": {
-    "1": "repulsor",
-    "2": "mega_beam",
-    "3": "ground_slam",
-    "4": "missiles",
+    "1": "ground_slam",
+    "2": "missiles",
+    "3": "mega_beam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#7E1418",
@@ -1713,7 +1801,7 @@
    "number": 49,
    "name": "Rescue",
    "film": "Avengers: Endgame (2019)",
-   "assembly": "implants",
+   "assembly": "autopilot",
    "tier": 5,
    "requires": 47,
    "capacity": 3200000,
@@ -1723,13 +1811,15 @@
    "scale": 1.0,
    "ai": "friday",
    "traits": [],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "energy_shield",
-    "4": "rescue_field",
+    "1": "energy_shield",
+    "2": "rescue_field",
+    "3": "unibeam",
+    "4": "visor",
     "5": "suit",
-    "6": "visor"
+    "6": "eject"
    },
    "look": {
     "primary": "#4B559E",
@@ -1761,13 +1851,14 @@
     "self_repair",
     "space"
    ],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "nano_blade",
-    "4": "nano_shield",
-    "5": "suit",
-    "6": "visor"
+    "1": "nano_blade",
+    "2": "nano_shield",
+    "3": "unibeam",
+    "4": "visor",
+    "5": "suit"
    },
    "look": {
     "primary": "#A3141A",
@@ -1799,13 +1890,14 @@
     "space",
     "efficient"
    ],
+   "light": "repulsor",
+   "heavy": "heavy_repulsor",
    "abilities": {
-    "1": "repulsor",
-    "2": "unibeam",
-    "3": "nano_lightning",
-    "4": "nano_shield",
-    "5": "suit",
-    "6": "visor"
+    "1": "nano_lightning",
+    "2": "nano_shield",
+    "3": "unibeam",
+    "4": "visor",
+    "5": "suit"
    },
    "look": {
     "primary": "#A0151B",

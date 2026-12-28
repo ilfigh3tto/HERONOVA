@@ -86,7 +86,8 @@ public final class Marks {
                 json.get("tier").getAsInt(), json.get("requires").getAsInt(), json.get("capacity").getAsInt(),
                 json.get("boost").getAsDouble(), json.get("power").getAsFloat(), json.get("defense").getAsInt(),
                 json.get("scale").getAsFloat(), json.get("ai").getAsString(),
-                Collections.unmodifiableSet(traits), Collections.unmodifiableMap(abilities),
+                Collections.unmodifiableSet(traits),
+                json.get("light").getAsString(), json.get("heavy").getAsString(), Collections.unmodifiableMap(abilities),
                 color(look, "primary"), color(look, "secondary"));
     }
 

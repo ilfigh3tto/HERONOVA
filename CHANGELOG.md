@@ -1,5 +1,40 @@
 # Registro delle modifiche
 
+## 0.4.0
+
+### Nuovi eroi
+- **Spider-Man**: ragnatele, dondolio con fisica da pendolo, arrampicata sui muri, granata, senso di ragno, raffica acrobatica.
+- **Doctor Strange**: mandala, esplosione mistica, scudi dei Serafini, fasce di Cyttorak, copie di Ikonn, Gemma del Tempo e
+  portali verso qualunque mondo o coordinata. Vola con il Mantello della Levitazione.
+- **Hulk**: trasformazione animata dopo il siero gamma, barra della rabbia, battito di mani, massi, super salto, World Breaker.
+
+### Novità
+- **Attacchi con R**: tieni premuto R, clic sinistro per il leggero e destro per il pesante. Più carichi, più fa male (fino a +50%).
+- **Menu della piattaforma**: tre armature impilate, con vestizione automatica della prima o dell'ultima appena ci sali.
+  Se scendi a metà, il lavoro riprende da dove era rimasto.
+- **Passerella**: piattaforme affiancate si uniscono, e i bracci lavorano mentre cammini.
+- **Bracci robotici** ridisegnati: più sottili, con pistoni, cavi, pinze e trapani, e movimenti continui.
+- **Ogni pezzo funziona da solo**: una mano spara, due stivali volano (piano e sbandando), unibeam solo con il busto, HUD solo
+  con il casco. I pezzi arrivano in ordine casuale, il casco per ultimo.
+- **Pilota automatico**: le Mark 8-41, 43, 45-47 e 49 arrivano intere e si aprono. Con N ne esci e restano in piedi: puoi ordinare
+  di venire, stare ferme, seguirti, difenderti o tornare a casa.
+- **Teche per armature**: la casa di ogni armatura. Escono, aggirano gli ostacoli e ti raggiungono; poi ci ritornano.
+- **Suoni originali**: propulsori (diversi dentro e fuori dal casco), repulsori, bracci, naniti, ragnatele, magia, Hulk.
+- **Schede della creativa** ordinate: due armature per riga con la casella centrale libera, oggetti divisi per argomento.
+- Nuova icona della piattaforma nell'inventario.
+
+### Cambiato
+- Le Mark II, III, IV e VI si mettono e si tolgono **solo** con la piattaforma, anche con gli impianti e in creativa.
+- Nuovi tasti per Iron Man: C unibeam, V visiera, B armatura, N esci e ordini. Per Thor: Z tuono a terra, X arma, C tempesta,
+  V Bifrost, B costume, N Forza di Odino.
+
+### Corretto
+- La testa non gira più su sé stessa durante l'atterraggio.
+- La visiera resta aperta: tenendo premuto V si apriva e si richiudeva da sola.
+
+### Compatibilità
+- Client e server devono avere la stessa versione della mod.
+
 ## 0.3.0
 
 ### Novità

@@ -15,6 +15,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class ClientState {
     private static final Map<String, Long> READY_AT = new HashMap<>();
     private static boolean implants;
+    private static boolean gamma;
     private static long ticks;
 
     private ClientState() {
@@ -46,8 +47,13 @@ public final class ClientState {
         return implants;
     }
 
-    public static void setImplants(boolean installed) {
-        implants = installed;
+    public static boolean hasGamma() {
+        return gamma;
+    }
+
+    public static void setCalls(boolean hasImplants, boolean hasGamma) {
+        implants = hasImplants;
+        gamma = hasGamma;
     }
 
     /** Uscendo da un mondo si dimentica tutto: il prossimo server manderà i propri dati. */
@@ -55,5 +61,6 @@ public final class ClientState {
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         READY_AT.clear();
         implants = false;
+        gamma = false;
     }
 }

@@ -83,6 +83,18 @@ class Face:
                         image.putpixel((left + x, top + y), (*shade(source[x, y], -40), 255))
                         image.putpixel((left + x, top + y - 1), (*shade(source[x, y - 1], 30), 255))
 
+    def pixel(self, x, y, color, glow=False):
+        """Un solo pixel alla risoluzione piena, per i dettagli più fini: ragnatele, cuciture, vene."""
+        density = self.texture.density
+        if 0 <= x < self.width * density and 0 <= y < self.height * density:
+            spot = (self.x * density + x, self.y * density + y)
+            self.texture.image.putpixel(spot, (*color[:3], 255))
+            self.texture.glow.putpixel(spot, (*color[:3], 255) if glow else (0, 0, 0, 0))
+
+    def color_at(self, x, y):
+        density = self.texture.density
+        return self.texture.image.getpixel((self.x * density + x, self.y * density + y))[:3]
+
     def rect(self, x, y, width, height, color, glow=False):
         for row in range(y, y + height):
             for column in range(x, x + width):
@@ -107,6 +119,21 @@ class Face:
                 offset = (column + (row // 2) % 2) % 2
                 amount = 14 if row % 2 == 0 and offset == 0 else -12 if row % 2 else 0
                 self.set(column, row, shade(color, amount + self.texture.random.uniform(-3, 3)))
+
+    def weave(self, color):
+        """Tessuto elastico: tinta quasi piana, un poco più scura in basso e sui bordi."""
+        for row in range(self.height):
+            for column in range(self.width):
+                side = abs(column - (self.width - 1) / 2) / max(1, self.width / 2)
+                self.set(column, row, shade(color, 7 - 14 * row / max(1, self.height - 1) - 9 * side * side + self.texture.random.uniform(-2, 2)))
+
+    def flesh(self, color):
+        """Pelle tesa sui muscoli: volume tondo, luce in alto al centro."""
+        for row in range(self.height):
+            for column in range(self.width):
+                side = abs(column - (self.width - 1) / 2) / max(1, self.width / 2)
+                height = row / max(1, self.height - 1)
+                self.set(column, row, shade(color, 20 - 30 * height - 24 * side ** 2 + self.texture.random.uniform(-4, 4)))
 
     def cloth(self, color):
         """Tessuto con pieghe verticali."""
@@ -154,8 +181,8 @@ class Model:
         self.bones.append(bone)
         return bone
 
-    def cube(self, bone, origin, size, base, inflate=0.0, style="metal", details=None):
-        """details riceve le facce: front, back, right, left, top, bottom."""
+    def cube(self, bone, origin, size, base, inflate=0.0, style="metal", details=None, fine=None):
+        """details e fine ricevono le facce front, back, right, left, top, bottom; fine disegna dopo le rifiniture."""
         width, height, depth = size
         u, v = self.texture.allocate(2 * (width + depth), height + depth)
         faces = {
@@ -172,6 +199,8 @@ class Model:
             details(faces)
         for face in faces.values():
             face.detail(rivets=style == "metal")
+        if fine:
+            fine(faces)
         cube = {"origin": origin, "size": size, "uv": [u, v]}
         if inflate:
             cube["inflate"] = inflate
