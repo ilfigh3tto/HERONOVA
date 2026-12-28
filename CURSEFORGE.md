@@ -1,37 +1,41 @@
-![HERONOVA – A new universe of powers](https://raw.githubusercontent.com/ilfigh3tto/HERONOVA/main/anteprime/heronova.png)
+![HERONOVA](anteprime/heronova.png)
 
-## From a workshop to the stars
+The gravel gives way. You’re falling into a ravine, and your Mark XLII is still in its display case back home. You press B. Pieces of armor race down after you and snap into place one by one. The helmet, as always, arrives last.
 
-Build your first suit in Survival, step onto a robotic assembly platform and take off. Or earn the right to lift a fallen hammer and follow the star rings to a forge in orbit. **HERONOVA**, formerly *Legacy of Heroes*, offers five different ways to play.
+HERONOVA brings five superheroes to Minecraft Survival. How you get your powers depends on who you want to be.
 
-- **Iron Man:** 51 suit variants, from a hand-built prototype to nanotechnology. Manage power, swap gear on a modular runway and summon compatible suits from display cases.
-- **Thor:** defend villages and check your worth with `/valore`. Mine uru on Ferralto and bring nine ingots to the stellar forge to craft Stormbreaker.
-- **Spider-Man:** climb walls and swing with the right mouse button.
-- **Doctor Strange:** open a portal with **V**, or hold **G** and follow a key sequence to cast a spell.
-- **Hulk:** build rage in combat and hold **Space** to charge a leap.
+If you like building things, start with Iron Man. Your first suit, the Mark I, runs on a miniature arc reactor. It can jump, but it can’t fly. The Mark II needs a platform with robotic arms. Want to call the Mark XLII in free fall? Fit a chest reactor and the subdermal implants first. There are 51 suits to try, from the early prototypes to armor that forms around you in seconds.
 
-Hold **R** and use left or right click to charge a light or heavy attack. Release the mouse button to fire. Hold **Alt** to read the ability names.
+If you hear thunder, look for a crater. You might find Thor’s hammer at the bottom. Finding it is the easy part. Defend a village, fight off a raid or cure a zombie villager to prove you’re worthy. Later, you can take nine uru ingots to a forge in orbit and return with Stormbreaker.
 
-![Assembly platform in game](https://raw.githubusercontent.com/ilfigh3tto/HERONOVA/main/anteprime/piattaforma.png)
+Prefer to stay closer to home? Take a fletcher’s quest and bring back eight spider eyes to get started with Spider-Man’s web shooters. Try Doctor Strange’s portals if you’d rather walk straight through a mountain. Or hold Space as Hulk and jump over it.
 
-**Installation:** Minecraft Java 1.20.1, Java 17, Forge 47.4.x and [GeckoLib for Forge](https://www.curseforge.com/minecraft/mc-mods/geckolib) 4.8.x. Install the same version on the client and server. Back up your world and remove the previous version before updating. Do not install Legacy of Heroes alongside HERONOVA. This page describes the current release, not every historical build.
+![Robotic assembly platform](anteprime/piattaforma.png)
 
-## Italiano · Dall’officina alle stelle
+### Getting started
 
-Costruisci la tua prima armatura in Survival e sali sulla piattaforma: i bracci montano la tuta mentre cammini. Puoi anche difendere i villaggi fino a diventare degno del martello e raggiungere la forgia in orbita. **HERONOVA** è il nuovo nome di *Legacy of Heroes*.
+Minecraft Java 1.20.1 • Forge 47.4.x • GeckoLib 4.8.x for Forge • Java 17
 
-- **Iron Man:** scegli tra 51 armature, gestisci l’energia e richiama le tute compatibili dalle teche.
-- **Thor:** controlla la tua dignità con `/valore`. Su Ferralto cerca l’uru e porta nove lingotti al fabbro stellare per ottenere Stormbreaker.
-- **Spider-Man:** arrampicati sui muri e usa il tasto destro per oscillare tra gli edifici.
-- **Doctor Strange:** apri e chiudi i portali con **V**. Tieni premuto **G** e segui la sequenza per lanciare un incantesimo.
-- **Hulk:** accumula rabbia in combattimento e carica il salto tenendo premuto **Spazio**.
+Install HERONOVA and GeckoLib on both the client and the server. Upgrading from Legacy of Heroes? Back up your world and replace the old mod rather than keeping both. Hold Alt in game to see your abilities.
 
-Tieni premuto **R** e carica l’attacco leggero o pesante col tasto sinistro o destro del mouse. Rilascialo per colpire. Tieni premuto **Alt** per rileggere i nomi delle abilità.
+## Italiano
 
-![Orbita, pianeti e forgia stellare](https://raw.githubusercontent.com/ilfigh3tto/HERONOVA/main/anteprime/spazio.png)
+Ti cede la ghiaia sotto i piedi. Stai precipitando in un burrone e la tua Mark XLII è ancora nella teca, a casa. Premi B. I pezzi dell’armatura ti raggiungono in volo e si agganciano uno alla volta. Il casco, come sempre, arriva per ultimo.
 
-**Installazione:** Minecraft Java 1.20.1, Java 17, Forge 47.4.x e GeckoLib per Forge 4.8.x. Usa la stessa versione sul client e sul server. Fai un backup del mondo e sostituisci la vecchia mod: non installare insieme Legacy of Heroes e HERONOVA. Le funzioni descritte si riferiscono alla versione corrente.
+In HERONOVA puoi giocare in Sopravvivenza con cinque supereroi. Da dove inizi dipende da chi vuoi diventare.
+
+Se ti piace costruire, parti da Iron Man. Per la Mark I bastano ferro e un reattore, ma per ora scordati di volare: al massimo fai un bel balzo. Già per la Mark II dovrai far spazio in officina a una piattaforma con i bracci robotici. Per richiamare la Mark XLII in caduta libera ti servono anche gli impianti sottocutanei e un reattore nel petto. In tutto ci sono 51 armature, dai primi prototipi alle tute che ti si formano addosso in pochi secondi.
+
+Quando scoppia un temporale, cerca un cratere. Sul fondo potresti trovare il martello di Thor. Il difficile è sollevarlo. Difendi un villaggio, respingi un’incursione o cura un villico zombi per dimostrare di esserne degno. Più avanti potrai portare nove lingotti di uru alla forgia in orbita e tornare a casa con Stormbreaker.
+
+Preferisci restare sulla Terra? Accetta l’incarico di un fabbricante di frecce e portagli otto occhi di ragno per ottenere il lanciaragnatele di Spider-Man. Se una montagna ti sbarra la strada, puoi attraversarla con un portale di Doctor Strange. Oppure trasformati in Hulk, tieni premuto Spazio e saltaci sopra.
+
+![Forgia stellare](anteprime/spazio.png)
+
+### Per iniziare
+
+Servono Minecraft Java 1.20.1, Java 17, Forge 47.4.x e GeckoLib 4.8.x per Forge. Installa HERONOVA e GeckoLib sia sul client sia sul server. Se usavi Legacy of Heroes, fai un backup del mondo e sostituisci la vecchia mod. In gioco tieni premuto Alt per vedere le tue abilità.
+
+Unofficial fan project. Not an official Minecraft product. Not approved by or associated with Mojang, Microsoft, Marvel or Disney. Marvel characters belong to their respective rights holders. Developed with AI assistance.
 
 [Report a bug / Segnala un problema](https://github.com/ilfigh3tto/HERONOVA/issues)
-
-Unofficial fan project. Not an official Minecraft product. Not approved by or associated with Mojang, Microsoft, Marvel or Disney. Third-party names and characters belong to their respective owners. Developed with AI assistance. Gameplay images are in-game captures; the banner is original branding.
