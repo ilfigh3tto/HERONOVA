@@ -68,10 +68,10 @@ public final class ModCreativeTabs {
         row(grid, ModBlocks.TITANIUM_ORE.get(), ModBlocks.DEEPSLATE_TITANIUM_ORE.get(), ModItems.RAW_TITANIUM.get(),
                 ModItems.TITANIUM_INGOT.get(), ModBlocks.TITANIUM_BLOCK.get());
         row(grid, ModBlocks.URU_ORE.get(), ModItems.RAW_URU.get(), ModItems.URU_INGOT.get());
-        row(grid, ModItems.GOLD_TITANIUM_INGOT.get(), ModItems.STARK_CIRCUIT.get(), ModItems.REPULSOR.get(), ModItems.MINI_ARC_REACTOR.get(),
+        row(grid, ModItems.GOLD_TITANIUM_INGOT.get(), ModItems.STARK_CIRCUIT.get(), ModItems.REPULSOR.get(), ModItems.CAVE_REACTOR.get(), ModItems.MINI_ARC_REACTOR.get(),
                 ModItems.NEW_ELEMENT_CORE.get(), ModItems.NANITES.get(), ModItems.BRACELETS.get(), ModItems.SUBDERMAL_IMPLANTS.get());
         row(grid, ModItems.MJOLNIR.get(), ModItems.STORMBREAKER.get(), ModItems.WEB_SHOOTER.get(), ModItems.SLING_RING.get(),
-                ModItems.EYE_OF_AGAMOTTO.get(), ModItems.GAMMA_SERUM.get());
+                ModItems.EYE_OF_AGAMOTTO.get(), ModItems.GAMMA_SERUM.get(), ModItems.CHLOROPHYLL.get());
         return grid;
     }
 

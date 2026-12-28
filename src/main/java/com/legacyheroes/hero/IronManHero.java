@@ -91,6 +91,16 @@ public class IronManHero extends Hero {
         return IronManAbilities.isAvailable(id, SuitParts.of(wearer)) ? IronManAbilities.getAttack(id) : null;
     }
 
+    /** L'unibeam: C tenuto premuto raccoglie l'energia nel petto. */
+    @Override
+    public Attack attack(LivingEntity wearer, Combat.Phase phase) {
+        if (phase != Combat.Phase.CHEST) {
+            return super.attack(wearer, phase);
+        }
+        Ability beam = abilities(wearer).get(AbilityKey.C);
+        return beam == null ? null : IronManAbilities.chestAttack(beam.id());
+    }
+
     /** Senza la corazza, cioè senza reattore, i pezzi vanno avanti con la loro piccola riserva. */
     private static boolean onReserve(LivingEntity wearer) {
         return !(chestplate(wearer).getItem() instanceof MarkArmorItem);
@@ -126,6 +136,7 @@ public class IronManHero extends Hero {
         }
         updateShield(player, chestplate);
         updateIcing(player, mark, chestplate);
+        ChestBeam.tick(player);
         if (player.tickCount % ENERGY_INTERVAL != 0) {
             return;
         }
@@ -143,7 +154,8 @@ public class IronManHero extends Hero {
     }
 
     private static void updateEnergy(ServerPlayer player, Mark mark, ItemStack chestplate) {
-        int change = PASSIVE_CHARGE_PER_TICK;
+        // Il reattore nel petto alimenta anche l'armatura: più è avanzato, più in fretta si ricarica
+        int change = Math.round(PASSIVE_CHARGE_PER_TICK * Math.max(1.0F, Profile.of(player).reactor().charge));
         if (!player.isCreative()) {
             if (HeroFlight.isFlying(player)) {
                 int cost = player.isSprinting() ? BOOST_COST_PER_TICK : HOVER_COST_PER_TICK;

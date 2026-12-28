@@ -3,9 +3,15 @@ package com.legacyheroes.gametest;
 import com.legacyheroes.LegacyHeroes;
 import com.legacyheroes.block.SuitCaseBlockEntity;
 import com.legacyheroes.block.SuitGantryBlock;
+import com.legacyheroes.network.PortalViewPacket;
+import com.legacyheroes.network.PortalEntitiesPacket;
+import com.legacyheroes.entity.PortalEntity;
+import io.netty.buffer.Unpooled;
+import net.minecraft.network.FriendlyByteBuf;
 import com.legacyheroes.block.SuitGantryBlockEntity;
 import com.legacyheroes.entity.PortalEntity;
 import com.legacyheroes.entity.SuitEntity;
+import com.legacyheroes.hero.AbilityCooldowns;
 import com.legacyheroes.hero.AbilityKey;
 import com.legacyheroes.hero.BifrostTravel;
 import com.legacyheroes.hero.Combat;
@@ -13,6 +19,13 @@ import com.legacyheroes.hero.Hero;
 import com.legacyheroes.hero.HeroFlight;
 import com.legacyheroes.hero.Heroes;
 import com.legacyheroes.hero.HulkHero;
+import com.legacyheroes.hero.Illusions;
+import com.legacyheroes.hero.Profile;
+import com.legacyheroes.hero.PunyGod;
+import com.legacyheroes.hero.Reactor;
+import com.legacyheroes.hero.Spell;
+import com.legacyheroes.hero.Spells;
+import com.legacyheroes.item.SuitData;
 import com.legacyheroes.mark.Mark;
 import com.legacyheroes.mark.Marks;
 import com.legacyheroes.registry.ModBlocks;
@@ -101,6 +114,52 @@ public class SuitGameTests {
         return center;
     }
 
+    @GameTest(template = EMPTY, batch = "long_gantry")
+    public static void fourUnitsShareOneBay(GameTestHelper helper) {
+        BlockPos first = gantry(helper, new BlockPos(4, 2, 1));
+        try {
+            for (int i = 1; i <= 4; i++) {
+                BlockPos next = gantry(helper, new BlockPos(4, 2, 1 + 3 * i));
+                int expected = i < 4 ? i + 1 : 1;
+                helper.assertTrue(GantryControl.units(helper.getLevel(), next).size() == expected, "Modulo " + i);
+            }
+            helper.assertTrue(GantryControl.units(helper.getLevel(), first).size() == 4, "Limite passerella");
+        } finally {
+            for (int i = 0; i < 5; i++) {
+                helper.getLevel().removeBlock(helper.absolutePos(new BlockPos(4, 2, 1 + 3 * i)), false);
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void separatePilotsAndPortalPackets(GameTestHelper helper) {
+        ServerPlayer owner = player(helper);
+        ServerPlayer guest = player(helper);
+        Profile.of(owner).setReactor(Reactor.NEW_ELEMENT);
+        helper.assertFalse(Profile.of(guest).reactor().isInstalled() || SuitCommands.onSuitKey(guest), "Reattore condiviso");
+        PortalEntity first = PortalEntity.open(owner, helper.getLevel(), owner.position());
+        PortalEntity.open(guest, helper.getLevel(), guest.position());
+        helper.assertTrue(PortalEntity.close(guest) && PortalEntity.hasOpen(owner), "Chiusura della coppia sbagliata");
+        helper.spawn(EntityType.HUSK, 4, 2, 3);
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            PortalViewPacket view = PortalViewPacket.capture(first.getId(), helper.getLevel(), owner.position());
+            view.write(buf);
+            PortalViewPacket decoded = PortalViewPacket.read(buf);
+            helper.assertTrue(Arrays.equals(view.unpack(), decoded.unpack()) && decoded.portalId() == first.getId(), "Vista alterata");
+            PortalEntitiesPacket moving = PortalEntitiesPacket.capture(first.getId(), helper.getLevel(), owner.position(), true);
+            moving.write(buf);
+            PortalEntitiesPacket copy = PortalEntitiesPacket.read(buf);
+            helper.assertTrue(!buf.isReadable() && copy.entities().stream().anyMatch(e -> e.type() == EntityType.HUSK), "Mob assente");
+        } finally {
+            buf.release();
+            PortalEntity.close(owner);
+            guest.discard();
+        }
+        finish(helper, owner);
+    }
+
     // ------------------------------------------------------------ Metodi di vestizione
 
     /** Le armature da piattaforma non si indossano né si tolgono in nessun altro modo, nemmeno in creativa. */
@@ -172,10 +231,12 @@ public class SuitGameTests {
         ServerPlayer player = player(helper);
         for (int number : new int[]{2, 3, 4}) {
             Hangar.of(player).store(Marks.get(number), SuitPieces.createNew(Marks.get(number)), 0L);
-            helper.assertTrue(((SuitGantryBlockEntity) helper.getLevel().getBlockEntity(first)).add(player.getUUID(), Marks.get(number)), "Tre posti");
+            // I posti sono gli stessi da qualunque modulo li si guardi
+            helper.assertTrue(((SuitGantryBlockEntity) helper.getLevel().getBlockEntity(number == 3 ? second : first)).add(player.getUUID(), Marks.get(number)), "Tre posti");
         }
         SuitGantryBlockEntity platform = (SuitGantryBlockEntity) helper.getLevel().getBlockEntity(first);
         helper.assertFalse(platform.add(player.getUUID(), Marks.get(6)), "Una quarta armatura non ci sta");
+        helper.assertFalse(((SuitGantryBlockEntity) helper.getLevel().getBlockEntity(second)).add(player.getUUID(), Marks.get(6)), "Nemmeno dall'altro modulo");
         platform.setMode(player.getUUID(), SuitGantryBlockEntity.AutoMode.FIRST);
         player.setOnGround(true);
         int[] ticks = new int[1];
@@ -234,7 +295,7 @@ public class SuitGameTests {
     public static void emptySuitStandsObeysAndReturns(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         helper.getLevel().addFreshEntity(player);
-        SuitPieces.createNew(Marks.get(43)).forEach(player::setItemSlot);
+        SuitPieces.createNew(Marks.get(46)).forEach(player::setItemSlot);
         helper.assertTrue(Heroes.IRON_MAN.useAbility(player, AbilityKey.N) || SuitPieces.wornMark(player) == null, "Con N si esce");
         helper.assertTrue(SuitPieces.wornMark(player) == null && SuitEntity.of(player).size() == 1, "L'armatura deve restare in piedi");
         SuitEntity suit = SuitEntity.of(player).get(0);
@@ -249,7 +310,7 @@ public class SuitGameTests {
         });
         helper.onEachTick(() -> SuitAssembly.tick(player));
         helper.runAfterDelay(330, () -> {
-            helper.assertTrue(SuitPieces.completeMark(player) == Marks.get(43), "Richiamata, deve infilarsi");
+            helper.assertTrue(SuitPieces.completeMark(player) == Marks.get(46), "Richiamata, deve infilarsi");
             helper.assertTrue(SuitEntity.of(player).isEmpty(), "Armatura duplicata");
             finish(helper, player);
         });
@@ -264,6 +325,7 @@ public class SuitGameTests {
         ServerPlayer player = player(helper);
         helper.getLevel().addFreshEntity(player);
         Mark mark = Marks.get(17);
+        Profile.of(player).setReactor(Reactor.NEW_ELEMENT);
         Hangar.of(player).installImplants();
         Hangar.of(player).store(mark, SuitPieces.createNew(mark), 0L);
         SuitCaseBlockEntity suitCase = (SuitCaseBlockEntity) helper.getLevel().getBlockEntity(base);
@@ -328,9 +390,73 @@ public class SuitGameTests {
         helper.runAfterDelay(20, () -> {
             helper.assertTrue(husk.position().distanceTo(frozen) < 0.05, "Il nemico si muove a tempo fermo");
             helper.assertTrue(BifrostTravel.request(player, helper.getLevel().dimension().location(), exit.x, exit.y, exit.z, false), "Portale non aperto");
-            helper.assertFalse(helper.getLevel().getEntitiesOfClass(PortalEntity.class, player.getBoundingBox().inflate(8.0)).isEmpty(), "Il portale non c'è");
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(PortalEntity.class, player.getBoundingBox().inflate(12.0)).size() == 2, "Servono due aperture collegate");
+            helper.assertTrue(PortalEntity.hasOpen(player), "Il portale deve risultare aperto");
+            Heroes.DOCTOR_STRANGE.useAbility(player, AbilityKey.V);
+            helper.assertFalse(PortalEntity.hasOpen(player), "Premendo ancora V il portale si richiude");
             finish(helper, player);
         });
+    }
+
+    /** Un portale scagliato raggiunge il bersaglio e lo spedisce all'ultima meta. */
+    @GameTest(template = EMPTY, batch = "lancio", timeoutTicks = 200)
+    public static void thrownPortalSendsTheTargetAway(GameTestHelper helper) {
+        ServerPlayer player = dressed(helper, ModItems.costume("doctor_strange"));
+        helper.getLevel().addFreshEntity(player);
+        Husk husk = target(helper, player);
+        Vec3 start = husk.position();
+        Vec3 exit = helper.absoluteVec(new Vec3(1.5, 5.0, 1.5));
+        PortalEntity.open(player, helper.getLevel(), exit);
+        helper.runAfterDelay(20, () -> helper.assertTrue(Heroes.DOCTOR_STRANGE.throwPortal(player, husk.getId()), "Il portale non parte"));
+        helper.runAfterDelay(80, () -> {
+            helper.assertTrue(husk.position().distanceTo(start) > 3.0 && husk.position().distanceTo(exit) < 4.0, "Il bersaglio non è stato spedito: " + husk.position().subtract(start));
+            PortalEntity.close(player);
+            finish(helper, player);
+        });
+    }
+
+    /** Ogni incantesimo della ruota riesce con la sequenza giusta e fallisce con una lettera sbagliata. */
+    @GameTest(template = EMPTY, batch = "ruota", timeoutTicks = 300)
+    public static void everySpellNeedsItsCombination(GameTestHelper helper) {
+        ServerPlayer player = dressed(helper, ModItems.costume("doctor_strange"));
+        helper.getLevel().addFreshEntity(player);
+        Husk husk = target(helper, player);
+        helper.assertTrue(Arrays.stream(Spell.values()).map(Spell::combination).distinct().count() == Spell.values().length, "Due incantesimi con la stessa sequenza");
+        for (Spell spell : Spell.values()) {
+            husk.setHealth(husk.getMaxHealth());
+            helper.assertFalse(Spells.cast(player, spell, spell.combination().substring(1) + "X"), spell + ": sequenza sbagliata accettata");
+            helper.assertTrue(Spells.cast(player, spell, spell.combination()), spell + " non riesce");
+            helper.assertFalse(Spells.cast(player, spell, spell.combination()), spell + " non si ricarica");
+        }
+        helper.assertTrue(SuitData.isCloaked(player.getItemBySlot(EquipmentSlot.CHEST)), "La nebbia deve nascondere");
+        husk.setHealth(husk.getMaxHealth());
+        // Il giocatore di prova è invulnerabile: si chiede direttamente allo specchio
+        boolean reflected = Spells.reflects(player, player.damageSources().mobAttack(husk), 6.0F);
+        helper.assertTrue(reflected && husk.getHealth() < husk.getMaxHealth(), "Lo specchio deve rimandare il colpo");
+        helper.onEachTick(() -> Heroes.DOCTOR_STRANGE.serverTick(player));
+        helper.runAfterDelay(260, () -> {
+            helper.assertFalse(SuitData.isCloaked(player.getItemBySlot(EquipmentSlot.CHEST)), "La nebbia deve svanire");
+            finish(helper, player);
+        });
+    }
+
+    /** Evocate le proiezioni, il vero Strange finisce in un posto del cerchio diverso ogni volta. */
+    @GameTest(template = EMPTY, batch = "ikonn")
+    public static void illusionsHideTheRealOne(GameTestHelper helper) {
+        ServerPlayer player = dressed(helper, ModItems.costume("doctor_strange"));
+        Vec3 center = helper.absoluteVec(new Vec3(4.5, 5.0, 4.5));
+        Set<Integer> places = new HashSet<>();
+        player.setPos(center);
+        for (int i = 0; i < 24; i++) {
+            AbilityCooldowns.forget(player.getUUID());
+            helper.assertTrue(Heroes.DOCTOR_STRANGE.useAbility(player, AbilityKey.C), "Le proiezioni non appaiono");
+            int seat = Illusions.seatOf(player);
+            helper.assertTrue(seat >= 0 && seat < Illusions.RING, "Il vero Strange deve stare sul bordo: " + seat);
+            helper.assertTrue(Illusions.place(helper.getLevel(), center, seat, Illusions.CENTER, false).distanceTo(center) > 3.0, "Al centro ci va una proiezione");
+            places.add(seat);
+        }
+        helper.assertTrue(places.size() >= 5, "Il posto deve cambiare: " + places);
+        finish(helper, player);
     }
 
     @GameTest(template = EMPTY, batch = "hulk", timeoutTicks = 260)
@@ -339,7 +465,7 @@ public class SuitGameTests {
         player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
         helper.assertFalse(Heroes.HULK.dressUp(player), "Senza siero gamma non ci si trasforma");
         Hangar.of(player).exposeToGamma();
-        helper.assertTrue(SuitCommands.onSuitKey(player) && Heroes.wornBy(player) == Heroes.HULK, "La trasformazione non parte");
+        helper.assertTrue(SuitCommands.onCostumeKey(player) && Heroes.wornBy(player) == Heroes.HULK, "La trasformazione non parte");
         helper.assertTrue(Heroes.HULK.attack(player, false) == null, "Mentre cresce non attacca");
         helper.onEachTick(() -> {
             if (Heroes.HULK.isWornBy(player)) {
@@ -352,10 +478,14 @@ public class SuitGameTests {
             float health = husk.getHealth();
             helper.assertTrue(Combat.fire(player, Heroes.HULK, Heroes.HULK.attack(player, true), 0.0F) && husk.getHealth() < health, "Battito non riuscito");
             husk.discard();
-            for (AbilityKey key : new AbilityKey[]{AbilityKey.Z, AbilityKey.X, AbilityKey.V, AbilityKey.N, AbilityKey.C}) {
+            for (AbilityKey key : new AbilityKey[]{AbilityKey.Z, AbilityKey.X, AbilityKey.V, AbilityKey.N}) {
                 helper.assertTrue(Heroes.HULK.useAbility(player, key), key + " non funziona");
             }
-            helper.assertTrue(SuitCommands.onSuitKey(player), "Non si calma");
+            Husk loki = target(helper, player);
+            helper.assertTrue(Heroes.HULK.useAbility(player, AbilityKey.C), "Il dio gracile non viene afferrato");
+            PunyGod.forget(player);
+            loki.discard();
+            helper.assertTrue(SuitCommands.onCostumeKey(player), "Non si calma");
         });
         helper.runAfterDelay(170, () -> {
             helper.assertTrue(player.getItemBySlot(EquipmentSlot.HEAD).is(Items.DIAMOND_HELMET) && player.getItemBySlot(EquipmentSlot.CHEST).isEmpty(),

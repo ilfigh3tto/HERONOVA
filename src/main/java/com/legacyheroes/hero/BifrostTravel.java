@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -48,6 +49,7 @@ public final class BifrostTravel {
     private static final int SEARCH_STEP = 8;
     private static final String PLACES = "legacyheroes_bifrost_places";
     private static final String LAST_DEPARTURE = "legacyheroes_bifrost_last";
+    private static final String LAST_PORTAL = "legacyheroes_portal_last";
     private static final Map<UUID, Trip> TRIPS = new HashMap<>();
 
     private static final class Trip {
@@ -104,6 +106,19 @@ public final class BifrostTravel {
         }
         places.removeIf(Objects::isNull);
         return places;
+    }
+
+    static void rememberPortal(ServerPlayer player, ServerLevel level, Vec3 landing) {
+        memory(player).put(LAST_PORTAL, new BifrostPlace(BifrostPlace.Kind.LAST, "", level.dimension().location(), BlockPos.containing(landing)).save());
+    }
+
+    /** L'ultima meta di un portale; chi non ne ha mai aperto uno spedisce tutti al punto di partenza del mondo. */
+    static GlobalPos lastPortal(ServerPlayer player) {
+        CompoundTag memory = memory(player);
+        BifrostPlace place = memory.contains(LAST_PORTAL) ? BifrostPlace.load(BifrostPlace.Kind.LAST, memory.getCompound(LAST_PORTAL)) : null;
+        ServerLevel overworld = player.server.overworld();
+        return place == null ? GlobalPos.of(overworld.dimension(), overworld.getSharedSpawnPos())
+                : GlobalPos.of(ResourceKey.create(Registries.DIMENSION, place.dimension()), place.position());
     }
 
     /** Questi dati sopravvivono alla morte del giocatore. */

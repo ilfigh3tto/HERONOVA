@@ -3,6 +3,8 @@ package com.legacyheroes.client;
 import com.legacyheroes.LegacyHeroes;
 import com.legacyheroes.client.anim.HeroMotion;
 import com.legacyheroes.client.render.BeamRenderer;
+import com.legacyheroes.client.render.ChargeEffects;
+import com.legacyheroes.client.screen.SpellWheelScreen;
 import com.legacyheroes.hero.Ability;
 import com.legacyheroes.hero.AbilityKey;
 import com.legacyheroes.hero.Attack;
@@ -57,16 +59,41 @@ public final class ClientEvents {
             return;
         }
         ClientState.tick();
+        SpellCombo.tick(player);
         Hero hero = Heroes.wornBy(player);
         Map<AbilityKey, Ability> abilities = hero == null ? Map.of() : hero.abilities(player);
+        PortalAim.tick(player, hero);
+        openWheel(hero);
         ModKeys.ABILITIES.forEach((key, mapping) -> {
-            if (justPressed(key, mapping) || isHeld(mapping, abilities.get(key))) {
+            boolean pressed = justPressed(key, mapping);
+            if (pressed && key == AbilityKey.V && hero == Heroes.DOCTOR_STRANGE && PortalAim.launch()) {
+                return;
+            }
+            // L'unibeam si carica tenendo premuto: parte quando si lascia il tasto
+            boolean chargeable = key == AbilityKey.C && hero != null && hero.attack(player, Combat.Phase.CHEST) != null;
+            if (!chargeable && (pressed || isHeld(mapping, abilities.get(key)))) {
                 ModNetwork.CHANNEL.sendToServer(new AbilityPacket(key));
             }
         });
         updateGuard(player, hero);
-        WebLines.tick(player, hero == Heroes.SPIDER_MAN && ModKeys.ABILITIES.get(AbilityKey.Z).isDown());
+        WebLines.tick(player, hero == Heroes.SPIDER_MAN && !isGuarding(player, hero) && WebLines.wantsToSwing(player));
+        HulkJump.tick(player, hero);
         ThrusterSound.update(player.clientLevel);
+    }
+
+    private static void openWheel(Hero hero) {
+        boolean pressed = false;
+        while (ModKeys.WHEEL.consumeClick()) {
+            pressed = true;
+        }
+        if (!pressed || hero != Heroes.DOCTOR_STRANGE || Minecraft.getInstance().screen != null) {
+            return;
+        }
+        if (SpellCombo.isActive()) {
+            SpellCombo.cancel();
+        } else {
+            Minecraft.getInstance().setScreen(new SpellWheelScreen());
+        }
     }
 
     /** Minecraft ripete il clic finché il tasto resta giù: conta solo il momento in cui viene premuto. */
@@ -95,6 +122,8 @@ public final class ClientEvents {
             } else if (Minecraft.getInstance().options.keyUse.isDown() && canCharge(player, hero, Combat.Phase.HEAVY)) {
                 wanted = Combat.Phase.HEAVY;
             }
+        } else if (hero == Heroes.IRON_MAN && ModKeys.ABILITIES.get(AbilityKey.C).isDown() && canCharge(player, hero, Combat.Phase.CHEST)) {
+            wanted = Combat.Phase.CHEST;
         }
         if (wanted != sentPhase) {
             sentPhase = wanted;
@@ -103,7 +132,7 @@ public final class ClientEvents {
     }
 
     private static boolean canCharge(LocalPlayer player, Hero hero, Combat.Phase phase) {
-        Attack attack = hero.attack(player, phase == Combat.Phase.HEAVY);
+        Attack attack = hero.attack(player, phase);
         return attack != null && (sentPhase == phase || ClientState.cooldownTicksLeft(attack.ability()) <= 0.0F);
     }
 
@@ -111,7 +140,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onMouseAction(InputEvent.InteractionKeyMappingTriggered event) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null && !event.isPickBlock() && isGuarding(player, Heroes.wornBy(player))) {
+        if (player != null && !event.isPickBlock() && (isGuarding(player, Heroes.wornBy(player)) || event.isUseItem() && WebLines.isAttached())) {
             event.setCanceled(true);
             event.setSwingHand(false);
         }
@@ -146,7 +175,11 @@ public final class ClientEvents {
         if (HeroFlight.isFlying(player)) {
             spawnFlightParticles(player);
         }
-        if (Heroes.THOR.isWornBy(player) && !player.isInvisible()) {
+        Hero worn = Heroes.wornBy(player);
+        if (worn != null) {
+            ChargeEffects.tick(player, worn);
+        }
+        if (worn == Heroes.THOR && !player.isInvisible()) {
             spawnThunderAura(player);
         }
     }
@@ -157,7 +190,8 @@ public final class ClientEvents {
             return;
         }
         Hero hero = Heroes.wornBy(player);
-        if (hero != null) {
+        // Chi non vola da sé, in creativa conserva la velocità normale
+        if (hero != null && hero.canFly(player)) {
             Vec3 target = player.getLookAngle().scale(hero.boostSpeed(player));
             player.setDeltaMovement(player.getDeltaMovement().lerp(target, BOOST_RESPONSE));
         }

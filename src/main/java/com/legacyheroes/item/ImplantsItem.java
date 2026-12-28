@@ -1,7 +1,6 @@
 package com.legacyheroes.item;
 
-import com.legacyheroes.network.ImplantsPacket;
-import com.legacyheroes.network.ModNetwork;
+import com.legacyheroes.hero.Profile;
 import com.legacyheroes.suit.Hangar;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -36,7 +35,7 @@ public class ImplantsItem extends Item {
                 return InteractionResultHolder.fail(stack);
             }
             bay.installImplants();
-            ModNetwork.sendTo(serverPlayer, ImplantsPacket.of(serverPlayer));
+            Profile.broadcast(serverPlayer);
             player.hurt(level.damageSources().generic(), INJECTION_DAMAGE);
             level.playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0F, 1.6F);
             player.displayClientMessage(Component.translatable("message.legacyheroes.implants_installed"), false);

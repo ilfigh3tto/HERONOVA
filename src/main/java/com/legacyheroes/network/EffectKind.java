@@ -23,7 +23,19 @@ public enum EffectKind {
     /** Blocchi del terreno scagliati in aria. */
     DEBRIS,
     /** Il senso di ragno. */
-    SPIDER_SENSE;
+    SPIDER_SENSE,
+    /** Il reattore si accende nel petto: anelli e un'onda di luce. */
+    REACTOR_IMPLANT,
+    /** L'onda di scintille di Thor, a ventaglio. */
+    SPARK_WAVE,
+    /** Le fruste di fuoco attorno all'entità. */
+    FLAME_WHIPS,
+    /** Uno stormo di farfalle blu. */
+    BUTTERFLIES,
+    /** Tromba d'aria che avanza. */
+    WHIRLWIND,
+    /** Schegge di specchio attorno all'entità. */
+    MIRROR;
 
     private static final double VISIBLE_DISTANCE = 96.0;
 

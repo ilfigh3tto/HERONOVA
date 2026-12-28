@@ -26,7 +26,7 @@ public class ArcReactorRenderer implements BlockEntityRenderer<ArcReactorBlockEn
         }
         float time = reactor.getLevel().getGameTime() % 24_000L + partialTick;
         float pulse = 0.5F + 0.5F * Mth.sin(time * 0.18F);
-        VertexConsumer consumer = buffers.getBuffer(EffectTypes.GLOW);
+        VertexConsumer consumer = EffectTypes.glow(buffers);
         Matrix4f center = new Matrix4f(poseStack.last().pose()).translate(0.5F, 1.36F + 0.03F * Mth.sin(time * 0.07F), 0.5F);
 
         // Anelli giroscopici: ognuno gira su un asse diverso

@@ -37,6 +37,21 @@ public abstract class Hero {
     /** L'attacco leggero (R + sinistro) o pesante (R + destro); null se in questo momento manca. */
     public abstract Attack attack(LivingEntity wearer, boolean heavy);
 
+    /** Quello che si sta caricando in quella fase; null se non c'è nulla da caricare. */
+    public Attack attack(LivingEntity wearer, Combat.Phase phase) {
+        return phase == Combat.Phase.CHEST ? null : attack(wearer, phase == Combat.Phase.HEAVY);
+    }
+
+    /** Un potere sul solo tasto destro del mouse, da mostrare fra le icone; null se non c'è. */
+    public Ability mouseAbility() {
+        return null;
+    }
+
+    /** Una ruota di poteri aperta da un tasto suo, da mostrare fra le icone; null se non c'è. */
+    public Ability wheelAbility() {
+        return null;
+    }
+
     public abstract int hudColor(LivingEntity wearer);
 
     /** Dimensioni del corpo rispetto a una persona. */

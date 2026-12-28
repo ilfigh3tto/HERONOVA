@@ -12,9 +12,13 @@ import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -48,6 +52,50 @@ public final class WebLines {
 
     public static boolean isSwinging(Entity entity) {
         return ANCHORS.containsKey(entity.getId()) && !entity.onGround();
+    }
+
+    /** Il filo parte con il tasto destro, se non serve a usare l'oggetto in mano o il blocco che si ha davanti. */
+    static boolean wantsToSwing(LocalPlayer player) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!minecraft.options.keyUse.isDown() || minecraft.screen != null) {
+            return false;
+        }
+        if (anchor != null) {
+            return true;
+        }
+        boolean busy = player.isUsingItem() || player.getMainHandItem().getUseAnimation() != UseAnim.NONE;
+        boolean aimsAtSomething = minecraft.hitResult != null && minecraft.hitResult.getType() != HitResult.Type.MISS;
+        return !busy && !aimsAtSomething;
+    }
+
+    static boolean isAttached() {
+        return anchor != null;
+    }
+
+    /** Vale per tutti i giocatori: chi è a mezz'aria, attaccato a una parete e non precipita. */
+    public static boolean isClimbing(Player player) {
+        if (player.onGround() || player.getAbilities().flying || isSwinging(player) || player.isInWater()
+                || Math.abs(player.getY() - player.yo) > 0.45) {
+            return false;
+        }
+        return wallBeside(player) != null;
+    }
+
+    /** La direzione della parete più vicina, oppure null. */
+    public static Direction wallBeside(Player player) {
+        Direction best = null;
+        double bestMatch = -2.0;
+        Vec3 look = Vec3.directionFromRotation(0.0F, player.getYRot());
+        AABB body = player.getBoundingBox().deflate(0.02, 0.3, 0.02);
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            Vec3 step = Vec3.atLowerCornerOf(direction.getNormal());
+            double match = look.dot(step);
+            if (match > bestMatch && player.level().getBlockCollisions(player, body.move(step.scale(0.12))).iterator().hasNext()) {
+                best = direction;
+                bestMatch = match;
+            }
+        }
+        return best;
     }
 
     // ------------------------------------------------------------ Movimento, deciso dal client di chi gioca

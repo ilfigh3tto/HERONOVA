@@ -4,8 +4,14 @@ import com.legacyheroes.LegacyHeroes;
 import com.legacyheroes.block.SuitCaseBlockEntity;
 import com.legacyheroes.block.SuitGantryBlockEntity;
 import com.legacyheroes.client.ModKeys;
+import com.legacyheroes.client.SpellCombo;
 import com.legacyheroes.client.screen.ArmoryScreen;
+import com.legacyheroes.client.screen.SpellWheelScreen;
 import com.legacyheroes.hero.AbilityKey;
+import com.legacyheroes.hero.BifrostTravel;
+import com.legacyheroes.hero.Profile;
+import com.legacyheroes.hero.Reactor;
+import com.legacyheroes.hero.Spell;
 import com.legacyheroes.item.SuitData;
 import com.legacyheroes.mark.Mark;
 import com.legacyheroes.mark.Marks;
@@ -19,7 +25,9 @@ import com.legacyheroes.suit.Hangar;
 import com.legacyheroes.suit.SuitCommands;
 import com.legacyheroes.suit.SuitPieces;
 import java.util.ArrayDeque;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Queue;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -36,8 +44,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -49,11 +60,12 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.lwjgl.glfw.GLFW;
 
 /** Giro fotografico automatico: gradlew runClient -Pfoto. Immagini in run-photo/screenshots. Escluso dal jar finale. */
 @Mod.EventBusSubscriber(modid = LegacyHeroes.MOD_ID, value = Dist.CLIENT)
 public final class PhotoTour {
-    private static final boolean ENABLED = Boolean.getBoolean("legacyheroes.photo");
+    private static final boolean ENABLED = System.getProperty("legacyheroes.photo") != null;
     private static final BlockPos FABRICATOR = new BlockPos(2, -60, 4);
     private static final Queue<Step> STEPS = new ArrayDeque<>();
     private static final Minecraft MINECRAFT = Minecraft.getInstance();
@@ -65,6 +77,7 @@ public final class PhotoTour {
 
     /** Cinepresa libera: un supporto per armature che esiste solo sul client. */
     private static ArmorStand cameraman;
+    private static boolean filming;
     private static Vec3 followOffset;
     private static Vec3 followTarget;
 
@@ -73,8 +86,20 @@ public final class PhotoTour {
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (!ENABLED || event.phase != TickEvent.Phase.END) {
+        if (!ENABLED) {
             return;
+        }
+        if (event.phase == TickEvent.Phase.START) {
+            // Durante il tick il giocatore dev'essere quello inquadrato, altrimenti non si muove; la cinepresa serve solo a disegnare
+            if (MINECRAFT.player != null && MINECRAFT.getCameraEntity() == cameraman && cameraman != null) {
+                filming = true;
+                MINECRAFT.setCameraEntity(MINECRAFT.player);
+            }
+            return;
+        }
+        if (filming) {
+            filming = false;
+            MINECRAFT.setCameraEntity(cameraman);
         }
         if (!started) {
             if (MINECRAFT.screen instanceof TitleScreen) {
@@ -263,19 +288,115 @@ public final class PhotoTour {
 
     // ------------------------------------------------------------ Sequenza
 
+    /** Le scene disponibili: gradlew runClient -Pfoto=armatura,hulk ne scatta solo alcune. */
     private static void plan() {
-        workshop();
-        displayCases();
-        ironMan();
-        partialSuit();
-        landings();
-        spiderMan();
-        doctorStrange();
-        hulk();
-        thor();
-        creativeTabs();
-        parade();
+        Map<String, Runnable> scenes = new LinkedHashMap<>();
+        scenes.put("piattaforma", PhotoTour::workshop);
+        scenes.put("teche", PhotoTour::displayCases);
+        scenes.put("armatura", PhotoTour::suitArrival);
+        scenes.put("iron_man", PhotoTour::ironMan);
+        scenes.put("pezzi", PhotoTour::partialSuit);
+        scenes.put("atterraggi", PhotoTour::landings);
+        scenes.put("spider_man", PhotoTour::spiderMan);
+        scenes.put("strange", PhotoTour::doctorStrange);
+        scenes.put("portali", PhotoTour::portals);
+        scenes.put("incantesimi", PhotoTour::spells);
+        scenes.put("hulk", PhotoTour::hulk);
+        scenes.put("salto", PhotoTour::hulkJump);
+        scenes.put("thor", PhotoTour::thor);
+        scenes.put("schianto", PhotoTour::skySlam);
+        scenes.put("unibeam", PhotoTour::unibeam);
+        scenes.put("acqua", PhotoTour::overWater);
+        scenes.put("scalata", PhotoTour::climbing);
+        scenes.put("crepe", PhotoTour::hardLandings);
+        scenes.put("schede", PhotoTour::creativeTabs);
+        scenes.put("parata", PhotoTour::parade);
+        scenes.put("ritratti", PhotoTour::portraits);
+        List<String> wanted = List.of(System.getProperty("legacyheroes.photo").split(","));
+        prepare();
+        scenes.forEach((name, scene) -> {
+            if (wanted.contains("tutto") || wanted.contains(name)) {
+                scene.run();
+            }
+        });
         then(5, MINECRAFT::stop);
+    }
+
+    private static void prepare() {
+        then(60, () -> {
+            commands("gamerule sendCommandFeedback false", "gamerule announceAdvancements false", "gamerule doMobSpawning false",
+                    "gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "time set 4000", "kill @e[type=!player]",
+                    "tp @p 0.5 -60 0.5 0 5", "recipe take @p *");
+            onServer(player -> {
+                Hangar.Bay bay = Hangar.of(player);
+                bay.installImplants();
+                Profile.of(player).setReactor(Reactor.PALLADIUM);
+                Profile.broadcast(player);
+                for (Mark mark : Marks.all()) {
+                    if (mark.number() > 1 && mark.number() <= 49 && !mark.assembly().isPortable()) {
+                        bay.store(mark, SuitPieces.createNew(mark), player.level().getGameTime());
+                    }
+                }
+            });
+        });
+    }
+
+    /** L'armatura che arriva intera: esce dalla teca, decolla, si posa davanti, si apre e avvolge il pilota. */
+    private static void suitArrival() {
+        then(2, () -> {
+            undress();
+            commands("kill @e[type=!player]", "tp @p 300.5 -60 0.5 0 0");
+            onServer(player -> {
+                BlockPos pos = new BlockPos(300, -60, 13);
+                var state = ModBlocks.SUIT_CASE.get().defaultBlockState();
+                player.level().setBlockAndUpdate(pos, state);
+                state.getBlock().setPlacedBy(player.level(), pos, state, player, ItemStack.EMPTY);
+                ((SuitCaseBlockEntity) player.level().getBlockEntity(pos)).assign(player, Marks.get(17));
+            });
+            film(303.2, -58.4, 9.4, 300.5, -58.9, 12.8, 60);
+        });
+        photo(45, "a01_reattore_e_teca");
+        then(1, () -> onServer(player -> SuitCommands.wear(player, Marks.get(17))));
+        photo(8, "a02_vetro");
+        photo(8, "a03_esce");
+        then(1, () -> film(307.0, -57.0, 6.0, 300.5, -58.0, 8.0, 65));
+        photo(8, "a04_decollo");
+        photo(7, "a05_volo");
+        photo(6, "a06_volo");
+        then(1, () -> film(302.3, -57.6, -1.9, 300.5, -59.0, 1.1, 55));
+        for (int i = 0; i < 10; i++) {
+            photo(4, String.format("a%02d_si_apre", 7 + i));
+        }
+        photo(40, "a17_indossata");
+        then(1, () -> check(SuitPieces.completeMark(MINECRAFT.player) == Marks.get(17), "la Mark XVII avvolge il pilota"));
+        then(1, () -> press(AbilityKey.B));
+        for (int i = 0; i < 5; i++) {
+            photo(5, String.format("a%02d_uscita", 18 + i));
+        }
+        then(25, () -> film(304.5, -58.0, 8.4, 300.5, -58.9, 12.4, 60));
+        for (int i = 0; i < 6; i++) {
+            photo(9, String.format("a%02d_rientro", 23 + i));
+        }
+        // In caduta: deve raggiungerlo prima di terra
+        then(40, () -> {
+            onServer(player -> check(Hangar.of(player).hasSuit(17), "la Mark XVII torna nella teca"));
+            commands("tp @p 300.5 60 0.5 0 0", "gamemode survival @p");
+        });
+        then(8, () -> onServer(player -> SuitCommands.wear(player, Marks.get(42))));
+        // Con la cinepresa libera il server non riceve la posizione: qui serve la visuale vera
+        then(1, () -> ownEyes(CameraType.THIRD_PERSON_FRONT, true, 80));
+        photo(14, "a29_caduta");
+        photo(10, "a30_caduta");
+        when(() -> MINECRAFT.player.onGround(), () -> { });
+        photo(6, "a31_atterrato");
+        then(1, () -> {
+            check(SuitPieces.completeMark(MINECRAFT.player) == Marks.get(42) && MINECRAFT.player.isAlive(), "la Mark XLII arriva in tempo durante la caduta");
+            commands("gamemode creative @p");
+        });
+    }
+
+    private static void filmFollowingLater(Vec3 offset, Vec3 target) {
+        then(1, () -> filmFollowing(offset, target, 65));
     }
 
     private static void platform(ServerPlayer player, BlockPos center) {
@@ -286,20 +407,11 @@ public final class PhotoTour {
 
     private static void workshop() {
         then(60, () -> {
-            commands("gamerule sendCommandFeedback false", "gamerule announceAdvancements false", "gamerule doMobSpawning false",
-                    "gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "time set 4000", "kill @e[type=!player]",
-                    "tp @p 0.5 -60 0.5 0 5", "setblock 8 -60 12 legacyheroes:suit_fabricator{Energy:900000,DisplayedMark:43}",
+            commands("setblock 8 -60 12 legacyheroes:suit_fabricator{Energy:900000,DisplayedMark:43}",
                     "setblock 10 -60 12 legacyheroes:arc_reactor[lit=true]"
-                            + "{Fuel:{Size:1,Items:[{Slot:0,id:\"legacyheroes:palladium_ingot\",Count:12b}]},Energy:900000}", "recipe take @p *");
+                            + "{Fuel:{Size:1,Items:[{Slot:0,id:\"legacyheroes:palladium_ingot\",Count:12b}]},Energy:900000}");
             onServer(player -> {
-                Hangar.Bay bay = Hangar.of(player);
-                bay.installImplants();
-                for (Mark mark : Marks.all()) {
-                    if (mark.number() > 1 && mark.number() <= 49 && !mark.assembly().isPortable()) {
-                        bay.store(mark, SuitPieces.createNew(mark), player.level().getGameTime());
-                    }
-                }
-                for (int i = 0; i < 3; i++) {
+                for (int i = 0; i < 4; i++) {
                     platform(player, new BlockPos(0, -60, 8 + i * 3));
                 }
                 SuitGantryBlockEntity gantry = (SuitGantryBlockEntity) player.level().getBlockEntity(new BlockPos(0, -60, 8));
@@ -476,7 +588,7 @@ public final class PhotoTour {
             commands("fill 40 -60 -8 44 -30 10 stone_bricks", husk(52.5, 0.5), husk(50.5, 4.5));
             film(57.5, -58.4, 2.6, 60.5, -58.9, 0.5, 60);
         });
-        then(15, () -> press(AbilityKey.B));
+        then(15, () -> onServer(player -> com.legacyheroes.hero.Heroes.SPIDER_MAN.dressUp(player)));
         photo(9, "41_spider_man_si_veste");
         photo(30, "42_spider_man");
         then(1, () -> {
@@ -495,10 +607,10 @@ public final class PhotoTour {
             commands("kill @e[type=husk]", "tp @p 70.5 -44 0.5 90 -30");
             filmFollowing(new Vec3(4.0, 1.0, 5.0), new Vec3(-1.5, 1.4, 0.0), 75);
         });
-        then(3, () -> hold(ModKeys.ABILITIES.get(AbilityKey.Z), true));
+        then(3, () -> hold(MINECRAFT.options.keyUse, true));
         photo(9, "45_dondolio");
         photo(9, "46_dondolio");
-        then(1, () -> hold(ModKeys.ABILITIES.get(AbilityKey.Z), false));
+        then(1, () -> hold(MINECRAFT.options.keyUse, false));
     }
 
     private static void doctorStrange() {
@@ -508,7 +620,7 @@ public final class PhotoTour {
             costume("doctor_strange");
             film(77.4, -58.4, 2.6, 80.5, -58.8, 0.5, 60);
         });
-        then(15, () -> press(AbilityKey.B));
+        then(15, () -> onServer(player -> com.legacyheroes.hero.Heroes.DOCTOR_STRANGE.dressUp(player)));
         photo(10, "47_strange_si_veste");
         photo(30, "48_strange");
         then(1, () -> {
@@ -569,12 +681,367 @@ public final class PhotoTour {
         });
     }
 
+    private static void typeKey(KeyMapping mapping) {
+        MINECRAFT.keyboardHandler.keyPress(MINECRAFT.getWindow().getWindow(), mapping.getKey().getValue(), 0, GLFW.GLFW_PRESS, 0);
+        MINECRAFT.keyboardHandler.keyPress(MINECRAFT.getWindow().getWindow(), mapping.getKey().getValue(), 0, GLFW.GLFW_RELEASE, 0);
+    }
+
+    private static void pointAt(double x, double y) {
+        GLFW.glfwSetCursorPos(MINECRAFT.getWindow().getWindow(), MINECRAFT.getWindow().getScreenWidth() * x, MINECRAFT.getWindow().getScreenHeight() * y);
+    }
+
+    private static void strangeAt(double x, int yaw, int time) {
+        then(20, () -> {
+            stage(x, yaw, 0);
+            commands("time set " + time);
+            costume("doctor_strange");
+        });
+        then(15, () -> onServer(player -> com.legacyheroes.hero.Heroes.DOCTOR_STRANGE.dressUp(player)));
+        then(30, () -> { });
+    }
+
+    private static void openPortalTo(String dimension, double x, double z) {
+        ModNetwork.CHANNEL.sendToServer(new com.legacyheroes.network.BifrostTravelPacket(new net.minecraft.resources.ResourceLocation(dimension), x, 0.0, z, true));
+    }
+
+    /** L'altra parte vista attraverso il portale, la schermata delle mete e il lancio contro un bersaglio. */
+    private static void portals() {
+        strangeAt(80.5, 90, 6000);
+        then(1, () -> commands("forceload add 180 180 220 220", "fill 190 -60 192 197 -56 199 oak_planks hollow", "fill 189 -55 191 198 -55 200 dark_oak_slab",
+                "fill 193 -60 199 194 -59 199 air", "setblock 191 -58 199 glass_pane", "setblock 196 -58 199 glass_pane", "fill 203 -60 192 203 -56 192 oak_log",
+                "fill 201 -57 190 205 -55 194 oak_leaves keep", "fill 199 -61 204 206 -61 209 water", "setblock 198 -60 203 lantern"));
+        then(20, () -> commands("summon villager 197.5 -60 203.5", "summon cow 200.5 -60 202.5", "summon iron_golem 193.5 -60 205.5 {PersistenceRequired:1b}", "summon sheep 203.5 -60 201.5",
+                "summon armor_stand 200.5 -60 199.5 {ShowArms:1b}"));
+        then(10, () -> {
+            ownEyes(CameraType.FIRST_PERSON, false, 70);
+            press(AbilityKey.V);
+        });
+        photo(20, "p01_schermata");
+        then(1, () -> {
+            onServer(player -> {
+                for (String name : new String[]{"Santuario", "Kamar-Taj", "Torre Stark", "Asgard"}) {
+                    BifrostTravel.editPlace(player, name, false);
+                }
+            });
+            pointAt(0.5, 0.52);
+        });
+        photo(20, "p02_schermata");
+        then(1, () -> {
+            MINECRAFT.setScreen(null);
+            openPortalTo("overworld", 208.5, 201.5);
+        });
+        // L'uscita guarda verso la casa: chi sta davanti al portale vede il giardino
+        photo(30, "p03_attraverso");
+        photo(12, "p04_attraverso");
+        then(1, () -> film(82.5, -58.2, 2.6, 77.9, -58.7, 0.5, 65));
+        photo(6, "p05_di_lato");
+        then(1, () -> press(AbilityKey.V));
+        photo(8, "p06_si_chiude");
+        then(20, () -> {
+            onServer(player -> check(!com.legacyheroes.entity.PortalEntity.hasOpen(player), "V richiude il portale"));
+            ownEyes(CameraType.FIRST_PERSON, false, 70);
+            openPortalTo("the_nether", 0.5, 0.5);
+        });
+        photo(50, "p07_nether");
+        then(1, () -> press(AbilityKey.V));
+        then(30, () -> {
+            openPortalTo("overworld", 208.5, 201.5);
+            commands("summon husk 68.5 -60 0.5 {Silent:1b,NoAI:1b,PersistenceRequired:1b}", "summon creeper 70.5 -60 5.5 {NoAI:1b,PersistenceRequired:1b}", "summon zombie 69.5 -60 -4.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b}");
+        });
+        then(20, () -> hold(MINECRAFT.options.keyShift, true));
+        photo(14, "p08_bersaglio");
+        then(1, () -> check(com.legacyheroes.client.PortalAim.target() != null, "con Maiusc si evidenzia un bersaglio"));
+        then(1, () -> typeKey(ModKeys.ABILITIES.get(AbilityKey.V)));
+        photo(7, "p09_lanciato");
+        photo(5, "p10_lanciato");
+        then(20, () -> {
+            hold(MINECRAFT.options.keyShift, false);
+            check(MINECRAFT.level.getEntitiesOfClass(Husk.class, MINECRAFT.player.getBoundingBox().inflate(30.0)).size() < 1, "il bersaglio è stato spedito via");
+        });
+        photo(1, "p11_spedito");
+        then(40, () -> onServer(player -> com.legacyheroes.entity.PortalEntity.close(player)));
+    }
+
+    private static void castSpell(Spell spell) {
+        ModNetwork.CHANNEL.sendToServer(new com.legacyheroes.network.CastSpellPacket(spell, spell.combination()));
+    }
+
+    private static void spells() {
+        strangeAt(80.5, 90, 13200);
+        then(1, () -> {
+            ownEyes(CameraType.FIRST_PERSON, false, 70);
+            commands(husk(70.5, 0.5), husk(71.5, 4.5), husk(72.5, -3.5));
+            // Senza un dito vero sul tasto la ruota si chiuderebbe subito
+            MINECRAFT.setScreen(new SpellWheelScreen() {
+                @Override
+                protected boolean isKeyHeld() {
+                    return true;
+                }
+            });
+            pointAt(0.62, 0.5);
+        });
+        photo(20, "m01_ruota");
+        then(1, () -> {
+            MINECRAFT.setScreen(null);
+            SpellCombo.begin(Spell.BUTTERFLIES);
+        });
+        then(8, () -> typeKey(MINECRAFT.options.keyLeft));
+        then(4, () -> typeKey(MINECRAFT.options.keyDown));
+        then(4, () -> typeKey(MINECRAFT.options.keyDown));
+        photo(3, "m02_combinazione");
+        then(4, () -> typeKey(MINECRAFT.options.keyRight));
+        then(4, () -> typeKey(MINECRAFT.options.keyUp));
+        photo(6, "m03_riuscito");
+        then(1, () -> film(76.0, -57.4, 6.0, 76.5, -58.4, 0.5, 75));
+        photo(24, "m04_farfalle");
+        then(20, () -> {
+            ownEyes(CameraType.FIRST_PERSON, false, 70);
+            SpellCombo.begin(Spell.MIRROR);
+        });
+        then(5, () -> typeKey(MINECRAFT.options.keyDown));
+        then(5, () -> typeKey(MINECRAFT.options.keyUp));
+        photo(4, "m05_sbagliato");
+        then(20, () -> {
+            film(76.0, -57.0, 6.0, 77.5, -58.6, 0.5, 75);
+            castSpell(Spell.FLAME_WHIPS);
+        });
+        photo(18, "m06_fruste");
+        photo(12, "m07_fruste");
+        then(60, () -> castSpell(Spell.WATOOMB));
+        photo(14, "m08_vento");
+        photo(14, "m09_vento");
+        then(50, () -> {
+            commands("kill @e[type=husk]", husk(70.5, 0.5), husk(71.5, 4.5));
+            film(80.0, -53.0, 14.0, 72.0, -54.0, 0.5, 80);
+            castSpell(Spell.FALTINE);
+        });
+        photo(26, "m10_faltine");
+        photo(14, "m11_faltine");
+        then(50, () -> {
+            film(77.0, -58.0, 3.2, 80.5, -58.8, 0.5, 65);
+            castSpell(Spell.MIRROR);
+        });
+        photo(18, "m12_specchio");
+        then(20, () -> {
+            commands(husk(68.5, 0.5));
+            film(78.5, -57.4, 6.5, 75.0, -58.6, 0.5, 75);
+            castSpell(Spell.BALTHAKK);
+        });
+        photo(5, "m13_balthakk");
+        then(30, () -> {
+            film(72.0, -54.4, 8.5, 80.5, -58.8, 0.5, 65);
+            press(AbilityKey.C);
+        });
+        photo(4, "m14_ikonn");
+        photo(20, "m15_ikonn");
+        then(1, () -> hold(ModKeys.AIM, true));
+        then(1, () -> hold(MINECRAFT.options.keyUse, true));
+        photo(24, "m16_ikonn_carica");
+        then(1, () -> hold(MINECRAFT.options.keyUse, false));
+        photo(3, "m17_ikonn_attacca");
+        then(20, () -> hold(ModKeys.AIM, false));
+    }
+
+    private static void hulkJump() {
+        then(10, () -> {
+            undress();
+            stage(120.5, 90, 0);
+            onServer(player -> Hangar.of(player).exposeToGamma());
+        });
+        then(30, () -> onServer(player -> com.legacyheroes.hero.Heroes.HULK.dressUp(player)));
+        then(80, () -> {
+            MINECRAFT.options.keyUp.setDown(true);
+            filmFollowing(new Vec3(-1.5, 1.6, 6.5), new Vec3(0.0, 1.4, 0.0), 60);
+        });
+        for (int i = 0; i < 6; i++) {
+            photo(4, "h0" + (1 + i) + "_camminata");
+        }
+        then(1, () -> MINECRAFT.options.keySprint.setDown(true));
+        for (int i = 0; i < 4; i++) {
+            photo(4, "h0" + (7 + i) + "_corsa");
+        }
+        then(1, () -> {
+            ownEyes(CameraType.THIRD_PERSON_BACK, false, 70);
+            MINECRAFT.options.keyJump.setDown(true);
+        });
+        photo(22, "h11_barra_salto");
+        then(12, () -> MINECRAFT.options.keyJump.setDown(false));
+        photo(6, "h12_salto");
+        photo(10, "h13_salto");
+        then(1, () -> {
+            MINECRAFT.options.keyUp.setDown(false);
+            MINECRAFT.options.keySprint.setDown(false);
+        });
+        when(() -> MINECRAFT.player.onGround(), () -> { });
+        photo(3, "h14_atterra");
+        then(20, () -> {
+            stage(120.5, 90, 0);
+            commands(husk(117.6, 0.5));
+            film(118.0, -57.0, 8.0, 119.5, -58.0, 0.5, 65);
+        });
+        then(20, () -> press(AbilityKey.C));
+        for (int i = 0; i < 5; i++) {
+            photo(4, "h" + (15 + i) + "_dio_gracile");
+        }
+        then(40, () -> onServer(player -> SuitCommands.onCostumeKey(player)));
+        then(60, () -> { });
+    }
+
+    private static void skySlam() {
+        then(2, () -> {
+            commands("time set 13800");
+            stage(140.5, 90, 0);
+            dressThor("mjolnir");
+            commands("item replace entity @p weapon.offhand with legacyheroes:stormbreaker", husk(132.5, 0.5), husk(130.5, 5.5), husk(134.5, -6.5));
+            film(134.0, -58.0, 5.0, 139.5, -58.6, 0.5, 60);
+        });
+        then(30, () -> hold(ModKeys.AIM, true));
+        then(2, () -> hold(MINECRAFT.options.keyUse, true));
+        photo(26, "t01_carica_due_armi");
+        then(1, () -> hold(MINECRAFT.options.keyUse, false));
+        photo(3, "t02_colpo");
+        then(20, () -> {
+            hold(ModKeys.AIM, false);
+            ownEyes(CameraType.THIRD_PERSON_BACK, true, 80);
+            press(AbilityKey.Z);
+        });
+        photo(14, "t03_sale");
+        photo(14, "t04_fulmini");
+        photo(12, "t05_fulmini");
+        then(8, () -> film(146.0, -54.0, 12.0, 137.0, -59.0, 0.5, 80));
+        for (int i = 0; i < 5; i++) {
+            photo(3, "t0" + (6 + i) + "_onda");
+        }
+        then(40, () -> {
+            commands("item replace entity @p weapon.offhand with air", "tp @p 140.5 -54 0.5 90 0");
+            fly(true);
+            filmFollowing(new Vec3(-3.4, 1.0, 2.0), new Vec3(0.0, 1.2, 0.0), 60);
+        });
+        photo(24, "t12_martello_gira");
+        photo(3, "t13_martello_gira");
+        then(1, () -> fly(false));
+    }
+
+    private static void unibeam() {
+        then(20, () -> {
+            stage(40.5, 90, 0);
+            commands("time set 13200", husk(28.5, 0.5));
+            wear(50, 1.0F);
+            film(36.0, -58.0, 3.4, 40.0, -58.7, 0.5, 60);
+        });
+        then(30, () -> hold(ModKeys.ABILITIES.get(AbilityKey.C), true));
+        photo(14, "u01_carica");
+        photo(26, "u02_carica");
+        photo(26, "u03_carica");
+        then(1, () -> hold(ModKeys.ABILITIES.get(AbilityKey.C), false));
+        photo(5, "u04_raggio");
+        then(1, () -> film(42.5, -56.5, 7.0, 34.0, -58.8, 0.5, 75));
+        photo(8, "u05_raggio");
+        photo(20, "u06_raggio");
+        then(60, () -> {
+            wear(3, 1.0F);
+            film(36.6, -58.2, 2.6, 40.0, -58.6, 0.5, 60);
+        });
+        then(20, () -> hold(ModKeys.AIM, true));
+        then(2, () -> hold(MINECRAFT.options.keyUse, true));
+        photo(24, "u07_palmi");
+        then(1, () -> {
+            hold(MINECRAFT.options.keyUse, false);
+            hold(ModKeys.AIM, false);
+        });
+        then(10, () -> { });
+    }
+
+    private static void overWater() {
+        then(20, () -> {
+            commands("time set 5000", "kill @e[type=!player]", "forceload add 150 -20 270 20");
+            wear(3, 1.0F);
+        });
+        then(20, () -> {
+            commands("fill 150 -61 -20 270 -61 20 water", "tp @p 260.5 -59 0.5 90 0");
+            fly(true);
+        });
+        then(25, () -> {
+            commands("tp @p 260.5 -59.4 0.5 90 0");
+            fly(true);
+        });
+        then(4, () -> {
+            fly(true);
+            MINECRAFT.options.keyUp.setDown(true);
+            MINECRAFT.options.keySprint.setDown(true);
+            filmFollowing(new Vec3(-5.0, 2.6, 5.0), new Vec3(3.0, 0.0, 0.0), 75);
+        });
+        photo(16, "w01_acqua");
+        photo(8, "w02_acqua");
+        then(1, () -> {
+            MINECRAFT.options.keyUp.setDown(false);
+            MINECRAFT.options.keySprint.setDown(false);
+            fly(false);
+        });
+    }
+
+    private static void climbing() {
+        then(10, () -> {
+            stage(62.5, 90, 0);
+            commands("time set 5000", "fill 56 -60 -4 58 -30 4 stone_bricks");
+            costume("spider_man");
+        });
+        then(15, () -> onServer(player -> com.legacyheroes.hero.Heroes.SPIDER_MAN.dressUp(player)));
+        then(30, () -> {
+            MINECRAFT.options.keyUp.setDown(true);
+            filmFollowing(new Vec3(3.0, 1.4, 3.2), new Vec3(0.0, 0.9, 0.0), 55);
+        });
+        then(18, () -> MINECRAFT.player.jumpFromGround());
+        for (int i = 0; i < 5; i++) {
+            photo(i == 0 ? 10 : 4, "c0" + (1 + i) + "_scalata");
+        }
+        then(1, () -> MINECRAFT.options.keyUp.setDown(false));
+        then(1, () -> hold(ModKeys.AIM, true));
+        then(1, () -> hold(MINECRAFT.options.keyUse, true));
+        photo(14, "c06_carica");
+        then(1, () -> {
+            hold(MINECRAFT.options.keyUse, false);
+            hold(ModKeys.AIM, false);
+        });
+        then(20, () -> { });
+    }
+
+    private static void hardLanding(String name, double x) {
+        then(30, () -> {
+            commands("kill @e[type=!player]", "tp @p " + x + " -20 0.5 90 0", husk(x - 3.0, 2.5), husk(x + 2.0, -3.5));
+            fly(false);
+            film(x - 5.0, -56.0, 6.0, x, -59.6, 0.5, 65);
+        });
+        when(() -> MINECRAFT.player.onGround(), () -> { });
+        photo(3, "r_" + name + "_1");
+        photo(6, "r_" + name + "_2");
+        photo(20, "r_" + name + "_3");
+    }
+
+    private static void hardLandings() {
+        then(10, () -> {
+            commands("time set 5000");
+            stage(20.5, 90, 0);
+            wear(3, 1.0F);
+        });
+        hardLanding("iron_man", 20.5);
+        then(30, () -> dressThor("mjolnir"));
+        hardLanding("thor", 0.5);
+        then(30, () -> costume("doctor_strange"));
+        then(10, () -> onServer(player -> com.legacyheroes.hero.Heroes.DOCTOR_STRANGE.dressUp(player)));
+        hardLanding("strange", -20.5);
+    }
+
     private static void hulk() {
         then(10, () -> {
             undress();
             stage(120.5, 90, 0);
             film(115.4, -58.0, 3.4, 120.5, -58.4, 0.5, 60);
-            onServer(player -> Hangar.of(player).exposeToGamma());
+            onServer(player -> {
+                Hangar.of(player).exposeToGamma();
+                Profile.of(player).setReactor(Reactor.NONE);
+                Profile.broadcast(player);
+            });
         });
         then(30, () -> onServer(player -> com.legacyheroes.hero.Heroes.HULK.dressUp(player)));
         photo(14, "60_trasformazione");
@@ -606,7 +1073,7 @@ public final class PhotoTour {
             film(110.5, -55.0, 8.0, 120.5, -58.0, 0.5, 70);
         });
         photo(8, "69_worldbreaker");
-        then(20, () -> onServer(player -> SuitCommands.onSuitKey(player)));
+        then(20, () -> onServer(player -> SuitCommands.onCostumeKey(player)));
         then(60, () -> { });
     }
 
@@ -664,6 +1131,25 @@ public final class PhotoTour {
         then(1, () -> openTab(ModCreativeTabs.ARMORS.get(), 1.0F));
         photo(20, "76_scheda_armature");
         then(1, () -> MINECRAFT.setScreen(null));
+    }
+
+    private static void portraits() {
+        then(5, () -> {
+            undress();
+            commands("kill @e[type=!player]", "time set 3000", "tp @p 0.5 -60 -30.5 0 0");
+            int[] numbers = {2, 3, 7, 46, 50, 85};
+            for (int i = 0; i < numbers.length; i++) {
+                commands(stand(4.5 - i * 1.7, -60, -24.5, 180 + (i % 2 == 0 ? 25 : -25), numbers[i]));
+            }
+            film(3.6, -58.6, -28.0, 3.6, -58.9, -24.5, 50);
+        });
+        photo(60, "q1");
+        then(1, () -> film(0.2, -58.6, -28.0, 0.2, -58.9, -24.5, 50));
+        photo(5, "q2");
+        then(1, () -> film(-3.2, -58.6, -28.0, -3.2, -58.9, -24.5, 50));
+        photo(5, "q3");
+        then(1, () -> film(0.2, -58.4, -21.6, 0.2, -58.9, -24.5, 60));
+        photo(5, "q4_retro");
     }
 
     private static void parade() {

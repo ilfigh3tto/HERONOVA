@@ -2,12 +2,15 @@ package com.legacyheroes.registry;
 
 import com.legacyheroes.LegacyHeroes;
 import com.legacyheroes.hero.Heroes;
+import com.legacyheroes.hero.Reactor;
+import com.legacyheroes.item.ChlorophyllItem;
 import com.legacyheroes.item.GammaSerumItem;
 import com.legacyheroes.item.HeroSuitItem;
 import com.legacyheroes.item.HulkPieceItem;
 import com.legacyheroes.item.ImplantsItem;
 import com.legacyheroes.item.MarkArmorItem;
 import com.legacyheroes.item.MjolnirItem;
+import com.legacyheroes.item.ReactorItem;
 import com.legacyheroes.item.SuitCapsuleItem;
 import com.legacyheroes.item.SuitMaterial;
 import com.legacyheroes.mark.Mark;
@@ -44,8 +47,11 @@ public final class ModItems {
     public static final RegistryObject<Item> STARK_CIRCUIT = simple("stark_circuit");
     public static final RegistryObject<Item> REPULSOR = simple("repulsor");
     public static final RegistryObject<Item> MICRO_MISSILE = simple("micro_missile");
-    public static final RegistryObject<Item> MINI_ARC_REACTOR = rare("mini_arc_reactor");
-    public static final RegistryObject<Item> NEW_ELEMENT_CORE = rare("new_element_core");
+    public static final RegistryObject<Item> CAVE_REACTOR = reactor("cave_reactor", Reactor.CAVE);
+    public static final RegistryObject<Item> MINI_ARC_REACTOR = reactor("mini_arc_reactor", Reactor.PALLADIUM);
+    public static final RegistryObject<Item> NEW_ELEMENT_CORE = reactor("new_element_core", Reactor.NEW_ELEMENT);
+    public static final RegistryObject<Item> CHLOROPHYLL = ITEMS.register("chlorophyll",
+            () -> new ChlorophyllItem(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> NANITES = rare("nanites");
     public static final RegistryObject<Item> BRACELETS = ITEMS.register("bracelets",
             () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
@@ -60,7 +66,7 @@ public final class ModItems {
     public static final RegistryObject<Item> MJOLNIR = ITEMS.register("mjolnir",
             () -> new MjolnirItem(11.0, -2.8, 14.0F, "tooltip.legacyheroes.mjolnir", epic()));
     public static final RegistryObject<Item> STORMBREAKER = ITEMS.register("stormbreaker",
-            () -> new MjolnirItem(15.0, -3.0, 20.0F, "tooltip.legacyheroes.stormbreaker", epic()));
+            () -> new MjolnirItem(24.0, -2.9, 34.0F, "tooltip.legacyheroes.stormbreaker", epic()));
 
     // Spider-Man, Doctor Strange e Hulk
     public static final RegistryObject<Item> WEB_SHOOTER = rare("web_shooter");
@@ -130,6 +136,10 @@ public final class ModItems {
 
     private static RegistryObject<Item> simple(String name) {
         return ITEMS.register(name, () -> new Item(new Item.Properties()));
+    }
+
+    private static RegistryObject<Item> reactor(String name, Reactor reactor) {
+        return ITEMS.register(name, () -> new ReactorItem(reactor, new Item.Properties().rarity(Rarity.RARE)));
     }
 
     private static RegistryObject<Item> rare(String name) {

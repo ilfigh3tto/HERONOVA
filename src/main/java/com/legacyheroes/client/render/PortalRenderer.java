@@ -22,7 +22,7 @@ import org.joml.Matrix4f;
 public class PortalRenderer extends EntityRenderer<PortalEntity> {
     private static final float RADIUS = 1.35F;
     private static final int SPARKS = 90;
-    private static final RenderType RING = EffectTypes.textured(LegacyHeroes.id("textures/effect/portal_ring.png"));
+    private static final ResourceLocation RING = LegacyHeroes.id("textures/effect/portal_ring.png");
 
     public PortalRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -44,8 +44,12 @@ public class PortalRenderer extends EntityRenderer<PortalEntity> {
 
         // L'altra parte: un vortice con i colori della destinazione, scuro al centro
         int[] colors = colors(portal.destination());
+        RenderType beyond = PortalViews.screen(portal);
+        if (beyond != null) {
+            window(buffers.getBuffer(beyond), plane, radius);
+        }
         VertexConsumer veil = buffers.getBuffer(EffectTypes.VEIL);
-        for (int layer = 0; layer < 6; layer++) {
+        for (int layer = 0; layer < 6 && beyond == null; layer++) {
             float size = radius * (0.98F - layer * 0.15F);
             Matrix4f swirl = new Matrix4f(plane).translate(0.0F, 0.002F * layer, 0.0F).rotateY(time * 0.02F * (layer % 2 == 0 ? 1 : -1.4F));
             for (int i = 0; i < 24; i++) {
@@ -60,17 +64,23 @@ public class PortalRenderer extends EntityRenderer<PortalEntity> {
             }
         }
 
-        VertexConsumer ring = buffers.getBuffer(RING);
-        for (int i = 0; i < 3; i++) {
-            Matrix4f turned = new Matrix4f(plane).translate(0.0F, 0.02F * (i - 1), 0.0F).rotateY(-time * (0.16F + 0.07F * i));
-            float size = radius * (1.16F + 0.05F * i);
-            EffectTypes.vertex(ring, turned, -size, 0.0F, -size, i == 1 ? 0xFFE6B0 : 0xFF8A20, 0.95F, 0.0F, 0.0F);
-            EffectTypes.vertex(ring, turned, -size, 0.0F, size, i == 1 ? 0xFFE6B0 : 0xFF8A20, 0.95F, 0.0F, 1.0F);
-            EffectTypes.vertex(ring, turned, size, 0.0F, size, i == 1 ? 0xFFE6B0 : 0xFF8A20, 0.95F, 1.0F, 1.0F);
-            EffectTypes.vertex(ring, turned, size, 0.0F, -size, i == 1 ? 0xFFE6B0 : 0xFF8A20, 0.95F, 1.0F, 0.0F);
+        for (int i = 0; i < 4; i++) {
+            boolean body = i < 2;
+            // Il corpo copre: contro il cielo del giorno la sola luce diventerebbe bianca
+            VertexConsumer ring = body ? EffectTypes.decal(buffers, RING) : EffectTypes.sheet(buffers, RING);
+            Matrix4f turned = new Matrix4f(plane).translate(0.0F, 0.012F * (i - 1), 0.0F).rotateY(-time * (0.16F + 0.06F * i));
+            float size = radius * (1.16F + 0.04F * i);
+            int color = i == 0 ? 0xE85A08 : i == 1 ? 0xFFA028 : i == 2 ? 0xFF8A20 : 0xFFD890;
+            float alpha = body ? 1.0F : 0.32F;
+            EffectTypes.vertex(ring, turned, -size, 0.0F, -size, color, alpha, 0.0F, 0.0F);
+            EffectTypes.vertex(ring, turned, -size, 0.0F, size, color, alpha, 0.0F, 1.0F);
+            EffectTypes.vertex(ring, turned, size, 0.0F, size, color, alpha, 1.0F, 1.0F);
+            EffectTypes.vertex(ring, turned, size, 0.0F, -size, color, alpha, 1.0F, 0.0F);
         }
-        VertexConsumer glow = buffers.getBuffer(EffectTypes.GLOW);
-        EffectTypes.ring(glow, plane, 0.0F, radius, 0.09F, 0xFFC060, 0.9F);
+        EffectTypes.ring(buffers.getBuffer(EffectTypes.VEIL), plane, 0.0F, radius, 0.07F, 0xFFB23C, 0.9F);
+        VertexConsumer glow = EffectTypes.glow(buffers);
+        EffectTypes.ring(glow, plane, 0.0F, radius, 0.05F, 0xFFC060, 0.45F);
+        VertexConsumer sparks = buffers.getBuffer(EffectTypes.VEIL);
         for (int i = 0; i < SPARKS; i++) {
             // Ogni scintilla parte dal bordo e vola via lungo la tangente, cadendo un poco
             float seed = i * 2.39996F;
@@ -86,14 +96,14 @@ public class PortalRenderer extends EntityRenderer<PortalEntity> {
             float width = 0.014F;
             int color = i % 5 == 0 ? 0xFFFFFF : i % 2 == 0 ? 0xFFD080 : 0xFF7A10;
             float alpha = (1.0F - run) * open;
-            EffectTypes.vertex(glow, plane, x, lift - width, z, color, alpha);
-            EffectTypes.vertex(glow, plane, x, lift + width, z, color, alpha);
-            EffectTypes.vertex(glow, plane, x + dx, lift + width, z + dz, color, 0.0F);
-            EffectTypes.vertex(glow, plane, x + dx, lift - width, z + dz, color, 0.0F);
-            EffectTypes.vertex(glow, plane, x * (1.0F - width), lift, z * (1.0F - width), color, alpha);
-            EffectTypes.vertex(glow, plane, x * (1.0F + width), lift, z * (1.0F + width), color, alpha);
-            EffectTypes.vertex(glow, plane, x + dx, lift, z + dz, color, 0.0F);
-            EffectTypes.vertex(glow, plane, x + dx, lift, z + dz, color, 0.0F);
+            EffectTypes.vertex(sparks, plane, x, lift - width, z, color, alpha);
+            EffectTypes.vertex(sparks, plane, x, lift + width, z, color, alpha);
+            EffectTypes.vertex(sparks, plane, x + dx, lift + width, z + dz, color, 0.0F);
+            EffectTypes.vertex(sparks, plane, x + dx, lift - width, z + dz, color, 0.0F);
+            EffectTypes.vertex(sparks, plane, x * (1.0F - width), lift, z * (1.0F - width), color, alpha);
+            EffectTypes.vertex(sparks, plane, x * (1.0F + width), lift, z * (1.0F + width), color, alpha);
+            EffectTypes.vertex(sparks, plane, x + dx, lift, z + dz, color, 0.0F);
+            EffectTypes.vertex(sparks, plane, x + dx, lift, z + dz, color, 0.0F);
         }
         poseStack.popPose();
         if (portal.level().random.nextInt(3) == 0) {
@@ -101,6 +111,24 @@ public class PortalRenderer extends EntityRenderer<PortalEntity> {
             Vec3 side = Vec3.directionFromRotation(0.0F, portal.getYRot() + 90.0F).scale(Math.cos(angle) * radius);
             portal.level().addParticle(ParticleTypes.FLAME, portal.getX() + side.x, portal.getY() + RADIUS + Math.sin(angle) * radius,
                     portal.getZ() + side.z, side.x * 0.04, 0.02, side.z * 0.04);
+        }
+    }
+
+    /** La finestra vera sull'altra parte, con il bordo che si scalda nel colore delle scintille. */
+    private static void window(VertexConsumer consumer, Matrix4f plane, float radius) {
+        int sides = 40;
+        for (int i = 0; i < sides; i++) {
+            float from = Mth.TWO_PI * i / sides;
+            float to = Mth.TWO_PI * (i + 1) / sides;
+            float inner = radius * 0.86F;
+            EffectTypes.vertex(consumer, plane, 0.0F, 0.0F, 0.0F, 0xFFB050, 1.0F);
+            EffectTypes.vertex(consumer, plane, 0.0F, 0.0F, 0.0F, 0xFFB050, 1.0F);
+            EffectTypes.vertex(consumer, plane, Mth.cos(to) * inner, 0.0F, Mth.sin(to) * inner, 0xFFB050, 1.0F);
+            EffectTypes.vertex(consumer, plane, Mth.cos(from) * inner, 0.0F, Mth.sin(from) * inner, 0xFFB050, 1.0F);
+            EffectTypes.vertex(consumer, plane, Mth.cos(from) * inner, 0.0F, Mth.sin(from) * inner, 0xFFB050, 1.0F);
+            EffectTypes.vertex(consumer, plane, Mth.cos(to) * inner, 0.0F, Mth.sin(to) * inner, 0xFFB050, 1.0F);
+            EffectTypes.vertex(consumer, plane, Mth.cos(to) * radius, 0.0F, Mth.sin(to) * radius, 0xFFB050, 0.25F);
+            EffectTypes.vertex(consumer, plane, Mth.cos(from) * radius, 0.0F, Mth.sin(from) * radius, 0xFFB050, 0.25F);
         }
     }
 

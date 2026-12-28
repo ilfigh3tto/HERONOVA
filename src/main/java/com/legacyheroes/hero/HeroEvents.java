@@ -2,15 +2,15 @@ package com.legacyheroes.hero;
 
 import com.legacyheroes.LegacyHeroes;
 import com.legacyheroes.entity.MjolnirEntity;
+import com.legacyheroes.entity.PortalEntity;
 import com.legacyheroes.item.SuitData;
 import com.legacyheroes.mark.Marks;
-import com.legacyheroes.network.ImplantsPacket;
-import com.legacyheroes.network.ModNetwork;
 import com.legacyheroes.registry.ModDamageTypes;
 import com.legacyheroes.registry.ModItems;
 import com.legacyheroes.suit.GantryControl;
 import com.legacyheroes.suit.SuitAssembly;
 import com.legacyheroes.suit.SuitCommands;
+import com.legacyheroes.util.Velocity;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,14 +48,27 @@ public final class HeroEvents {
         }
         updateSize(event.player);
         if (event.player instanceof ServerPlayer player) {
+            Velocity.track(player);
             GantryControl.tick(player);
             SuitAssembly.tick(player);
             Hero hero = Heroes.wornBy(player);
             HeroFlight.serverTick(player, hero);
+            if (hero != Heroes.DOCTOR_STRANGE) {
+                Spells.stop(player);
+                Illusions.forget(player);
+            }
+            if (hero != Heroes.THOR) {
+                SkySlam.forget(player);
+            }
+            if (hero != Heroes.HULK) {
+                PunyGod.forget(player);
+            }
             if (hero != null) {
                 hero.serverTick(player);
             }
             Combat.tick(player, hero);
+            Palladium.tick(player);
+            Landing.tick(player, hero);
         }
     }
 
@@ -85,6 +98,8 @@ public final class HeroEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             Hero hero = Heroes.wornBy(player);
             if (hero != null && hero != Heroes.IRON_MAN && hero.modifyDamage(player, event.getSource(), event.getAmount()) <= 0.0F) {
+                event.setCanceled(true);
+            } else if (hero == Heroes.DOCTOR_STRANGE && (Illusions.decoys(player, event.getSource()) || Spells.reflects(player, event.getSource(), event.getAmount()))) {
                 event.setCanceled(true);
             }
         }
@@ -120,6 +135,10 @@ public final class HeroEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            endMoves(player);
+            PortalEntity.close(player);
+        }
         if (event.getEntity() instanceof ServerPlayer player && Heroes.HULK.isWornBy(player)) {
             // Chi muore è Banner: la sua armatura vera torna al suo posto prima che gli oggetti cadano
             HulkHero.restoreBanner(player);
@@ -133,8 +152,41 @@ public final class HeroEvents {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            ModNetwork.sendTo(player, ImplantsPacket.of(player));
+            Profile.broadcast(player);
         }
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            Profile.broadcast(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onDimensionChanged(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            endMoves(player);
+            Profile.broadcast(player);
+        }
+    }
+
+    /** Chi entra nel raggio visivo riceve subito l'aspetto di quel giocatore. */
+    @SubscribeEvent
+    public static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof ServerPlayer target && event.getEntity() instanceof ServerPlayer watcher) {
+            Profile.of(target).send(target, watcher);
+        }
+    }
+
+    private static void endMoves(ServerPlayer player) {
+        SkySlam.forget(player);
+        PunyGod.forget(player);
+        Spells.forget(player);
+        Illusions.forget(player);
+        Landing.forget(player);
+        Combat.forget(player);
+        ChestBeam.forget(player);
     }
 
     /** Se il giocatore esce mentre martello o armatura sono in volo, li riceve prima del salvataggio. */
@@ -145,7 +197,9 @@ public final class HeroEvents {
             SuitAssembly.finishNow(player);
             BifrostTravel.forget(player);
             GantryControl.forget(player);
-            Combat.forget(player);
+            Velocity.forget(player);
+            endMoves(player);
+            PortalEntity.close(player);
             AbilityCooldowns.forget(player.getUUID());
         }
     }

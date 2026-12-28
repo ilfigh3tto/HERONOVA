@@ -11,7 +11,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "4";
+    private static final String PROTOCOL = "5";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LegacyHeroes.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
@@ -34,9 +34,9 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(ArmoryPacket.class, 4, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(ArmoryPacket::write).decoder(ArmoryPacket::read)
                 .consumerMainThread(ArmoryPacket::handle).add();
-        CHANNEL.messageBuilder(ImplantsPacket.class, 5, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder(ImplantsPacket::write).decoder(ImplantsPacket::read)
-                .consumerMainThread(ImplantsPacket::handle).add();
+        CHANNEL.messageBuilder(ProfilePacket.class, 5, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ProfilePacket::write).decoder(ProfilePacket::read)
+                .consumerMainThread(ProfilePacket::handle).add();
         CHANNEL.messageBuilder(AssemblyPacket.class, 6, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(AssemblyPacket::write).decoder(AssemblyPacket::read)
                 .consumerMainThread(AssemblyPacket::handle).add();
@@ -76,6 +76,24 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(WebLinePacket.class, 18)
                 .encoder(WebLinePacket::write).decoder(WebLinePacket::read)
                 .consumerMainThread(WebLinePacket::handle).add();
+        CHANNEL.messageBuilder(ChestBeamPacket.class, 19, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ChestBeamPacket::write).decoder(ChestBeamPacket::read)
+                .consumerMainThread(ChestBeamPacket::handle).add();
+        CHANNEL.messageBuilder(LeapPacket.class, 20, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(LeapPacket::write).decoder(LeapPacket::read)
+                .consumerMainThread(LeapPacket::handle).add();
+        CHANNEL.messageBuilder(PortalViewPacket.class, 21, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(PortalViewPacket::write).decoder(PortalViewPacket::read)
+                .consumerMainThread(PortalViewPacket::handle).add();
+        CHANNEL.messageBuilder(PortalEntitiesPacket.class, 22, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(PortalEntitiesPacket::write).decoder(PortalEntitiesPacket::read)
+                .consumerMainThread(PortalEntitiesPacket::handle).add();
+        CHANNEL.messageBuilder(CastSpellPacket.class, 23, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CastSpellPacket::write).decoder(CastSpellPacket::read)
+                .consumerMainThread(CastSpellPacket::handle).add();
+        CHANNEL.messageBuilder(PortalThrowPacket.class, 24, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(PortalThrowPacket::write).decoder(PortalThrowPacket::read)
+                .consumerMainThread(PortalThrowPacket::handle).add();
     }
 
     /** A chi vede il giocatore, e al giocatore stesso. */

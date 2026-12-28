@@ -2,26 +2,23 @@ package com.legacyheroes.client.render;
 
 import com.legacyheroes.LegacyHeroes;
 import com.legacyheroes.client.anim.HeroMotion;
-import com.legacyheroes.hero.Attack;
-import com.legacyheroes.hero.Combat;
-import com.legacyheroes.hero.DoctorStrangeHero;
-import com.legacyheroes.hero.Hero;
-import com.legacyheroes.hero.Heroes;
-import com.legacyheroes.hero.ThorHero;
+import com.legacyheroes.hero.Illusions;
+import com.legacyheroes.hero.SkySlam;
+import com.legacyheroes.hero.Spells;
 import com.legacyheroes.hero.TimeField;
-import com.legacyheroes.item.SuitData;
+import com.legacyheroes.network.BeamStyle;
 import com.legacyheroes.network.EffectKind;
 import com.legacyheroes.network.EffectPacket;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -29,13 +26,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -50,10 +50,10 @@ import org.joml.Vector3f;
 /** Magie, ragnatele e onde d'urto: tutto ciò che dura qualche istante e non è un raggio. */
 @Mod.EventBusSubscriber(modid = LegacyHeroes.MOD_ID, value = Dist.CLIENT)
 public final class EffectRenderer {
-    private static final RenderType MANDALA = EffectTypes.textured(LegacyHeroes.id("textures/effect/mandala.png"));
-    private static final RenderType SEAL = EffectTypes.textured(LegacyHeroes.id("textures/effect/mandala_seal.png"));
-    private static final RenderType CLOCK = EffectTypes.textured(LegacyHeroes.id("textures/effect/time_ring.png"));
-    private static final int ORANGE = 0xFF9A2E;
+    static final ResourceLocation MANDALA = LegacyHeroes.id("textures/effect/mandala.png");
+    private static final ResourceLocation SEAL = LegacyHeroes.id("textures/effect/mandala_seal.png");
+    private static final ResourceLocation CLOCK = LegacyHeroes.id("textures/effect/time_ring.png");
+    static final int ORANGE = 0xFF9A2E;
     private static final int PALE = 0xFFE6B0;
     private static final List<Effect> EFFECTS = new ArrayList<>();
     /** Impedisce che le copie di Strange disegnino a loro volta altre copie. */
@@ -86,18 +86,20 @@ public final class EffectRenderer {
         EFFECTS.add(effect);
         switch (packet.kind()) {
             case DEBRIS -> breakGround(effect);
+            case SPARK_WAVE -> CrackRenderer.add(level, packet.position(), 5.5F, packet.color());
             case TIME_FIELD -> TimeField.add(level, packet.position(), packet.size(), packet.duration());
             case CLONES -> puff(level, packet);
             default -> { }
         }
     }
 
+    /** Scintille in tutti i nove posti, anche dove finisce quello vero: così non si capisce qual è. */
     private static void puff(ClientLevel level, EffectPacket packet) {
-        for (int i = 0; i < Math.round(packet.size()); i++) {
-            Vec3 spot = packet.position().add(DoctorStrangeHero.cloneOffset(i, Math.round(packet.size()), level.getGameTime()));
-            for (int j = 0; j < 8; j++) {
-                level.addParticle(ParticleTypes.FLAME, spot.x, spot.y + 1.0, spot.z, level.random.nextGaussian() * 0.06,
-                        level.random.nextGaussian() * 0.06, level.random.nextGaussian() * 0.06);
+        for (int index = 0; index <= Illusions.CENTER; index++) {
+            Vec3 spot = Illusions.place(level, packet.position(), Illusions.CENTER, index, true);
+            for (int j = 0; j < 16; j++) {
+                level.addParticle(ParticleTypes.FLAME, spot.x + level.random.nextGaussian() * 0.25, spot.y + level.random.nextDouble() * 1.9,
+                        spot.z + level.random.nextGaussian() * 0.25, level.random.nextGaussian() * 0.04, 0.02, level.random.nextGaussian() * 0.04);
             }
         }
     }
@@ -137,11 +139,42 @@ public final class EffectRenderer {
         Minecraft minecraft = Minecraft.getInstance();
         if (event.phase == TickEvent.Phase.END && !minecraft.isPaused()) {
             EFFECTS.removeIf(effect -> effect.level != minecraft.level || ++effect.age >= effect.packet.duration());
-            for (Effect effect : EFFECTS) {
-                if (effect.packet.kind() == EffectKind.TIME_FIELD) {
-                    motes(effect);
+            for (Effect effect : List.copyOf(EFFECTS)) {
+                switch (effect.packet.kind()) {
+                    case TIME_FIELD -> motes(effect);
+                    case SPARK_WAVE -> sparkWave(effect);
+                    case FLAME_WHIPS -> embers(effect);
+                    case WHIRLWIND -> leaves(effect);
+                    case CLONES -> vanish(effect);
+                    default -> { }
                 }
             }
+        }
+    }
+
+    /** Il fronte dell'onda: fulmini che saltano dal terreno, zolle sollevate e scintille, sempre più lontano. */
+    private static void sparkWave(Effect effect) {
+        RandomSource random = effect.level.random;
+        float front = SkySlam.front(effect.age);
+        Vec3 direction = effect.packet.direction();
+        float yaw = (float) (Mth.atan2(-direction.x, direction.z) * Mth.RAD_TO_DEG);
+        int count = 10 + Math.round(front * 1.6F);
+        Vec3 previous = null;
+        for (int i = 0; i <= count; i++) {
+            float angle = yaw - SkySlam.HALF_ANGLE + 2.0F * SkySlam.HALF_ANGLE * i / count;
+            Vec3 spot = effect.packet.position().add(Vec3.directionFromRotation(0.0F, angle).scale(front + random.nextGaussian() * 0.4));
+            BlockHitResult ground = effect.level.clip(new ClipContext(spot.add(0.0, 3.0, 0.0), spot.add(0.0, -6.0, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, null));
+            Vec3 base = ground.getLocation();
+            if (previous != null && previous.distanceTo(base) < 5.0) {
+                BeamRenderer.add(BeamStyle.GOLD_SPARK, previous.add(0.0, 0.15, 0.0), base.add(0.0, 0.15, 0.0));
+            }
+            previous = base;
+            BeamRenderer.add(i % 3 == 0 ? BeamStyle.SPARK : BeamStyle.GOLD_SPARK, base, base.add(random.nextGaussian() * 0.5, 0.8 + random.nextDouble() * 1.6, random.nextGaussian() * 0.5));
+            BlockState state = effect.level.getBlockState(ground.getBlockPos());
+            if (!state.isAir() && i % 2 == 0) {
+                effect.level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), base.x, base.y + 0.2, base.z, 0.0, 6.0 + random.nextDouble() * 5.0, 0.0);
+            }
+            effect.level.addParticle(ParticleTypes.ELECTRIC_SPARK, base.x, base.y + 0.3, base.z, random.nextGaussian() * 0.4, 0.5 + random.nextDouble() * 0.6, random.nextGaussian() * 0.4);
         }
     }
 
@@ -174,28 +207,39 @@ public final class EffectRenderer {
             }
             buffers.endBatch();
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+            MultiBufferSource.BufferSource effects = EffectTypes.BUFFERS;
             for (Effect effect : EFFECTS) {
-                draw(effect, new Matrix4f(event.getPoseStack().last().pose()), camera, buffers, partialTick);
+                Matrix4f view = new Matrix4f(event.getPoseStack().last().pose());
+                draw(effect, view, camera, effects, partialTick);
+                boolean worn = effect.packet.kind() == EffectKind.MIRROR || effect.packet.kind() == EffectKind.FLAME_WHIPS;
+                if (worn && effect.level.getEntity(effect.packet.entityId()) instanceof Player player) {
+                    // Anche le proiezioni hanno lo stesso incantesimo addosso, altrimenti si capirebbe chi è quello vero
+                    for (Vec3 offset : projections(player, partialTick)) {
+                        draw(effect, view, camera.subtract(offset), effects, partialTick);
+                    }
+                }
             }
             for (Player player : minecraft.level.players()) {
-                hands(player, new Matrix4f(event.getPoseStack().last().pose()), camera, buffers, partialTick, event.getCamera());
+                ChargeEffects.draw(player, new Matrix4f(event.getPoseStack().last().pose()), camera, effects, partialTick, event.getCamera());
+                for (Vec3 offset : projections(player, partialTick)) {
+                    // Le proiezioni caricano i colpi insieme all'originale
+                    ChargeEffects.draw(player, new Matrix4f(event.getPoseStack().last().pose()), camera.subtract(offset), effects, partialTick, event.getCamera());
+                }
             }
-            for (RenderType type : new RenderType[]{MANDALA, SEAL, CLOCK, EffectTypes.VEIL, EffectTypes.GLOW}) {
-                buffers.endBatch(type);
-            }
+            effects.endBatch();
         }
     }
 
-    private static Matrix4f at(Matrix4f view, Vec3 camera, Vec3 position) {
+    static Matrix4f at(Matrix4f view, Vec3 camera, Vec3 position) {
         return new Matrix4f(view).translate((float) (position.x - camera.x), (float) (position.y - camera.y), (float) (position.z - camera.z));
     }
 
     /** Ruota il sistema in modo che +Y guardi lungo la direzione: dischi e anelli stanno sul piano XZ. */
-    private static Matrix4f facing(Matrix4f matrix, Vec3 direction) {
+    static Matrix4f facing(Matrix4f matrix, Vec3 direction) {
         return new Matrix4f(matrix).rotate(new Quaternionf().rotationTo(new Vector3f(0.0F, 1.0F, 0.0F), direction.normalize().toVector3f()));
     }
 
-    private static void quad(VertexConsumer consumer, Matrix4f matrix, float size, float turn, int color, float alpha) {
+    static void quad(VertexConsumer consumer, Matrix4f matrix, float size, float turn, int color, float alpha) {
         Matrix4f turned = new Matrix4f(matrix).rotateY(turn);
         EffectTypes.vertex(consumer, turned, -size, 0.0F, -size, color, alpha, 0.0F, 0.0F);
         EffectTypes.vertex(consumer, turned, -size, 0.0F, size, color, alpha, 0.0F, 1.0F);
@@ -222,7 +266,35 @@ public final class EffectRenderer {
             case WEB_NET -> net(buffers, matrix, packet.size(), age, left);
             case SHOCK_RINGS -> shockRings(buffers, facing(matrix, packet.direction()), packet, age);
             case SPIDER_SENSE -> spiderSense(buffers, matrix, entity, age, left);
+            case FLAME_WHIPS -> whips(buffers, matrix, packet, age, left);
+            case BUTTERFLIES -> butterflies(buffers, at(view, camera, packet.position()), packet, age, left);
+            case WHIRLWIND -> whirlwind(effect, buffers, view, camera, age, left);
+            case MIRROR -> mirror(buffers, matrix, entity, packet, age, left);
+            case REACTOR_IMPLANT -> implant(buffers, matrix, entity, packet, age, partialTick);
             default -> { }
+        }
+    }
+
+    /** Il reattore si accende: anelli che si stringono sul petto e poi un'onda che attraversa il corpo. */
+    private static void implant(MultiBufferSource buffers, Matrix4f matrix, Entity entity, EffectPacket packet, float age, float partialTick) {
+        if (!(entity instanceof LivingEntity body)) {
+            return;
+        }
+        float yaw = Mth.rotLerp(partialTick, body.yBodyRotO, body.yBodyRot);
+        Vec3 forward = Vec3.directionFromRotation(0.0F, yaw);
+        Matrix4f chest = facing(new Matrix4f(matrix).translate((float) forward.x * 0.24F, body.getBbHeight() * 0.72F, (float) forward.z * 0.24F), forward);
+        VertexConsumer glow = EffectTypes.glow(buffers);
+        float gather = Math.min(1.0F, age / 22.0F);
+        for (int i = 0; i < 4; i++) {
+            float phase = (gather * 2.0F + i * 0.25F) % 1.0F;
+            EffectTypes.ring(glow, chest, 0.02F, 0.9F * (1.0F - phase) + 0.08F, 0.02F, packet.color(), gather < 1.0F ? phase : 0.0F);
+        }
+        float burst = Mth.clamp((age - 22.0F) / 24.0F, 0.0F, 1.0F);
+        if (burst > 0.0F) {
+            EffectTypes.disc(glow, chest, 0.03F, 0.5F * (1.0F - burst) + 0.12F, 0xFFFFFF, 1.0F - burst);
+            for (int i = 0; i < 3; i++) {
+                EffectTypes.ring(glow, new Matrix4f(matrix).translate(0.0F, body.getBbHeight() * (0.1F + 0.42F * i), 0.0F), 0.0F, 0.3F + 1.6F * burst, 0.05F, packet.color(), 1.0F - burst);
+            }
         }
     }
 
@@ -231,11 +303,36 @@ public final class EffectRenderer {
         return 1.0F + 2.4F * shifted * shifted * shifted + 1.4F * shifted * shifted;
     }
 
+    /** Il bersaglio del portale: un cerchio rivolto verso chi guarda e uno ai piedi. */
+    public static void reticle(RenderLevelStageEvent event, MultiBufferSource.BufferSource buffers, Entity entity, float strength) {
+        Vec3 camera = event.getCamera().getPosition();
+        Matrix4f view = new Matrix4f(event.getPoseStack().last().pose());
+        Vec3 position = entity.getPosition(event.getPartialTick());
+        float time = entity.tickCount + event.getPartialTick();
+        float size = Math.max(entity.getBbWidth(), entity.getBbHeight()) * (0.62F + 0.5F * (1.0F - strength)) + 0.25F;
+        Vec3 center = position.add(0.0, entity.getBbHeight() * 0.5, 0.0);
+        Vec3 toward = camera.subtract(center).normalize();
+        Matrix4f plane = facing(at(view, camera, center.add(toward.scale(entity.getBbWidth() * 0.7))), toward);
+        VertexConsumer glow = EffectTypes.glow(buffers);
+        for (int i = 0; i < 4; i++) {
+            Matrix4f corner = new Matrix4f(plane).rotateY(time * 0.05F + i * Mth.HALF_PI);
+            for (int j = 0; j < 6; j++) {
+                float from = -0.5F + j / 6.0F;
+                Vec3 start = new Vec3(Math.cos(from) * size, 0.0, Math.sin(from) * size);
+                Vec3 end = new Vec3(Math.cos(from + 1.0F / 6.0F) * size, 0.0, Math.sin(from + 1.0F / 6.0F) * size);
+                thread(glow, corner, start, end, 0.035F, 0xFFB040, strength);
+            }
+        }
+        EffectTypes.ring(glow, plane, 0.0F, size * 0.86F, 0.02F, 0xFFE0A0, 0.7F * strength);
+        mandala(buffers, new Matrix4f(at(view, camera, position)).translate(0.0F, 0.06F, 0.0F), entity.getBbWidth() * 1.1F + 0.35F, time, ORANGE, 0.75F * strength);
+        buffers.endBatch();
+    }
+
     /** Un cerchio magico: due disegni che ruotano in versi opposti, un bordo vivo e le scintille che ne escono. */
     static void mandala(MultiBufferSource buffers, Matrix4f plane, float size, float time, int color, float alpha) {
-        quad(buffers.getBuffer(MANDALA), plane, size, time * 0.06F, color, alpha);
-        quad(buffers.getBuffer(SEAL), new Matrix4f(plane).translate(0.0F, 0.04F * size, 0.0F), size * 0.62F, -time * 0.09F, PALE, alpha * 0.9F);
-        VertexConsumer glow = buffers.getBuffer(EffectTypes.GLOW);
+        quad(EffectTypes.sheet(buffers, MANDALA), plane, size, time * 0.06F, color, alpha);
+        quad(EffectTypes.sheet(buffers, SEAL), new Matrix4f(plane).translate(0.0F, 0.04F * size, 0.0F), size * 0.62F, -time * 0.09F, PALE, alpha * 0.9F);
+        VertexConsumer glow = EffectTypes.glow(buffers);
         EffectTypes.ring(glow, plane, 0.0F, size * 0.97F, size * 0.05F, color, 0.8F * alpha);
         EffectTypes.disc(glow, plane, 0.0F, size * 0.9F, color, 0.16F * alpha);
         for (int i = 0; i < 10; i++) {
@@ -250,7 +347,7 @@ public final class EffectRenderer {
         }
     }
 
-    private static void streak(VertexConsumer consumer, Matrix4f matrix, float x, float y, float z, float dx, float dy, float dz,
+    static void streak(VertexConsumer consumer, Matrix4f matrix, float x, float y, float z, float dx, float dy, float dz,
                                float width, int color, float alpha) {
         EffectTypes.vertex(consumer, matrix, x, y - width, z, color, alpha);
         EffectTypes.vertex(consumer, matrix, x, y + width, z, color, alpha);
@@ -262,71 +359,18 @@ public final class EffectRenderer {
         EffectTypes.vertex(consumer, matrix, x + dx - width, y + dy, z + dz - width, color, 0.0F);
     }
 
-    // ------------------------------------------------------------ Mani
-
-    /** I cerchi alle mani di Strange in guardia o con lo scudo, e il bagliore nel palmo di chi sta caricando. */
-    private static void hands(Player player, Matrix4f view, Vec3 camera, MultiBufferSource buffers, float partialTick, net.minecraft.client.Camera eye) {
-        Hero hero = Heroes.wornBy(player);
-        if (hero == null || player.isInvisible()) {
-            return;
-        }
-        HeroMotion motion = HeroMotion.of(player);
-        float aim = motion.aim(partialTick);
-        Attack attack = hero.attack(player, motion.phase() == Combat.Phase.HEAVY);
-        float charge = attack == null ? 0.0F : attack.charge(motion.chargeTicks(partialTick));
-        float time = player.tickCount + partialTick;
-        boolean ownEyes = eye.getEntity() == player && !eye.isDetached();
-        Vec3 look = player.getViewVector(partialTick);
-        Vec3 right = Vec3.directionFromRotation(0.0F, player.getViewYRot(partialTick) + 90.0F);
-        Vec3 shoulders = player.getEyePosition(partialTick).add(0.0, ownEyes ? -0.42 : -0.32, 0.0);
-        float scale = hero.scale(player);
-        if (hero == Heroes.DOCTOR_STRANGE) {
-            boolean shield = SuitData.isShielded(player.getItemBySlot(EquipmentSlot.CHEST));
-            float strength = Math.max(aim, shield ? 1.0F : 0.0F);
-            if (strength > 0.02F) {
-                float size = shield ? (ownEyes ? 0.5F : 0.78F) : 0.3F + 0.45F * charge;
-                for (int side = -1; side <= 1; side += 2) {
-                    Vec3 hand = shoulders.add(look.scale(shield ? 0.95 : 0.85)).add(right.scale(side * (shield ? 0.62 : 0.36 + 0.2 * charge)));
-                    Vec3 normal = look.add(right.scale(side * 0.25));
-                    mandala(buffers, facing(at(view, camera, hand), normal), size * strength, time + side * 40.0F, ORANGE, strength * (ownEyes ? 0.6F : 1.0F));
-                }
-            }
-            if (motion.power().equals("time_stone")) {
-                timeRings(buffers, at(view, camera, player.getPosition(partialTick)), motion.powerWeight(partialTick), time);
-            }
-            return;
-        }
-        if (charge <= 0.02F || hero != Heroes.IRON_MAN && hero != Heroes.THOR) {
-            return;
-        }
-        boolean both = motion.phase() == Combat.Phase.HEAVY && hero == Heroes.IRON_MAN;
-        int color = hero == Heroes.IRON_MAN ? 0x58CCFF : ThorHero.isOvercharged(player) ? 0xFFC030 : 0x86A8FF;
-        for (int side = both ? -1 : 1; side <= 1; side += 2) {
-            Vec3 palm = shoulders.add(look.scale(0.82 * scale)).add(right.scale(0.34 * side * scale));
-            Matrix4f spot = at(view, camera, palm);
-            float pulse = 1.0F + 0.15F * Mth.sin(time * 1.9F);
-            for (int i = 0; i < 3; i++) {
-                EffectTypes.disc(buffers.getBuffer(EffectTypes.GLOW), new Matrix4f(spot).rotateX(i * 1.05F).rotateZ(i * 1.57F), 0.0F,
-                        (0.08F + 0.2F * charge) * pulse * scale, i == 0 ? 0xFFFFFF : color, 0.35F + 0.5F * charge);
-            }
-            // Anelli che si stringono sul palmo mentre l'energia si raccoglie
-            float gather = 1.0F - (time * 0.12F) % 1.0F;
-            EffectTypes.ring(buffers.getBuffer(EffectTypes.GLOW), facing(spot, look), 0.0F, (0.12F + 0.4F * gather) * scale, 0.02F, color, charge * (1.0F - gather));
-        }
-    }
-
     // ------------------------------------------------------------ Doctor Strange
 
-    private static void timeRings(MultiBufferSource buffers, Matrix4f body, float strength, float time) {
+    static void timeRings(MultiBufferSource buffers, Matrix4f body, float strength, float time) {
         if (strength <= 0.0F) {
             return;
         }
         // I bracciali verdi attorno agli avambracci e l'Occhio aperto sul petto
         for (int i = 0; i < 4; i++) {
             Matrix4f ring = new Matrix4f(body).translate(0.0F, 1.12F + 0.05F * i, 0.0F).rotateY(time * 0.04F * (i % 2 == 0 ? 1 : -1)).rotateX(0.35F * Mth.sin(time * 0.05F + i));
-            quad(buffers.getBuffer(CLOCK), ring, (0.75F + 0.22F * i) * strength, time * 0.05F * (i % 2 == 0 ? 1 : -1), 0x45FF7A, 0.85F * strength);
+            quad(EffectTypes.sheet(buffers, CLOCK), ring, (0.75F + 0.22F * i) * strength, time * 0.05F * (i % 2 == 0 ? 1 : -1), 0x45FF7A, 0.85F * strength);
         }
-        EffectTypes.disc(buffers.getBuffer(EffectTypes.GLOW), new Matrix4f(body).translate(0.0F, 1.2F, 0.0F).rotateX(1.57F), 0.0F, 0.5F * strength, 0x9CFFB8, 0.7F * strength);
+        EffectTypes.disc(EffectTypes.glow(buffers), new Matrix4f(body).translate(0.0F, 1.2F, 0.0F).rotateX(1.57F), 0.0F, 0.5F * strength, 0x9CFFB8, 0.7F * strength);
     }
 
     /** Una bolla verde percorsa da quadranti di orologio che girano a scatti. */
@@ -336,10 +380,10 @@ public final class EffectRenderer {
         float radius = packet.size() * grow;
         float tick = Mth.floor(age / 10.0F) + HeroMotion.smooth(Math.min(1.0F, (age % 10.0F) / 3.0F));
         Matrix4f floor = new Matrix4f(matrix).translate(0.0F, -0.93F, 0.0F);
-        quad(buffers.getBuffer(CLOCK), floor, radius, -tick * 0.26F, packet.color(), 0.65F * alpha);
-        quad(buffers.getBuffer(CLOCK), new Matrix4f(floor).translate(0.0F, 0.02F, 0.0F), radius * 0.55F, tick * 0.52F, 0xB8FFC8, 0.8F * alpha);
-        quad(buffers.getBuffer(SEAL), new Matrix4f(floor).translate(0.0F, 0.04F, 0.0F), radius * 0.25F, -tick * 0.8F, packet.color(), 0.9F * alpha);
-        VertexConsumer glow = buffers.getBuffer(EffectTypes.GLOW);
+        quad(EffectTypes.sheet(buffers, CLOCK), floor, radius, -tick * 0.26F, packet.color(), 0.65F * alpha);
+        quad(EffectTypes.sheet(buffers, CLOCK), new Matrix4f(floor).translate(0.0F, 0.02F, 0.0F), radius * 0.55F, tick * 0.52F, 0xB8FFC8, 0.8F * alpha);
+        quad(EffectTypes.sheet(buffers, SEAL), new Matrix4f(floor).translate(0.0F, 0.04F, 0.0F), radius * 0.25F, -tick * 0.8F, packet.color(), 0.9F * alpha);
+        VertexConsumer glow = EffectTypes.glow(buffers);
         for (int i = 0; i < 5; i++) {
             Matrix4f great = new Matrix4f(matrix).rotateY(age * 0.008F + i * 0.63F).rotateX(Mth.HALF_PI);
             EffectTypes.ring(glow, great, 0.0F, radius, 0.14F, packet.color(), 0.4F * alpha);
@@ -350,7 +394,7 @@ public final class EffectRenderer {
         }
         for (int i = 0; i < 3; i++) {
             Matrix4f dial = new Matrix4f(matrix).translate(0.0F, 2.6F + i * 1.5F, 0.0F).rotateZ(0.25F * Mth.sin(age * 0.03F + i));
-            quad(buffers.getBuffer(CLOCK), dial, (4.2F - i) * grow, tick * 0.35F * (i % 2 == 0 ? 1 : -1), packet.color(), 0.6F * alpha);
+            quad(EffectTypes.sheet(buffers, CLOCK), dial, (4.2F - i) * grow, tick * 0.35F * (i % 2 == 0 ? 1 : -1), packet.color(), 0.6F * alpha);
         }
     }
 
@@ -360,24 +404,212 @@ public final class EffectRenderer {
             return;
         }
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-        int count = Math.round(effect.packet.size());
         float age = effect.age + partialTick;
-        float spread = HeroMotion.smooth(Math.min(1.0F, Math.min(age / 12.0F, (effect.packet.duration() - age) / 10.0F)));
+        float left = effect.packet.duration() - age;
+        // Appena evocate si allargano dal centro; alla fine si dissolvono in un lampo
+        if (left < 4.0F) {
+            return;
+        }
+        float spread = HeroMotion.smooth(Math.min(1.0F, age / 7.0F));
+        int seat = (int) effect.packet.direction().x;
+        Vec3 real = player.getPosition(partialTick);
         PoseStack poseStack = event.getPoseStack();
         drawingClones = true;
         try {
-            for (int i = 0; i < count; i++) {
-                Vec3 spot = player.getPosition(partialTick).add(DoctorStrangeHero.cloneOffset(i, count, effect.level.getGameTime() + partialTick).scale(spread));
+            for (int index = 0; index <= Illusions.CENTER; index++) {
+                Vec3 spot = index == seat ? real : real.lerp(Illusions.place(effect.level, real, seat, index, player.onGround()), spread);
                 poseStack.pushPose();
                 poseStack.translate(spot.x - camera.x, spot.y - camera.y, spot.z - camera.z);
-                int light = LevelRenderer.getLightColor(effect.level, BlockPos.containing(spot.add(0.0, 1.0, 0.0)));
-                dispatcher.getRenderer(player).render(player, player.getViewYRot(partialTick), partialTick, poseStack, buffers, light);
+                if (index != seat) {
+                    int light = LevelRenderer.getLightColor(effect.level, BlockPos.containing(spot.add(0.0, 1.0, 0.0)));
+                    dispatcher.getRenderer(player).render(player, player.getViewYRot(partialTick), partialTick, poseStack, buffers, light);
+                }
                 Matrix4f feet = new Matrix4f(poseStack.last().pose()).translate(0.0F, 0.04F, 0.0F);
-                quad(buffers.getBuffer(SEAL), feet, 0.7F * spread, age * 0.08F, ORANGE, 0.8F);
+                quad(EffectTypes.sheet(buffers, SEAL), feet, 0.7F * spread, age * 0.08F, ORANGE, 0.8F * Math.min(1.0F, left / 12.0F));
                 poseStack.popPose();
             }
         } finally {
             drawingClones = false;
+        }
+    }
+
+    /** Quanto dista ogni proiezione visibile dal vero giocatore. */
+    private static List<Vec3> projections(Player player, float partialTick) {
+        for (Effect effect : EFFECTS) {
+            if (effect.packet.kind() == EffectKind.CLONES && effect.packet.entityId() == player.getId() && effect.age > 6) {
+                int seat = (int) effect.packet.direction().x;
+                Vec3 real = player.getPosition(partialTick);
+                return IntStream.rangeClosed(0, Illusions.CENTER).filter(index -> index != seat)
+                        .mapToObj(index -> Illusions.place(effect.level, real, seat, index, player.onGround()).subtract(real)).toList();
+            }
+        }
+        return List.of();
+    }
+
+    /** Le proiezioni si spengono tutte insieme, in uno sbuffo di scintille. */
+    private static void vanish(Effect effect) {
+        if (effect.age != effect.packet.duration() - 4 || !(effect.level.getEntity(effect.packet.entityId()) instanceof Player player)) {
+            return;
+        }
+        for (int index = 0; index <= Illusions.CENTER; index++) {
+            Vec3 spot = Illusions.place(effect.level, player.position(), (int) effect.packet.direction().x, index, player.onGround());
+            for (int j = 0; j < 14; j++) {
+                effect.level.addParticle(ParticleTypes.FLAME, spot.x, spot.y + effect.level.random.nextDouble() * 1.8, spot.z,
+                        effect.level.random.nextGaussian() * 0.06, 0.03, effect.level.random.nextGaussian() * 0.06);
+            }
+        }
+    }
+
+    private static void embers(Effect effect) {
+        Entity entity = effect.level.getEntity(effect.packet.entityId());
+        if (entity == null) {
+            return;
+        }
+        for (int whip = 0; whip < 2; whip++) {
+            Vec3 tip = whipPoint(effect.packet.size(), effect.age, whip, 0.6F + 0.4F * effect.level.random.nextFloat());
+            effect.level.addParticle(ParticleTypes.FLAME, entity.getX() + tip.x, entity.getY() + tip.y, entity.getZ() + tip.z, tip.z * 0.02, 0.03, -tip.x * 0.02);
+            effect.level.addParticle(ParticleTypes.SMOKE, entity.getX() + tip.x, entity.getY() + tip.y, entity.getZ() + tip.z, 0.0, 0.05, 0.0);
+        }
+    }
+
+    /** Un punto della frusta: {@code along} va da 0, la mano, a 1, la punta che resta indietro. */
+    private static Vec3 whipPoint(float reach, float age, int whip, float along) {
+        float open = Math.min(1.0F, age / 8.0F);
+        float angle = age * 0.42F * (whip == 0 ? 1.0F : -1.0F) + whip * Mth.PI - along * 1.5F * (whip == 0 ? 1.0F : -1.0F);
+        float radius = 0.4F + reach * open * along;
+        float height = 1.15F + 0.75F * along * Mth.sin(age * 0.31F + whip * 2.0F + along * 5.0F);
+        return new Vec3(Mth.cos(angle) * radius, height, Mth.sin(angle) * radius);
+    }
+
+    /** Due fruste incandescenti: un'anima chiara e un alone arancione. */
+    private static void whips(MultiBufferSource buffers, Matrix4f matrix, EffectPacket packet, float age, float left) {
+        VertexConsumer glow = EffectTypes.glow(buffers);
+        float alpha = Math.min(1.0F, left / 8.0F);
+        for (int whip = 0; whip < 2; whip++) {
+            Vec3 previous = whipPoint(packet.size(), age, whip, 0.0F);
+            for (int i = 1; i <= 26; i++) {
+                float along = i / 26.0F;
+                Vec3 next = whipPoint(packet.size(), age, whip, along);
+                float width = 0.11F * (1.0F - 0.75F * along);
+                thread(glow, matrix, previous, next, width * 2.2F, packet.color(), 0.55F * alpha);
+                thread(glow, matrix, previous, next, width, 0xFFE2A0, alpha);
+                previous = next;
+            }
+        }
+        EffectTypes.disc(glow, new Matrix4f(matrix).translate(0.0F, 0.06F, 0.0F), 0.0F, packet.size() * 0.75F, packet.color(), 0.22F * alpha);
+        mandala(buffers, new Matrix4f(matrix).translate(0.0F, 0.08F, 0.0F), 2.2F, age * 1.6F, packet.color(), 0.8F * alpha);
+    }
+
+    /** Farfalle che si sparpagliano: due ali di quattro triangoli ciascuna, che sbattono ognuna a modo suo. */
+    private static void butterflies(MultiBufferSource buffers, Matrix4f matrix, EffectPacket packet, float age, float left) {
+        VertexConsumer veil = buffers.getBuffer(EffectTypes.VEIL);
+        VertexConsumer glow = EffectTypes.glow(buffers);
+        int count = Math.round(10 + packet.size() * 14);
+        float alpha = Math.min(1.0F, left / 24.0F);
+        Vec3 drift = packet.direction().lengthSqr() < 1.0E-4 ? Vec3.ZERO : packet.direction().normalize().scale(packet.size() * 1.4 * (1.0 - Math.exp(-age * 0.03)));
+        for (int i = 0; i < count; i++) {
+            float seed = i * 2.39996F;
+            float spread = packet.size() * (0.25F + 0.75F * ((i * 13) % 17) / 17.0F) * (1.0F - (float) Math.exp(-age * 0.05F));
+            float path = seed + age * 0.035F * (i % 2 == 0 ? 1 : -1);
+            float x = (float) drift.x + Mth.cos(path) * spread + 0.25F * Mth.sin(age * 0.13F + i);
+            float y = (float) drift.y + 0.35F * Mth.sin(age * 0.11F + seed * 3.0F) + (((i * 7) % 11) / 11.0F - 0.3F) * spread + age * 0.008F;
+            float z = (float) drift.z + Mth.sin(path) * spread + 0.25F * Mth.cos(age * 0.17F + i * 2.0F);
+            float flap = 0.95F * Mth.sin(age * (0.75F + 0.03F * (i % 9)) + seed);
+            float size = 0.075F + 0.03F * (i % 4);
+            Matrix4f body = new Matrix4f(matrix).translate(x, y, z).rotateY(-path + (i % 2 == 0 ? 0.0F : Mth.PI)).rotateX(0.35F);
+            int color = i % 5 == 0 ? 0x7CC8FF : i % 3 == 0 ? 0x6A5CF0 : 0x2E86E8;
+            for (int side = -1; side <= 1; side += 2) {
+                Matrix4f wing = new Matrix4f(body).rotateZ(side * (0.35F + flap * 0.8F));
+                wing(veil, wing, size * side, size, color, 0.9F * alpha);
+                wing(glow, wing, size * side * 1.12F, size * 1.12F, packet.color(), 0.16F * alpha);
+            }
+        }
+    }
+
+    private static void wing(VertexConsumer consumer, Matrix4f matrix, float side, float size, int color, float alpha) {
+        EffectTypes.vertex(consumer, matrix, 0.0F, 0.0F, -size * 0.15F, 0x10152A, alpha);
+        EffectTypes.vertex(consumer, matrix, side * 0.55F, 0.0F, -size * 0.95F, color, alpha);
+        EffectTypes.vertex(consumer, matrix, side * 1.15F, 0.0F, -size * 0.7F, color, alpha);
+        EffectTypes.vertex(consumer, matrix, side * 0.85F, 0.0F, size * 0.05F, 0xBFE6FF, alpha);
+        EffectTypes.vertex(consumer, matrix, 0.0F, 0.0F, -size * 0.1F, 0x10152A, alpha);
+        EffectTypes.vertex(consumer, matrix, side * 0.85F, 0.0F, size * 0.05F, color, alpha);
+        EffectTypes.vertex(consumer, matrix, side * 0.6F, 0.0F, size * 0.85F, color, alpha);
+        EffectTypes.vertex(consumer, matrix, 0.0F, 0.0F, size * 0.45F, 0x10152A, alpha);
+    }
+
+    private static void leaves(Effect effect) {
+        Vec3 center = Spells.windAt(effect.level, effect.packet.position(), effect.packet.direction(), effect.age);
+        BlockState ground = effect.level.getBlockState(BlockPos.containing(center.add(0.0, -0.3, 0.0)));
+        RandomSource random = effect.level.random;
+        for (int i = 0; i < 6; i++) {
+            double angle = random.nextDouble() * Mth.TWO_PI;
+            double height = random.nextDouble() * 6.0;
+            double radius = 0.8 + height * 0.45;
+            Vec3 spot = center.add(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
+            Vec3 spin = new Vec3(-Math.sin(angle), 0.35, Math.cos(angle)).scale(0.35);
+            effect.level.addParticle(ParticleTypes.CLOUD, spot.x, spot.y, spot.z, spin.x, spin.y, spin.z);
+            if (!ground.isAir()) {
+                effect.level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, ground), spot.x, spot.y, spot.z, spin.x * 9.0, 3.0, spin.z * 9.0);
+            }
+        }
+    }
+
+    /** L'imbuto d'aria: nastri a spirale che si allargano verso l'alto. */
+    private static void whirlwind(Effect effect, MultiBufferSource buffers, Matrix4f view, Vec3 camera, float age, float left) {
+        EffectPacket packet = effect.packet;
+        Matrix4f matrix = at(view, camera, Spells.windAt(effect.level, packet.position(), packet.direction(), age));
+        VertexConsumer veil = buffers.getBuffer(EffectTypes.VEIL);
+        VertexConsumer glow = EffectTypes.glow(buffers);
+        float alpha = Math.min(1.0F, Math.min(age / 8.0F, left / 12.0F));
+        for (int ribbon = 0; ribbon < 7; ribbon++) {
+            Vec3 previous = null;
+            for (int i = 0; i <= 30; i++) {
+                float along = i / 30.0F;
+                float height = along * 7.0F;
+                float radius = (0.5F + packet.size() * 0.85F * along) * (1.0F + 0.08F * Mth.sin(age * 0.4F + ribbon));
+                float angle = -age * 0.55F + ribbon * Mth.TWO_PI / 7.0F + along * 5.5F;
+                float sway = 0.6F * along * Mth.sin(age * 0.09F + along * 2.0F);
+                Vec3 next = new Vec3(Mth.cos(angle) * radius + sway, height, Mth.sin(angle) * radius);
+                if (previous != null) {
+                    float strength = alpha * Mth.sin(along * Mth.PI * 0.92F + 0.12F);
+                    thread(veil, matrix, previous, next, 0.09F + 0.2F * along, packet.color(), 0.3F * strength);
+                    thread(glow, matrix, previous, next, 0.03F, 0xFFFFFF, 0.5F * strength);
+                }
+                previous = next;
+            }
+        }
+        mandala(buffers, new Matrix4f(matrix).translate(0.0F, 0.08F, 0.0F), 1.8F, age * 2.0F, 0xFFB050, 0.7F * alpha);
+    }
+
+    /** Lastre di vetro sfaccettate che orbitano attorno al corpo, con i riflessi che le attraversano. */
+    private static void mirror(MultiBufferSource buffers, Matrix4f matrix, Entity entity, EffectPacket packet, float age, float left) {
+        if (entity == null) {
+            return;
+        }
+        VertexConsumer veil = buffers.getBuffer(EffectTypes.VEIL);
+        VertexConsumer glow = EffectTypes.glow(buffers);
+        float open = overshoot(Math.min(1.0F, age / 9.0F));
+        float alpha = Math.min(1.0F, left / 10.0F);
+        boolean ownEyes = entity == Minecraft.getInstance().getCameraEntity() && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        for (int row = 0; row < 3; row++) {
+            int count = row == 1 ? 9 : 7;
+            for (int i = 0; i < count; i++) {
+                float angle = Mth.TWO_PI * i / count + row * 0.4F + age * 0.02F * (row % 2 == 0 ? 1 : -1);
+                Matrix4f shard = new Matrix4f(matrix).translate(0.0F, 0.35F + row * 0.75F, 0.0F).rotateY(angle).translate(0.0F, 0.0F, packet.size() * open)
+                        .rotateX(0.28F * (1 - row) + 0.08F * Mth.sin(age * 0.07F + i)).rotateZ(0.5F * Mth.sin(i * 2.3F + row));
+                float width = (0.24F + 0.1F * (i % 3)) * open;
+                float height = (0.34F + 0.09F * ((i + row) % 3)) * open;
+                float shine = Math.max(0.0F, Mth.sin(age * 0.12F + angle * 2.0F + row));
+                float body = (ownEyes ? 0.1F : 0.26F) * alpha;
+                EffectTypes.vertex(veil, shard, -width, -height * 0.3F, 0.0F, packet.color(), body);
+                EffectTypes.vertex(veil, shard, -width * 0.2F, -height, 0.0F, 0x7FA8D8, body);
+                EffectTypes.vertex(veil, shard, width, -height * 0.2F, 0.0F, packet.color(), body + 0.3F * shine * alpha);
+                EffectTypes.vertex(veil, shard, width * 0.1F, height, 0.0F, 0xFFFFFF, body + 0.45F * shine * alpha);
+                Vec3[] rim = {new Vec3(-width, -height * 0.3F, 0.0), new Vec3(-width * 0.2F, -height, 0.0), new Vec3(width, -height * 0.2F, 0.0), new Vec3(width * 0.1F, height, 0.0)};
+                for (int edge = 0; edge < rim.length; edge++) {
+                    thread(glow, shard, rim[edge], rim[(edge + 1) % rim.length], 0.008F, 0xE8F8FF, (ownEyes ? 0.35F : 0.8F) * alpha);
+                }
+            }
         }
     }
 
@@ -390,7 +622,7 @@ public final class EffectRenderer {
         float alpha = Math.min(1.0F, left / 10.0F);
         float radius = (entity.getBbWidth() * 0.75F + 0.3F) * (0.55F + squeeze);
         VertexConsumer veil = buffers.getBuffer(EffectTypes.VEIL);
-        VertexConsumer glow = buffers.getBuffer(EffectTypes.GLOW);
+        VertexConsumer glow = EffectTypes.glow(buffers);
         for (int i = 0; i < 5; i++) {
             Matrix4f band = new Matrix4f(matrix).translate(0.0F, entity.getBbHeight() * (0.15F + 0.18F * i), 0.0F)
                     .rotateY(age * 0.05F * (i % 2 == 0 ? 1 : -1)).rotateX(0.42F * Mth.sin(i * 1.9F + age * 0.04F)).rotateZ(0.35F * Mth.cos(i * 2.3F));
@@ -493,7 +725,7 @@ public final class EffectRenderer {
     /** L'aria compressa: anelli che avanzano e si allargano uno dietro l'altro. */
     private static void shockRings(MultiBufferSource buffers, Matrix4f plane, EffectPacket packet, float age) {
         VertexConsumer veil = buffers.getBuffer(EffectTypes.VEIL);
-        VertexConsumer glow = buffers.getBuffer(EffectTypes.GLOW);
+        VertexConsumer glow = EffectTypes.glow(buffers);
         boolean vertical = Math.abs(packet.direction().y) > 0.9;
         for (int i = 0; i < 4; i++) {
             float progress = (age - i * 2.0F) / (packet.duration() - 6.0F);

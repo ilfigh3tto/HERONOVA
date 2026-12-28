@@ -2,6 +2,7 @@ package com.legacyheroes.block;
 
 import com.legacyheroes.mark.Mark;
 import com.legacyheroes.registry.ModBlockEntities;
+import com.legacyheroes.suit.GantryControl;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -12,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -34,6 +36,13 @@ public class SuitGantryBlockEntity extends BlockEntity {
         public AutoMode mode() {
             return mode;
         }
+
+        private Dock copy() {
+            Dock copy = new Dock();
+            copy.suits.addAll(suits);
+            copy.mode = mode;
+            return copy;
+        }
     }
 
     private final Map<UUID, Dock> docks = new HashMap<>();
@@ -48,6 +57,39 @@ public class SuitGantryBlockEntity extends BlockEntity {
         return docks.computeIfAbsent(player, id -> new Dock());
     }
 
+    /** Tutti i moduli della stessa piattaforma hanno gli stessi tre posti. */
+    private void publish(UUID player) {
+        Dock dock = dock(player);
+        List<BlockPos> units = level == null ? List.of(getBlockPos()) : GantryControl.units(level, getBlockPos());
+        for (BlockPos unit : units) {
+            if (level != null && level.getBlockEntity(unit) instanceof SuitGantryBlockEntity other) {
+                if (other != this) {
+                    other.docks.put(player, dock.copy());
+                }
+                other.setChanged();
+            }
+        }
+    }
+
+    /** Quando due file si uniscono i posti si mettono in comune; le armature in più restano nella sala. */
+    public static void share(Level level, List<BlockPos> units) {
+        Map<UUID, Dock> common = new HashMap<>();
+        for (BlockPos unit : units) {
+            if (level.getBlockEntity(unit) instanceof SuitGantryBlockEntity gantry) {
+                gantry.docks.forEach((player, dock) -> {
+                    Dock merged = common.computeIfAbsent(player, id -> dock.copy());
+                    dock.suits.stream().filter(suit -> !merged.suits.contains(suit) && merged.suits.size() < MAX_SUITS).forEach(merged.suits::add);
+                });
+            }
+        }
+        for (BlockPos unit : units) {
+            if (level.getBlockEntity(unit) instanceof SuitGantryBlockEntity gantry) {
+                common.forEach((player, dock) -> gantry.docks.put(player, dock.copy()));
+                gantry.setChanged();
+            }
+        }
+    }
+
     public boolean add(UUID player, Mark mark) {
         Dock dock = dock(player);
         dock.suits.remove((Integer) mark.number());
@@ -55,13 +97,13 @@ public class SuitGantryBlockEntity extends BlockEntity {
             return false;
         }
         dock.suits.add(mark.number());
-        setChanged();
+        publish(player);
         return true;
     }
 
     public void remove(UUID player, int mark) {
         dock(player).suits.remove((Integer) mark);
-        setChanged();
+        publish(player);
     }
 
     /** Sposta un'armatura nella pila: +1 verso l'alto, -1 verso il basso. */
@@ -71,13 +113,13 @@ public class SuitGantryBlockEntity extends BlockEntity {
         int to = from + step;
         if (from >= 0 && to >= 0 && to < suits.size()) {
             Collections.swap(suits, from, to);
-            setChanged();
+            publish(player);
         }
     }
 
     public void setMode(UUID player, AutoMode mode) {
         dock(player).mode = mode;
-        setChanged();
+        publish(player);
     }
 
     @Override

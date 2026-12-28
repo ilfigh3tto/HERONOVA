@@ -10,7 +10,14 @@ import net.minecraft.server.level.ServerPlayer;
 
 /** La guardia di chi tiene premuto R: il server misura la carica, il client dice solo quali tasti sono giù. */
 public final class Combat {
-    public enum Phase { NONE, AIM, LIGHT, HEAVY }
+    /** CHEST è l'unibeam che si carica tenendo premuto il suo tasto, senza guardia. */
+    public enum Phase {
+        NONE, AIM, LIGHT, HEAVY, CHEST;
+
+        public boolean isCharging() {
+            return ordinal() >= LIGHT.ordinal();
+        }
+    }
 
     private record Stance(Phase phase, int since) {
     }
@@ -33,20 +40,20 @@ public final class Combat {
             return;
         }
         // Il colpo parte lasciando il pulsante, e anche se R viene rilasciato un istante prima
-        if (hero != null && player.isAlive() && !player.isSpectator() && old.phase().ordinal() >= Phase.LIGHT.ordinal()) {
-            Attack attack = hero.attack(player, old.phase() == Phase.HEAVY);
+        if (hero != null && player.isAlive() && !player.isSpectator() && old.phase().isCharging()) {
+            Attack attack = hero.attack(player, old.phase());
             if (attack != null && !attack.isContinuous()) {
                 fire(player, hero, attack, attack.charge(now(player) - old.since()));
             }
         }
-        if (next.ordinal() >= Phase.LIGHT.ordinal() && !canStart(player, hero, next)) {
-            next = Phase.AIM;
+        if (next.isCharging() && !canStart(player, hero, next)) {
+            next = next == Phase.CHEST ? Phase.NONE : Phase.AIM;
         }
         set(player, next);
     }
 
     private static boolean canStart(ServerPlayer player, Hero hero, Phase phase) {
-        Attack attack = hero.attack(player, phase == Phase.HEAVY);
+        Attack attack = hero.attack(player, phase);
         return attack != null && AbilityCooldowns.isReady(player, attack.ability())
                 && hero.hasEnergy(player, attack.ability().energyCost());
     }
@@ -83,8 +90,8 @@ public final class Combat {
         }
         if (hero == null) {
             set(player, Phase.NONE);
-        } else if (stance.phase().ordinal() >= Phase.LIGHT.ordinal()) {
-            Attack attack = hero.attack(player, stance.phase() == Phase.HEAVY);
+        } else if (stance.phase().isCharging()) {
+            Attack attack = hero.attack(player, stance.phase());
             if (attack == null) {
                 set(player, Phase.AIM);
             } else if (attack.isContinuous()) {

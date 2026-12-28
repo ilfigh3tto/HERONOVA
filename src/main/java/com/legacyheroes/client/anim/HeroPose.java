@@ -1,10 +1,12 @@
 package com.legacyheroes.client.anim;
 
+import com.legacyheroes.client.HulkJump;
 import com.legacyheroes.hero.Combat;
 import com.legacyheroes.hero.Hero;
 import com.legacyheroes.hero.HeroFlight;
 import com.legacyheroes.hero.Heroes;
 import com.legacyheroes.hero.HulkHero;
+import com.legacyheroes.item.MjolnirItem;
 import com.legacyheroes.mark.Mark;
 import com.legacyheroes.suit.BodyPart;
 import com.legacyheroes.suit.SuitParts;
@@ -33,6 +35,8 @@ public final class HeroPose {
     private static final Map<Integer, Joints> JOINTS = new HashMap<>();
     /** Quanto l'arma va allineata al braccio destro nel disegno in corso. */
     private static float weaponTilt;
+    /** Giri del martello che Thor fa roteare sopra la testa mentre resta sospeso. */
+    private static float weaponSpin;
 
     /** Pieghe in radianti: positive per le ginocchia (polpaccio indietro), negative per i gomiti (avambraccio avanti). */
     public record Joints(float rightElbow, float leftElbow, float rightKnee, float leftKnee) {
@@ -59,6 +63,7 @@ public final class HeroPose {
     /** Minecraft non azzera tutto da un disegno all'altro: qui si tolgono le tracce delle nostre pose. */
     public static void reset(PlayerModel<?> model) {
         weaponTilt = 0.0F;
+        weaponSpin = 0.0F;
         model.head.setPos(0.0F, 0.0F, 0.0F);
         model.head.zRot = 0.0F;
         model.body.setPos(0.0F, 0.0F, 0.0F);
@@ -70,6 +75,11 @@ public final class HeroPose {
     }
 
     public static void aimWeapon(HumanoidArm arm, PoseStack poseStack) {
+        if (weaponSpin != 0.0F && arm == HumanoidArm.RIGHT) {
+            poseStack.translate(0.0F, HAND, 0.0F);
+            poseStack.mulPose(Axis.YP.rotation(weaponSpin));
+            poseStack.translate(0.0F, -HAND, 0.0F);
+        }
         if (weaponTilt > 0.0F && arm == HumanoidArm.RIGHT) {
             poseStack.translate(0.0F, HAND, 0.0F);
             poseStack.mulPose(Axis.XP.rotation(weaponTilt * HALF_PI));
@@ -93,14 +103,17 @@ public final class HeroPose {
         // la testa li percorrerebbe tutti
         model.head.yRot = Mth.wrapDegrees(model.head.yRot * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
         Builder pose = new Builder(model, HeroMotion.of(player), partialTick, age);
+        pose.jumpCharge = player == Minecraft.getInstance().player ? HulkJump.charge(partialTick) : 0.0F;
         if (hero != null) {
             boolean canBend = !player.isPassenger() && !player.isVisuallySwimming() && !player.isSleeping();
             if (canBend) {
-                pose.walk(limbSwing, limbAmount);
-                pose.fly(hero, HeroFlight.isUnstable(player));
+                pose.walk(hero, limbSwing, limbAmount);
+                pose.fly(hero, HeroFlight.isUnstable(player), player.getMainHandItem().getItem() instanceof MjolnirItem);
                 pose.swing(player);
+                pose.climb();
                 pose.stance(hero);
                 pose.aim(hero);
+                pose.chestBeam();
                 pose.power();
                 pose.land();
             }
@@ -162,6 +175,7 @@ public final class HeroPose {
         private float leftElbow = -0.12F;
         private float rightKnee;
         private float leftKnee;
+        private float jumpCharge;
 
         private Builder(PlayerModel<?> model, HeroMotion motion, float partialTick, float age) {
             this.model = model;
@@ -194,7 +208,11 @@ public final class HeroPose {
         }
 
         /** Il ginocchio si piega solo mentre la gamba torna avanti, come in una vera falcata. */
-        private void walk(float limbSwing, float limbAmount) {
+        private void walk(Hero hero, float limbSwing, float limbAmount) {
+            if (hero == Heroes.HULK) {
+                lumber(limbSwing, limbAmount);
+                return;
+            }
             float phase = limbSwing * 0.6662F;
             float amount = Math.min(1.0F, limbAmount);
             rightKnee += amount * (0.12F + 1.0F * Math.max(0.0F, Mth.sin(phase)));
@@ -203,7 +221,44 @@ public final class HeroPose {
             leftElbow -= amount * 0.7F;
         }
 
-        private void fly(Hero hero, boolean unstable) {
+        /**
+         * La camminata di Hulk: passi lenti e lunghi, il busto piegato in avanti che si gira a ogni passo,
+         * le braccia pesanti che pendono larghe e oscillano appena.
+         */
+        private void lumber(float limbSwing, float limbAmount) {
+            float amount = Math.min(1.0F, limbAmount * 1.15F);
+            // Le gambe sono molto più lunghe: a parità di strada fanno meno passi
+            float phase = limbSwing * 0.6662F * 0.58F;
+            float stride = Mth.cos(phase);
+            float lift = Mth.sin(phase);
+            float lean = 0.16F + 0.14F * amount;
+            model.rightLeg.xRot = stride * 0.78F * amount - 0.06F;
+            model.leftLeg.xRot = -stride * 0.78F * amount - 0.06F;
+            model.rightLeg.zRot = 0.09F;
+            model.leftLeg.zRot = -0.09F;
+            rightKnee += 0.22F + amount * 0.95F * Math.max(0.0F, lift);
+            leftKnee += 0.22F + amount * 0.95F * Math.max(0.0F, -lift);
+            model.body.xRot = lean;
+            model.body.yRot = 0.16F * stride * amount;
+            model.body.zRot = 0.05F * lift * amount;
+            // Spalle e testa seguono il busto inclinato attorno ai fianchi
+            float forward = -12.0F * Mth.sin(lean);
+            float drop = 12.0F * (1.0F - Mth.cos(lean));
+            model.body.setPos(0.0F, drop, forward);
+            model.head.setPos(0.0F, drop + 0.4F, forward - 1.2F);
+            model.rightArm.setPos(-5.0F, 2.0F + drop, forward + 1.6F * stride * amount);
+            model.leftArm.setPos(5.0F, 2.0F + drop, forward - 1.6F * stride * amount);
+            model.rightArm.xRot = -stride * 0.42F * amount + 0.05F;
+            model.leftArm.xRot = stride * 0.42F * amount + 0.05F;
+            model.rightArm.yRot = -0.12F;
+            model.leftArm.yRot = 0.12F;
+            model.rightArm.zRot = 0.2F;
+            model.leftArm.zRot = -0.2F;
+            rightElbow -= 0.42F + 0.22F * amount;
+            leftElbow -= 0.42F + 0.22F * amount;
+        }
+
+        private void fly(Hero hero, boolean unstable, boolean armed) {
             boolean thor = hero == Heroes.THOR;
             float hover = motion.hover(partialTick);
             if (hover > 0.01F) {
@@ -220,6 +275,13 @@ public final class HeroPose {
                     rotate(model.rightLeg, hover, -0.5F + sway, 0.0F, 0.02F);
                     rotate(model.leftLeg, hover, 0.05F, 0.0F, -0.02F);
                     bend(hover, -0.8F, -0.8F, 0.95F, 0.1F);
+                }
+                if (thor && armed) {
+                    // Il martello gira sopra la testa e lo tiene sospeso, come nei film
+                    rotate(model.rightArm, hover, -3.0F + 0.12F * Mth.cos(age * 1.25F), 0.0F, 0.1F * Mth.sin(age * 1.25F));
+                    rotate(model.leftArm, hover, 0.18F, 0.0F, -0.3F - sway);
+                    bend(hover, 0.0F, -0.3F, 0.5F, 0.25F);
+                    weaponSpin = age * 1.25F;
                 }
             }
             float boost = motion.boost(partialTick);
@@ -269,6 +331,24 @@ public final class HeroPose {
             bend(weight, 0.0F, -0.5F, 1.5F, 0.35F);
         }
 
+        /** Aderisce al muro come un ragno: mani larghe sopra la testa, ginocchia in fuori, un arto alla volta. */
+        private void climb() {
+            float weight = motion.climb(partialTick);
+            if (weight <= 0.01F) {
+                return;
+            }
+            float step = motion.climbStep();
+            float right = Mth.sin(step);
+            float left = -right;
+            rotate(model.rightArm, weight, -2.45F - 0.42F * right, 0.0F, 0.62F - 0.12F * right);
+            rotate(model.leftArm, weight, -2.45F - 0.42F * left, 0.0F, -0.62F + 0.12F * left);
+            rotate(model.rightLeg, weight, -1.0F - 0.5F * left, 0.75F, 0.55F);
+            rotate(model.leftLeg, weight, -1.0F - 0.5F * right, -0.75F, -0.55F);
+            model.head.xRot = Mth.lerp(weight, model.head.xRot, -0.55F);
+            model.body.zRot = Mth.lerp(weight, model.body.zRot, 0.07F * right);
+            bend(weight, -0.75F + 0.35F * right, -0.75F + 0.35F * left, 1.45F + 0.35F * left, 1.45F + 0.35F * right);
+        }
+
         /** Hulk non sta mai composto: spalle larghe e pugni pronti. */
         private void stance(Hero hero) {
             if (hero == Heroes.HULK) {
@@ -277,8 +357,25 @@ public final class HeroPose {
                 model.leftArm.zRot -= 0.16F + breath;
                 model.rightLeg.zRot += 0.05F;
                 model.leftLeg.zRot -= 0.05F;
-                rightElbow -= 0.3F;
-                leftElbow -= 0.3F;
+                rightElbow -= 0.12F;
+                leftElbow -= 0.12F;
+                float crouch = jumpCharge;
+                if (crouch > 0.0F) {
+                    // Si acquatta e tende i muscoli prima del balzo
+                    float tremble = Mth.sin(age * 2.7F) * 0.03F * crouch;
+                    move(model.body, crouch, 0.0F, 5.0F, -5.6F);
+                    rotate(model.body, crouch, 0.72F, 0.0F, 0.0F);
+                    move(model.head, crouch, 0.0F, 5.6F, -7.4F);
+                    move(model.rightArm, crouch, -5.0F, 7.0F, -4.6F);
+                    move(model.leftArm, crouch, 5.0F, 7.0F, -4.6F);
+                    rotate(model.rightArm, crouch, 1.05F + tremble, 0.0F, 0.42F);
+                    rotate(model.leftArm, crouch, 1.05F - tremble, 0.0F, -0.42F);
+                    move(model.rightLeg, crouch, -2.4F, 14.6F, 0.6F);
+                    move(model.leftLeg, crouch, 2.4F, 14.6F, 0.6F);
+                    rotate(model.rightLeg, crouch, -0.95F, 0.1F, 0.14F);
+                    rotate(model.leftLeg, crouch, -0.95F, -0.1F, -0.14F);
+                    bend(crouch, -0.7F, -0.7F, 1.55F, 1.55F);
+                }
             }
         }
 
@@ -315,6 +412,24 @@ public final class HeroPose {
                     leftElbow = Mth.lerp(weight, leftElbow, -0.15F * charge);
                 }
             }
+        }
+
+        /** Petto in fuori e braccia indietro mentre l'unibeam si carica; con il raggio aperto tutto il corpo resiste alla spinta. */
+        private void chestBeam() {
+            float weight = motion.chest(partialTick);
+            if (weight > 0.01F) {
+                float strain = motion.beam(partialTick) + Math.min(1.0F, motion.chargeTicks(partialTick) / 60.0F) * 0.6F;
+                braced(weight, strain);
+            }
+        }
+
+        private void braced(float weight, float strain) {
+            float tremble = Mth.sin(age * 2.9F) * 0.035F * strain;
+            rotate(model.rightArm, weight, 0.55F + tremble, 0.0F, 0.75F + tremble);
+            rotate(model.leftArm, weight, 0.55F - tremble, 0.0F, -0.75F - tremble);
+            rotate(model.rightLeg, weight, -0.25F, 0.0F, 0.12F);
+            rotate(model.leftLeg, weight, 0.3F, 0.0F, -0.12F);
+            bend(weight, -0.6F, -0.6F, 0.25F, 0.15F);
         }
 
         private void power() {
@@ -392,6 +507,17 @@ public final class HeroPose {
                     rotate(model.leftArm, weight, Mth.lerp(throwing, -3.1F, -1.1F), 0.0F, -0.05F);
                 }
                 case "roar", "worldbreaker" -> roar(weight, time);
+                case "puny_god" -> {
+                    // Le braccia seguono la vittima da un fianco all'altro
+                    float swing = time / 7.0F;
+                    float along = swing - Mth.floor(swing);
+                    float side = (Mth.floor(swing) % 2 == 0 ? 1.0F : -1.0F) * Mth.cos(Mth.PI * along);
+                    float raise = Mth.sin(Mth.PI * along);
+                    rotate(model.rightArm, weight, -1.1F - 1.7F * raise, -0.75F * -side, 0.0F);
+                    rotate(model.leftArm, weight, -1.1F - 1.7F * raise, 0.75F * side, 0.0F);
+                    model.body.yRot = Mth.lerp(weight, model.body.yRot, 0.6F * side);
+                    bend(weight, 0.0F, 0.0F, 0.35F, 0.35F);
+                }
                 case "spider_sense" -> {
                     model.head.zRot = Mth.lerp(weight, model.head.zRot, 0.18F * Mth.sin(time * 1.4F));
                     rotate(model.rightArm, weight, -0.3F, 0.0F, 0.6F);
@@ -407,14 +533,7 @@ public final class HeroPose {
                         leftElbow = Mth.lerp(weight, leftElbow, 0.0F);
                     }
                 }
-                case "unibeam", "mega_beam", "emp" -> {
-                    // Petto in fuori, braccia indietro
-                    rotate(model.rightArm, weight, 0.55F, 0.0F, 0.75F);
-                    rotate(model.leftArm, weight, 0.55F, 0.0F, -0.75F);
-                    rotate(model.rightLeg, weight, -0.25F, 0.0F, 0.12F);
-                    rotate(model.leftLeg, weight, 0.3F, 0.0F, -0.12F);
-                    bend(weight, -0.6F, -0.6F, 0.25F, 0.15F);
-                }
+                case "emp" -> braced(weight, 0.0F);
                 case "laser" -> {
                     rotate(model.rightArm, weight, -HALF_PI, -0.25F, 0.0F);
                     rotate(model.leftArm, weight, -HALF_PI, 0.25F, 0.0F);
@@ -423,6 +542,16 @@ public final class HeroPose {
                 case "lightning_strike" -> {
                     float swing = Math.min(1.0F, time / 6.0F);
                     rotate(model.rightArm, weight, Mth.lerp(swing, -2.7F, -1.35F + model.head.xRot), model.head.yRot, 0.0F);
+                }
+                case "sky_slam" -> {
+                    // Sale con l'arma tesa, la tiene al cielo sotto i fulmini, poi piomba giù a due mani
+                    float dive = HeroMotion.smooth(Mth.clamp((time - 44.0F) / 5.0F, 0.0F, 1.0F));
+                    raiseWeapon(weight, time);
+                    rotate(model.leftArm, weight * dive, -2.6F, 0.35F, 0.0F);
+                    rotate(model.rightArm, weight * dive, -2.6F, -0.35F, 0.0F);
+                    rotate(model.rightLeg, weight * dive, 0.55F, 0.0F, 0.08F);
+                    rotate(model.leftLeg, weight * dive, 0.35F, 0.0F, -0.08F);
+                    bend(weight * dive, 0.0F, 0.0F, 0.9F, 0.6F);
                 }
                 case "overcharge", "storm", "bifrost", "thor_dress" -> raiseWeapon(weight, time);
                 case "overcharge_release" -> {

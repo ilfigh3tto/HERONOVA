@@ -7,7 +7,7 @@ import json
 import random
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw
 
 ASSETS = Path(__file__).resolve().parents[1] / "src/main/resources/assets/legacyheroes"
 TEXTURE_SIZE = 128
@@ -83,6 +83,94 @@ class Face:
                         image.putpixel((left + x, top + y), (*shade(source[x, y], -40), 255))
                         image.putpixel((left + x, top + y - 1), (*shade(source[x, y - 1], 30), 255))
 
+    def plate(self, groove=True, symmetric=False, wear=True):
+        """Piastra d'armatura alla risoluzione piena: spigoli smussati, luce che scende, scanalature, viti e graffi sugli spigoli."""
+        density = self.texture.density
+        image, glow = self.texture.image, self.texture.glow
+        choice = self.texture.random
+        left, top = self.x * density, self.y * density
+        width, height = self.width * density, self.height * density
+        box = (left, top, left + width, top + height)
+        source = image.crop(box).load()
+        lights = glow.crop(box).load()
+        amounts = [[0.0] * width for _ in range(height)]
+
+        def differs(x, y, other_x, other_y):
+            if not (0 <= other_x < width and 0 <= other_y < height):
+                return False
+            return sum(abs(a - b) for a, b in zip(source[x, y][:3], source[other_x, other_y][:3])) > 60
+
+        for y in range(height):
+            for x in range(width):
+                amount = 9 - 18 * y / max(1, height - 1)
+                amount += (((x // 2) * 7 + (y // 2) * 13 + self.x) % 5 - 2) * 0.9
+                edge = min(x, y)
+                far = min(width - 1 - x, height - 1 - y)
+                if width > 6 and height > 6:
+                    amount += 26 if edge == 0 else 12 if edge == 1 else 0
+                    amount -= 30 if far == 0 else 13 if far == 1 else 0
+                if differs(x, y, x + 1, y) or differs(x, y, x, y + 1):
+                    amount -= 42
+                elif differs(x, y, x - 1, y) or differs(x, y, x, y - 1):
+                    amount += 24
+                amounts[y][x] = amount
+
+        def cut(points):
+            """Una scanalatura spezzata: scura, con il bordo inferiore che prende luce."""
+            for (x0, y0), (x1, y1) in zip(points, points[1:]):
+                steps = max(abs(x1 - x0), abs(y1 - y0), 1)
+                for step in range(steps + 1):
+                    x, y = round(x0 + (x1 - x0) * step / steps), round(y0 + (y1 - y0) * step / steps)
+                    for column in ((x, width - 1 - x) if symmetric else (x,)):
+                        if 2 <= column < width - 2 and 2 <= y < height - 2:
+                            amounts[y][column] = min(amounts[y][column], 0) - 36
+                            if y + 1 < height - 1:
+                                amounts[y + 1][column] += 15
+
+        if groove and self.width >= 4 and self.height >= 4:
+            half = width // 2 if symmetric else width
+            kind = choice.randrange(4)
+            level = round(height * choice.uniform(0.3, 0.65))
+            if kind == 0:
+                cut([(2, level), (half // 2, level), (min(half - 2, half // 2 + 3), level + 3), (half - 2, level + 3)])
+            elif kind == 1:
+                cut([(half // 2, 2), (half // 2, level), (half - 2, min(height - 3, level + half // 2))])
+            elif kind == 2:
+                cut([(3, height - 5), (3 + (half - 6) // 3, level), (half - 3, level)])
+            else:
+                cut([(2, level), (half - 2, level)])
+                cut([(half // 2, level), (half // 2, height - 3)])
+            for x, y in ((4, 4), (4, height - 5)):
+                for column in ((x, width - 1 - x)):
+                    if 0 < y < height - 1 and 0 < column < width - 1 and not lights[column, y][3]:
+                        amounts[y][column] -= 48
+                        amounts[y - 1][column] += 26
+        # Lo smalto consumato sugli spigoli
+        for _ in range((width + height) // 14 if wear else 0):
+            x = choice.randrange(width)
+            y = choice.choice((0, 1, height - 1))
+            for step in range(choice.randrange(1, 4)):
+                if x + step < width:
+                    amounts[y][x + step] += 22
+        for y in range(height):
+            for x in range(width):
+                if not lights[x, y][3]:
+                    image.putpixel((left + x, top + y), (*shade(source[x, y], amounts[y][x]), 255))
+
+    def polygon(self, points, color, glow=False):
+        """Poligono con coordinate in unità del modello, disegnato alla risoluzione piena."""
+        density = self.texture.density
+        spots = [((self.x + x) * density, (self.y + y) * density) for x, y in points]
+        ImageDraw.Draw(self.texture.image).polygon(spots, fill=(*color[:3], 255))
+        ImageDraw.Draw(self.texture.glow).polygon(spots, fill=(*color[:3], 255) if glow else (0, 0, 0, 0))
+
+    def stroke(self, points, color, width=1, glow=False):
+        density = self.texture.density
+        spots = [((self.x + x) * density, (self.y + y) * density) for x, y in points]
+        ImageDraw.Draw(self.texture.image).line(spots, fill=(*color[:3], 255), width=width, joint="curve")
+        if glow:
+            ImageDraw.Draw(self.texture.glow).line(spots, fill=(*color[:3], 255), width=width, joint="curve")
+
     def pixel(self, x, y, color, glow=False):
         """Un solo pixel alla risoluzione piena, per i dettagli più fini: ragnatele, cuciture, vene."""
         density = self.texture.density
@@ -145,11 +233,11 @@ class Face:
 
 
 class Texture:
-    def __init__(self, seed, size=TEXTURE_SIZE):
+    def __init__(self, seed, size=TEXTURE_SIZE, density=DENSITY):
         self.size = size
-        self.density = DENSITY
-        self.image = Image.new("RGBA", (size * DENSITY, size * DENSITY))
-        self.glow = Image.new("RGBA", (size * DENSITY, size * DENSITY))
+        self.density = density
+        self.image = Image.new("RGBA", (size * density, size * density))
+        self.glow = Image.new("RGBA", (size * density, size * density))
         self.random = random.Random(seed)
         self.cursor = [0, 0]
         self.shelf = 0
@@ -167,9 +255,9 @@ class Texture:
 
 
 class Model:
-    def __init__(self, name, seed, size=TEXTURE_SIZE):
+    def __init__(self, name, seed, size=TEXTURE_SIZE, density=DENSITY):
         self.name = name
-        self.texture = Texture(seed, size)
+        self.texture = Texture(seed, size, density)
         self.bones = []
 
     def bone(self, name, pivot, parent=None, rotation=None):
@@ -181,8 +269,8 @@ class Model:
         self.bones.append(bone)
         return bone
 
-    def cube(self, bone, origin, size, base, inflate=0.0, style="metal", details=None, fine=None):
-        """details e fine ricevono le facce front, back, right, left, top, bottom; fine disegna dopo le rifiniture."""
+    def cube(self, bone, origin, size, base, inflate=0.0, style="metal", details=None, fine=None, smooth=False):
+        """details e fine ricevono le facce front, back, right, left, top, bottom; fine disegna dopo le rifiniture; smooth toglie scanalature e graffi."""
         width, height, depth = size
         u, v = self.texture.allocate(2 * (width + depth), height + depth)
         faces = {
@@ -197,8 +285,12 @@ class Model:
             getattr(face, style)(base)
         if details:
             details(faces)
-        for face in faces.values():
-            face.detail(rivets=style == "metal")
+        centered = abs(origin[0] + width / 2) < 0.01
+        for side, face in faces.items():
+            if self.texture.density > DENSITY and style == "metal":
+                face.plate(groove=not smooth, wear=not smooth, symmetric=centered and side in ("front", "back", "top"))
+            else:
+                face.detail(rivets=style == "metal")
         if fine:
             fine(faces)
         cube = {"origin": origin, "size": size, "uv": [u, v]}
@@ -236,6 +328,11 @@ def save_image(image, path):
     target = ASSETS / path
     target.parent.mkdir(parents=True, exist_ok=True)
     image.save(target)
+    if path.startswith("textures/effect/"):
+        # La versione per i disegni luminosi: la forma sta nei colori e non nella trasparenza, che gli shader pack ignorano
+        alpha = image.getchannel("A")
+        shine = Image.merge("RGB", [ImageChops.multiply(channel, alpha) for channel in image.split()[:3]])
+        shine.save(target.with_name(target.stem + "_glow.png"))
 
 
 def limbs(model, bone_name, left_name, pivot, build, joint=None, jet=None):

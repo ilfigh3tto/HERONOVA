@@ -1,6 +1,7 @@
 package com.legacyheroes.network;
 
 import com.legacyheroes.client.screen.BifrostScreen;
+import com.legacyheroes.client.screen.PortalScreen;
 import com.legacyheroes.hero.BifrostPlace;
 import java.util.List;
 import java.util.function.Supplier;
@@ -22,7 +23,15 @@ public record BifrostScreenPacket(List<ResourceLocation> dimensions, List<Bifros
         return new BifrostScreenPacket(buffer.readList(FriendlyByteBuf::readResourceLocation), buffer.readList(BifrostPlace::read), buffer.readBoolean());
     }
 
+    private void open() {
+        if (portal) {
+            PortalScreen.show(this);
+        } else {
+            BifrostScreen.show(this);
+        }
+    }
+
     public void handle(Supplier<NetworkEvent.Context> context) {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> BifrostScreen.show(this));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> open());
     }
 }

@@ -9,6 +9,7 @@ import com.legacyheroes.client.anim.HeroMotion;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import java.util.List;
 import java.util.function.UnaryOperator;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -21,6 +22,8 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -173,7 +176,7 @@ public class SuitGantryRenderer implements BlockEntityRenderer<SuitGantryBlockEn
                 arm(poseStack, buffers, outlet, rig.tips[arm], HeroMotion.smooth(extension), state, light, time, arm);
             }
         }
-        lights(poseStack, buffers, time, activity, animation, wearer, center, partialTick);
+        lights(gantry, poseStack, buffers, time, activity, animation, wearer, center, partialTick);
         poseStack.popPose();
     }
 
@@ -199,7 +202,7 @@ public class SuitGantryRenderer implements BlockEntityRenderer<SuitGantryBlockEn
         dark.vertex(matrix, outlet.x - half, y, outlet.z + depth).color(6, 9, 13, 255).endVertex();
         dark.vertex(matrix, outlet.x + half, y, outlet.z + depth).color(6, 9, 13, 255).endVertex();
         dark.vertex(matrix, outlet.x + half, y, outlet.z - depth).color(6, 9, 13, 255).endVertex();
-        EffectTypes.ring(buffers.getBuffer(EffectTypes.GLOW), new Matrix4f(matrix).translate(outlet.x, 0.0F, outlet.z),
+        EffectTypes.ring(EffectTypes.glow(buffers), new Matrix4f(matrix).translate(outlet.x, 0.0F, outlet.z),
                 0.012F, 0.5F * size, 0.05F, CYAN, 0.6F * open);
     }
 
@@ -274,7 +277,7 @@ public class SuitGantryRenderer implements BlockEntityRenderer<SuitGantryBlockEn
         poseStack.popPose();
 
         // Anello di stato sul polso: azzurro in movimento, ambra mentre lavora
-        VertexConsumer glow = buffers.getBuffer(EffectTypes.GLOW);
+        VertexConsumer glow = EffectTypes.glow(buffers);
         EffectTypes.ring(glow, new Matrix4f(matrix).translate(0.0F, -0.11F, 0.0F), 0.0F, 0.1F, 0.025F, working ? WELD : CYAN, 0.9F);
         if (working && tool) {
             // La saldatura: un lampo irregolare proprio sulla punta
@@ -308,19 +311,25 @@ public class SuitGantryRenderer implements BlockEntityRenderer<SuitGantryBlockEn
 
     // ------------------------------------------------------------ Luci
 
-    private static void lights(PoseStack poseStack, MultiBufferSource buffers, float time, float activity,
+    private static void lights(SuitGantryBlockEntity gantry, PoseStack poseStack, MultiBufferSource buffers, float time, float activity,
                                AssemblyAnimations.Animation animation, LivingEntity wearer, Vec3 center, float partialTick) {
-        VertexConsumer consumer = buffers.getBuffer(EffectTypes.GLOW);
+        VertexConsumer consumer = EffectTypes.glow(buffers);
         Matrix4f matrix = poseStack.last().pose();
         float pulse = 0.5F + 0.5F * Mth.sin(time * 0.08F);
         float strength = 0.25F + 0.2F * pulse + 0.5F * activity;
-        EffectTypes.ring(consumer, matrix, 0.012F, 0.44F, 0.06F, CYAN, strength);
-        EffectTypes.ring(consumer, matrix, 0.014F, 0.72F, 0.025F, CYAN, strength * 0.6F);
-        Matrix4f turning = new Matrix4f(matrix).rotateY(time * 0.03F);
-        for (int i = 0; i < 6; i++) {
-            float angle = Mth.TWO_PI * i / 6.0F;
-            EffectTypes.disc(consumer, new Matrix4f(turning).translate(Mth.cos(angle) * 0.58F, 0.0F, Mth.sin(angle) * 0.58F),
-                    0.016F, 0.07F, CYAN, 0.35F + 0.5F * activity);
+        List<Direction> links = Direction.Plane.HORIZONTAL.stream()
+                .filter(direction -> SuitGantryBlock.isLinked(gantry.getLevel(), gantry.getBlockPos(), direction)).toList();
+        if (links.isEmpty()) {
+            EffectTypes.ring(consumer, matrix, 0.012F, 0.44F, 0.06F, CYAN, strength);
+            EffectTypes.ring(consumer, matrix, 0.014F, 0.72F, 0.025F, CYAN, strength * 0.6F);
+            Matrix4f turning = new Matrix4f(matrix).rotateY(time * 0.03F);
+            for (int i = 0; i < 6; i++) {
+                float angle = Mth.TWO_PI * i / 6.0F;
+                EffectTypes.disc(consumer, new Matrix4f(turning).translate(Mth.cos(angle) * 0.58F, 0.0F, Mth.sin(angle) * 0.58F),
+                        0.016F, 0.07F, CYAN, 0.35F + 0.5F * activity);
+            }
+        } else {
+            runway(consumer, matrix, links, time, gantry.getBlockPos(), strength, activity);
         }
         if (animation == null || animation.isPaused()) {
             return;
@@ -338,6 +347,51 @@ public class SuitGantryRenderer implements BlockEntityRenderer<SuitGantryBlockEn
             EffectTypes.ring(consumer, body, height, 0.62F, 0.05F, CYAN, 0.9F);
             EffectTypes.disc(consumer, body, height, 0.62F, CYAN, 0.22F);
         }
+    }
+
+    /** Due binari di luce che attraversano tutti i moduli, percorsi da impulsi che corrono verso chi viene vestito. */
+    private static void runway(VertexConsumer consumer, Matrix4f matrix, List<Direction> links, float time, BlockPos pos, float strength, float activity) {
+        boolean alongX = links.get(0).getAxis() == Direction.Axis.X;
+        float from = links.contains(Direction.NORTH) || links.contains(Direction.WEST) ? -1.5F : 0.0F;
+        float to = links.contains(Direction.SOUTH) || links.contains(Direction.EAST) ? 1.5F : 0.0F;
+        Matrix4f lane = new Matrix4f(matrix);
+        if (alongX) {
+            lane.rotateY(Mth.HALF_PI);
+            float swap = from;
+            from = -to;
+            to = -swap;
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            strip(consumer, lane, side * 0.72F, from, to, 0.035F, strength * 0.8F);
+            float along = (alongX ? pos.getX() : pos.getZ()) * (alongX ? -1.0F : 1.0F);
+            for (float z = from + 0.125F; z < to; z += 0.25F) {
+                float wave = 0.5F + 0.5F * Mth.sin((along + z) * 1.6F - time * 0.16F);
+                EffectTypes.disc(consumer, new Matrix4f(lane).translate(side * 0.58F, 0.0F, z), 0.016F, 0.05F, CYAN, (0.12F + 0.75F * wave * wave * wave) * (0.5F + 0.5F * activity));
+            }
+        }
+        if (from == 0.0F || to == 0.0F) {
+            // L'estremità libera della corsia, a mezzo cerchio
+            float turn = from == 0.0F ? Mth.PI : 0.0F;
+            for (int i = 0; i < 18; i++) {
+                float first = turn + Mth.PI * i / 18.0F;
+                float second = turn + Mth.PI * (i + 1) / 18.0F;
+                arc(consumer, lane, 0.70F, 0.74F, first, second, strength * 0.8F);
+            }
+        }
+    }
+
+    private static void strip(VertexConsumer consumer, Matrix4f matrix, float x, float from, float to, float width, float alpha) {
+        EffectTypes.vertex(consumer, matrix, x - width, 0.014F, from, CYAN, alpha);
+        EffectTypes.vertex(consumer, matrix, x - width, 0.014F, to, CYAN, alpha);
+        EffectTypes.vertex(consumer, matrix, x + width, 0.014F, to, CYAN, alpha);
+        EffectTypes.vertex(consumer, matrix, x + width, 0.014F, from, CYAN, alpha);
+    }
+
+    private static void arc(VertexConsumer consumer, Matrix4f matrix, float inner, float outer, float from, float to, float alpha) {
+        EffectTypes.vertex(consumer, matrix, Mth.cos(from) * inner, 0.014F, Mth.sin(from) * inner, CYAN, alpha);
+        EffectTypes.vertex(consumer, matrix, Mth.cos(to) * inner, 0.014F, Mth.sin(to) * inner, CYAN, alpha);
+        EffectTypes.vertex(consumer, matrix, Mth.cos(to) * outer, 0.014F, Mth.sin(to) * outer, CYAN, alpha);
+        EffectTypes.vertex(consumer, matrix, Mth.cos(from) * outer, 0.014F, Mth.sin(from) * outer, CYAN, alpha);
     }
 
     private static float sweep(float age, float start, float length) {

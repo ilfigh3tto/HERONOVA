@@ -73,6 +73,7 @@ public class SuitCapsuleItem extends Item implements PoweredItem {
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         MarkArmorItem.appendEnergy(stack, tooltip);
+        MarkArmorItem.appendDeployment(mark, tooltip);
         tooltip.add(Component.translatable("tooltip.legacyheroes.capsule").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal(mark.film()).withStyle(ChatFormatting.DARK_GRAY));
     }

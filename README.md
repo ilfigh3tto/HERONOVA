@@ -26,18 +26,22 @@ In basso a destra compaiono le icone dei poteri con il tasto da premere:
 |---|---|---|---|---|---|
 | **R + sinistro** | Repulsore | Saetta | Ragnatela | Dardo mistico | Pugno |
 | **R + destro** | Repulsore pesante | Fulmine dal cielo | Strattone | Esplosione mistica | Battito di mani |
-| **Z** | Potere della Mark | Tuono a terra | Dondolio (tieni premuto) | Scudo dei Serafini | Spacca |
-| **X** | Potere della Mark | Lancia / richiama l'arma | Slancio | Fasce di Cyttorak | Lancia un masso |
-| **C** | Unibeam | Tempesta | Granata di ragnatela | Immagini di Ikonn | Super salto |
+| **Z** | Potere della Mark | Schianto elettrico | Slancio | Scudo dei Serafini | Spacca |
+| **X** | Potere della Mark | Lancia / richiama l'arma | Granata | Fasce di Cyttorak | Lancia un masso |
+| **C** | Unibeam (tieni e rilascia) | Tempesta | Taser | Immagini di Ikonn | Dio gracile |
 | **V** | Visiera | Bifrost | Senso di ragno | Portale | Ruggito |
-| **B** | Metti / togli | Metti / togli | Metti / togli | Metti / togli | Trasformati / calmati |
+| **B** | Richiamo / rientro | — | — | — | — |
+| **K** | Riponi senza reattore | Metti / togli | Metti / togli | Metti / togli | Trasformati / calmati |
 | **N** | Esci e dai ordini | Forza di Odino | Raffica acrobatica | Gemma del Tempo | World Breaker |
 
-**Senza costume, B richiama l'ultimo che hai indossato.** Accovacciati + B apre la sala delle armature.
+**B** richiama la Mark selezionata solo dopo l'impianto del reattore. Accovacciati + B apre la sala delle armature.
+Con **K** cambi gli altri costumi. Le Mark da piattaforma richiedono sempre i bracci.
 Volo: doppio salto. Scatto: corsa mentre voli. Tieni premuto **Alt** per rileggere i nomi dei poteri.
 I tasti si cambiano in Opzioni > Comandi.
 
 ## Iron Man: da dove si comincia
+
+Clic destro per impiantare un reattore: prototipo della grotta, palladio miniaturizzato o nuovo elemento. I primi due aumentano la tossicità. La clorofilla la riduce e il nuovo elemento elimina il problema.
 
 1. **Mark I**: ferro e un Reattore Arc miniaturizzato, sul banco da lavoro. Si indossa a mano. Non vola: balza.
 2. **Reattore Arc**: brucia palladio e produce energia (FE). Mettilo accanto al **Fabbricatore Stark**.
@@ -49,8 +53,8 @@ I tasti si cambiano in Opzioni > Comandi.
 | **Piattaforma di vestizione** | Mark II, III, IV, VI | Si mettono e si tolgono **solo** con i bracci robotici, mai in volo |
 | Valigetta | Mark V | La valigetta nell'inventario |
 | Bracciali | Mark VII | I Bracciali di richiamo |
-| **Pilota automatico** | Mark VIII-XLI, XLIII, XLV-XLVII, XLIX | L'armatura arriva intera, si apre e ti chiude dentro. Con **N** ne esci e resta in piedi |
-| Impianti, a pezzi | Mark XLII | I pezzi arrivano in volo in ordine casuale, il casco per ultimo |
+| **Pilota automatico** | Mark VIII-XLI, XLV-XLVII, XLIX | L'armatura arriva intera, si apre e ti chiude dentro. Con **N** ne esci e resta in piedi |
+| Impianti, a pezzi | Mark XLII, XLIII | I pezzi arrivano in volo in ordine casuale, il casco per ultimo |
 | Lancio dall'orbita | Hulkbuster (XLIV, XLVIII) | Moduli dal cielo |
 | Naniti | Mark L, LXXXV | Il reattore a naniti nell'inventario |
 
@@ -63,7 +67,7 @@ L'armatura si ricarica vicino a un Reattore Arc acceso o riposta nella sala. Se 
 Cliccala per aprire il menu: ospita tre armature impilate. Appena ci sali i bracci ti vestono da soli con la **prima** o
 l'**ultima** armatura messa giù (o con nessuna: si sceglie nel menu); se ne indossi già una, te la tolgono. Se scendi a
 metà, il lavoro si ferma e **riprende da lì** quando risali. Più piattaforme affiancate e allineate diventano una
-**passerella**: cammini avanti e indietro mentre i bracci lavorano, più in fretta.
+**passerella** (3×3, 3×6, 3×9 o 3×12, sempre tre posti in totale): cammini avanti e indietro mentre i bracci lavorano, più in fretta.
 
 ![I bracci della piattaforma](anteprime/piattaforma.png)
 ![Il menu della piattaforma](anteprime/menu_piattaforma.png)
@@ -74,7 +78,7 @@ La **Teca per armature** è la casa di un'armatura. Cliccala per sceglierne una;
 gli ostacoli e ti raggiunge, e quando la togli ci ritorna. Uscendo con **N** l'armatura resta in piedi: di nuovo **N** (o
 clic destro su di lei) per ordinarle di venire, restare ferma, seguirti, difenderti o tornare a casa.
 
-![Le teche](anteprime/teche.png)
+![Avvicinamento, apertura e montaggio](anteprime/montaggio.png)
 
 ### Ogni pezzo funziona da solo
 
@@ -134,7 +138,7 @@ e l'HUD vuole il casco.
 | 40 «Shotgun» | pilota automatico | Repulsore | Repulsore pesante | Scatto supersonico, Laser rotante | Unibeam |
 | 41 «Bones» | pilota automatico | Repulsore | Repulsore pesante | Scatto supersonico, Micromissili a ricerca | Unibeam |
 | 42 «Prodigal Son» | impianti, a pezzi | Repulsore | Repulsore pesante | Micromissili a ricerca, Protocollo House Party | Unibeam |
-| 43 | pilota automatico | Repulsore | Repulsore pesante | Micromissili a ricerca, Sentinella | Unibeam |
+| 43 | impianti, a pezzi | Repulsore | Repulsore pesante | Micromissili a ricerca, Sentinella | Unibeam |
 | 44 «Hulkbuster» | lancio dall'orbita | Repulsore | Pugno potenziato | Colpo a terra, Raffica di pugni | Unibeam pesante |
 | 45 | pilota automatico | Repulsore | Repulsore pesante | Laser rotante, Sentinella | Unibeam |
 | 46 | pilota automatico | Repulsore | Repulsore pesante | Micromissili a ricerca, Laser rotante | Unibeam |
@@ -156,7 +160,7 @@ costume, **Mjolnir** e **Stormbreaker**. Thor è immune a fulmini e cadute.
 
 - **Forza di Odino (N)**: l'arma punta al cielo e i fulmini cadono sempre più fitti, finché diventano dorati e si
   scaricano tutt'intorno. Per 35 secondi i poteri fanno più danno e il fulmine colpisce in cinque punti. Con entrambe
-  le armi nell'inventario è ancora più forte.
+  le armi in mano è ancora più forte.
 - **Bifrost (V)**: scegli il mondo (Nether, End e quelli aggiunti da altre mod), una meta salvata o le coordinate esatte.
   "Quota: sul terreno" cerca da sola un posto sicuro.
 
@@ -165,7 +169,7 @@ costume, **Mjolnir** e **Stormbreaker**. Thor è immune a fulmini e cadute.
 
 ## Spider-Man
 
-Si comincia dal **Lanciaragnatele**; il resto del costume è di lana e filo. Tenendo premuto **Z** ci si appende al primo
+Si comincia dal **Lanciaragnatele**; il resto del costume è di lana e filo. Tenendo premuto **il tasto destro senza R** ci si appende al primo
 appiglio in alto e si dondola: lasciando il tasto si viene lanciati. Contro un muro, in avanti si sale e accovacciati si
 resta appesi.
 
@@ -173,17 +177,31 @@ resta appesi.
 
 ## Doctor Strange
 
-Servono l'**Anello a fionda** e l'**Occhio di Agamotto**. Il Mantello della Levitazione fa volare. Il portale (**V**) usa la
-stessa schermata del Bifrost e ci può passare chiunque, nemici compresi. La **Gemma del Tempo** ferma tutto per otto secondi.
+Servono l'**Anello a fionda** e l'**Occhio di Agamotto**. Il Mantello della Levitazione fa volare. Con **V** apri il mandala delle destinazioni e ripremendolo chiudi entrambi i portali. La coppia resta attiva fino a cinque minuti. Con **Maiusc + rotella** cambi bersaglio e con **Maiusc + V** lanci il portale. Senza shader, entro 48 blocchi vedi una ricostruzione della meta: terreno aggiornato ogni due secondi e fino a 24 creature o giocatori in movimento. La **Gemma del Tempo** ferma tutto per otto secondi.
 
-![Doctor Strange](anteprime/doctor_strange.png)
+Tieni premuto **G**, scegli il simbolo e digita la sequenza mostrata. Un errore interrompe il lancio.
+
+| Incantesimo | Sequenza | Incantesimo | Sequenza |
+|---|---|---|---|
+| Balthakk | WWSW | Fruste | ADADW |
+| Farfalle | ASSDW | Vento | DSAWD |
+| Faltine | SSADWW | Specchio | SAWD |
+| Passo astrale | WSWD | Nebbie | SASD |
+
+![Anteprima del portale](anteprime/portale.png)
 
 ## Hulk
 
-Il **Siero gamma** si usa una volta sola: da allora **B** ti trasforma e ti calma. La barra verde è la rabbia: cresce
+Il **Siero gamma** si usa una volta sola: da allora **K** ti trasforma e ti calma. Carica il salto con **Spazio**, corri per aumentare la distanza e rilascia. La barra verde è la rabbia: cresce
 colpendo e facendosi colpire, e quando finisce torni te stesso con i vestiti di prima.
 
 ![Hulk](anteprime/hulk.png)
+
+## Grafica e gioco in rete
+
+Client e server devono usare la stessa versione. Con Oculus e shader attivi il portale usa un vortice colorato e i naniti sono semplificati. Provato con BSL 10.1.10, Oculus 1.8.0 ed Embeddium 0.3.31; altri pacchetti possono dare risultati diversi.
+
+![Effetti con BSL](anteprime/shader.png)
 
 ## Per chi sviluppa
 

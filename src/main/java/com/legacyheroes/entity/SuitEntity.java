@@ -1,5 +1,6 @@
 package com.legacyheroes.entity;
 
+import com.legacyheroes.block.SuitCaseBlock;
 import com.legacyheroes.hero.HeroFlight;
 import com.legacyheroes.item.MarkArmorItem;
 import com.legacyheroes.item.SuitData;
@@ -7,10 +8,12 @@ import com.legacyheroes.mark.Mark;
 import com.legacyheroes.network.BeamStyle;
 import com.legacyheroes.registry.ModDamageTypes;
 import com.legacyheroes.registry.ModEntities;
+import com.legacyheroes.registry.ModSounds;
 import com.legacyheroes.suit.Hangar;
 import com.legacyheroes.suit.SuitAssembly;
 import com.legacyheroes.suit.SuitCommands;
 import com.legacyheroes.suit.SuitPieces;
+import com.legacyheroes.util.Velocity;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -36,6 +39,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -72,7 +76,12 @@ public class SuitEntity extends PathfinderMob implements OwnableEntity {
     private static final double SIGHT_RANGE = 24.0;
     private static final int FIRE_INTERVAL = 14;
     private static final float BEAM_DAMAGE = 7.0F;
-    private static final int OPENING_TICKS = 14;
+    private static final EntityDataAccessor<Boolean> DOCKED = SynchedEntityData.defineId(SuitEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final int OPENING_TICKS = 13;
+    /** Tempo che serve al vetro della teca per salire. */
+    private static final int DOOR_TICKS = 11;
+    private static final int LAUNCH_TICKS = 9;
+    private static final int RELEASE_TICKS = 11;
     /** Oltre questo tempo il viaggio finisce comunque: nessuna armatura resta incastrata. */
     private static final int MAX_TRIP_TICKS = 500;
     private static final int STUCK_TICKS = 50;
@@ -86,6 +95,15 @@ public class SuitEntity extends PathfinderMob implements OwnableEntity {
     private double lastDistance;
     private Vec3 skyExit;
     private Path route;
+    private Stage stage = Stage.CRUISE;
+    private int stageTicks;
+    /** Solo sul client: inclinazione in volo, virata e quanto è dentro la teca. */
+    public float tilt;
+    public float tiltOld;
+    public float bank;
+    public float bankOld;
+    public float docked;
+    public float dockedOld;
 
     public SuitEntity(EntityType<? extends SuitEntity> type, Level level) {
         super(type, level);
@@ -132,6 +150,7 @@ public class SuitEntity extends PathfinderMob implements OwnableEntity {
         entityData.define(OWNER, Optional.empty());
         entityData.define(ORDER, Order.STAY.ordinal());
         entityData.define(OPEN, false);
+        entityData.define(DOCKED, false);
     }
 
     @Override
@@ -157,6 +176,9 @@ public class SuitEntity extends PathfinderMob implements OwnableEntity {
         entityData.set(ORDER, order.ordinal());
         tripTicks = 0;
         stuckTicks = 0;
+        if (stage != Stage.DOCKED && stage != Stage.RELEASE) {
+            enter(onGround() ? Stage.LAUNCH : Stage.CRUISE);
+        }
         skyExit = null;
         getNavigation().stop();
         setTarget(null);
@@ -206,6 +228,9 @@ public class SuitEntity extends PathfinderMob implements OwnableEntity {
 
     // ------------------------------------------------------------ Comportamento
 
+    /** Le tappe di un viaggio: esce dalla teca, decolla, vola, si posa davanti al pilota e lo avvolge; o il contrario. */
+    private enum Stage { DOCKED, GLIDE_OUT, LAUNCH, CRUISE, STATION, WRAP, RELEASE, ALIGN, GLIDE_IN }
+
     @Override
     public void tick() {
         super.tick();
@@ -215,14 +240,39 @@ public class SuitEntity extends PathfinderMob implements OwnableEntity {
                 refreshDimensions();
             }
             openAmountOld = openAmount;
-            openAmount = Mth.clamp(openAmount + (isOpen() ? 0.11F : -0.11F), 0.0F, 1.0F);
+            openAmount = Mth.clamp(openAmount + (isOpen() ? 0.085F : -0.1F), 0.0F, 1.0F);
+            animateFlight();
         }
+    }
+
+    /** L'inclinazione segue la velocità con dolcezza, invece di scattare a ogni aggiornamento. */
+    private void animateFlight() {
+        tiltOld = tilt;
+        bankOld = bank;
+        dockedOld = docked;
+        Vec3 moved = position().subtract(xo, yo, zo);
+        double forward = moved.dot(Vec3.directionFromRotation(0.0F, yBodyRot));
+        float wanted = isAirborne() ? Mth.clamp((float) forward * 1.5F, -0.25F, 1.0F) : 0.0F;
+        tilt += (wanted - tilt) * 0.22F;
+        float turn = Mth.clamp(Mth.wrapDegrees(yBodyRot - yBodyRotO) * 3.0F, -40.0F, 40.0F);
+        bank += ((isAirborne() ? turn : 0.0F) * Math.max(0.0F, tilt) - bank) * 0.2F;
+        docked += ((entityData.get(DOCKED) ? 1.0F : 0.0F) - docked) * 0.25F;
+    }
+
+    /** true se i propulsori sono accesi, anche mentre galleggia ferma a mezz'aria. */
+    public boolean isHovering() {
+        return isAirborne() && !entityData.get(DOCKED);
     }
 
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
         ServerPlayer owner = onlineOwner();
+        stageTicks++;
+        if (stage == Stage.RELEASE) {
+            release(owner);
+            return;
+        }
         if (isOpen() && ++openTicks > OPENING_TICKS && order() != Order.COME) {
             setOpen(false);
         }
@@ -243,8 +293,41 @@ public class SuitEntity extends PathfinderMob implements OwnableEntity {
         }
     }
 
+    private void enter(Stage next) {
+        stage = next;
+        stageTicks = 0;
+        entityData.set(DOCKED, next == Stage.DOCKED || next == Stage.GLIDE_IN);
+    }
+
+    /** Parte dall'interno della teca: prima deve aprirsi il vetro. */
+    public void startInCase() {
+        enter(Stage.DOCKED);
+    }
+
+    /** Il pilota è appena uscito: l'armatura si apre alle sue spalle e lo lascia andare. */
+    public void startRelease(ServerPlayer pilot) {
+        enter(Stage.RELEASE);
+        setOpen(true);
+        setNoGravity(true);
+    }
+
+    private void release(ServerPlayer pilot) {
+        setDeltaMovement(Vec3.ZERO);
+        if (stageTicks == RELEASE_TICKS && pilot != null) {
+            Vec3 back = Vec3.directionFromRotation(0.0F, yBodyRot + 180.0F);
+            pilot.setDeltaMovement(back.x * 0.55, 0.12, back.z * 0.55);
+            pilot.hurtMarked = true;
+        }
+        if (stageTicks > RELEASE_TICKS + 8) {
+            openTicks = OPENING_TICKS - 4;
+            setNoGravity(order() == Order.HOME);
+            enter(onGround() || order() != Order.HOME ? Stage.LAUNCH : Stage.CRUISE);
+        }
+    }
+
     /** In piedi, ferma e vigile. */
     private void rest() {
+        noPhysics = false;
         setNoGravity(false);
         setDeltaMovement(getDeltaMovement().multiply(0.4, 1.0, 0.4));
     }
@@ -253,7 +336,7 @@ public class SuitEntity extends PathfinderMob implements OwnableEntity {
         double distance = distanceTo(owner);
         if (distance > 4.5) {
             setNoGravity(true);
-            fly(owner.position().add(0.0, HeroFlight.isFlying(owner) ? 0.0 : 0.3, 0.0), distance > 16.0 ? 2.2 : 1.3);
+            fly(owner.position().add(0.0, HeroFlight.isFlying(owner) ? 0.0 : 0.3, 0.0), distance > 16.0 ? 2.2 : 1.3, false);
             if (distance > 60.0) {
                 moveTo(owner.getX(), owner.getY() + 12.0, owner.getZ());
             }
@@ -261,7 +344,9 @@ public class SuitEntity extends PathfinderMob implements OwnableEntity {
             getNavigation().stop();
             rest();
         }
-        lookAt(owner, 20.0F, 20.0F);
+        if (distance < 8.0) {
+            lookAt(owner, 20.0F, 20.0F);
+        }
     }
 
     private void defend(ServerPlayer owner) {
@@ -273,13 +358,13 @@ public class SuitEntity extends PathfinderMob implements OwnableEntity {
         }
         setNoGravity(true);
         double angle = tickCount * 0.03 + getId();
-        fly(enemy.position().add(Math.cos(angle) * 6.0, 2.5, Math.sin(angle) * 6.0), 1.5);
+        fly(enemy.position().add(Math.cos(angle) * 6.0, 2.5, Math.sin(angle) * 6.0), 1.5, false);
         lookAt(enemy, 40.0F, 40.0F);
         if (tickCount % FIRE_INTERVAL == 0 && hasLineOfSight(enemy) && SuitData.consumeEnergy(getItemBySlot(EquipmentSlot.CHEST), 3_000)) {
             Mark mark = mark();
             enemy.hurt(ModDamageTypes.source(level(), ModDamageTypes.ENERGY_BEAM, this, owner), BEAM_DAMAGE * (mark == null ? 1.0F : mark.power()));
             BeamStyle.REPULSOR.send((ServerLevel) level(), getEyePosition().add(0.0, -0.35, 0.0), enemy.getBoundingBox().getCenter());
-            playSound(SoundEvents.FIREWORK_ROCKET_BLAST, 0.6F, 1.8F);
+            playSound(ModSounds.REPULSOR.get(), 0.7F, 1.2F);
         }
     }
 
@@ -288,6 +373,9 @@ public class SuitEntity extends PathfinderMob implements OwnableEntity {
             if (isValidEnemy(owner, candidate)) {
                 return candidate;
             }
+        }
+        if (tickCount % 5 != 0 && isValidEnemy(owner, getTarget())) {
+            return getTarget();
         }
         return level().getEntitiesOfClass(Mob.class, owner.getBoundingBox().inflate(SIGHT_RANGE),
                         mob -> mob instanceof Enemy && isValidEnemy(owner, mob) && hasLineOfSight(mob))
@@ -301,14 +389,21 @@ public class SuitEntity extends PathfinderMob implements OwnableEntity {
                 && entity.level() == level() && entity.distanceTo(owner) <= SIGHT_RANGE * 1.5;
     }
 
-    /** Segue un percorso fra gli ostacoli; se è bloccata a lungo attraversa quello che ha davanti. */
-    private void fly(Vec3 destination, double speed) {
+    // ------------------------------------------------------------ Volo
+
+    /**
+     * Vola verso la meta aggirando gli ostacoli; se è bloccata a lungo attraversa quello che ha davanti.
+     *
+     * @param arching da lontano prende quota e scende solo alla fine, invece di sfiorare il terreno
+     */
+    private void fly(Vec3 destination, double speed, boolean arching) {
         double distance = position().distanceTo(destination);
+        double horizontal = destination.subtract(position()).horizontalDistance();
         stuckTicks = distance > lastDistance - 0.02 ? stuckTicks + 1 : Math.max(0, stuckTicks - 2);
         lastDistance = distance;
         noPhysics = stuckTicks > STUCK_TICKS;
-        Vec3 heading = destination;
-        if (!noPhysics && !isWayClear(destination)) {
+        Vec3 heading = arching && horizontal > 5.0 ? destination.add(0.0, Math.min(6.0, horizontal * 0.4), 0.0) : destination;
+        if (!noPhysics && !isWayClear(heading)) {
             if (route == null || tickCount % 12 == 0) {
                 route = getNavigation().createPath(BlockPos.containing(destination), 1);
             }
@@ -318,14 +413,18 @@ public class SuitEntity extends PathfinderMob implements OwnableEntity {
             route = null;
         }
         Vec3 direction = heading.subtract(position());
-        double push = Math.min(0.22 * speed, heading == destination ? direction.length() * 0.08 : 0.22 * speed);
+        double push = Math.min(0.22 * speed, distance < 3.0 ? direction.length() * 0.09 : 0.22 * speed);
         setDeltaMovement(getDeltaMovement().scale(0.8).add(direction.normalize().scale(push)));
         if (getDeltaMovement().horizontalDistanceSqr() > 0.01) {
             float yaw = (float) Math.toDegrees(Math.atan2(-getDeltaMovement().x, getDeltaMovement().z));
-            setYRot(Mth.rotLerp(0.35F, getYRot(), yaw));
-            setYBodyRot(getYRot());
-            setYHeadRot(getYRot());
+            face(yaw, 0.3F);
         }
+    }
+
+    private void face(float yaw, float amount) {
+        setYRot(Mth.rotLerp(amount, getYRot(), yaw));
+        setYBodyRot(getYRot());
+        setYHeadRot(getYRot());
     }
 
     /** Il punto più lontano del percorso che si può raggiungere in linea retta: così gli angoli si tagliano invece di seguirli a scatti. */
@@ -360,38 +459,99 @@ public class SuitEntity extends PathfinderMob implements OwnableEntity {
         return true;
     }
 
-    /** Raggiunge il pilota alle spalle, si apre e si chiude su di lui. */
-    private void come(ServerPlayer owner) {
+    /** Decollo in verticale: i propulsori si accendono, le gambe si staccano da terra e poi si parte. */
+    private void launch() {
         setNoGravity(true);
-        Vec3 back = Vec3.directionFromRotation(0.0F, owner.yBodyRot).scale(-0.9 * getBbWidth() / 0.6);
-        Vec3 station = owner.position().add(back);
-        double distance = position().distanceTo(station);
-        if (++tripTicks > MAX_TRIP_TICKS) {
-            moveTo(station.x, station.y, station.z, owner.yBodyRot, 0.0F);
-            distance = 0.0;
-        }
-        if (distance > 1.0) {
-            openTicks = 0;
-            if (isOpen()) {
-                setOpen(false);
-            }
-            fly(station, distance > 12.0 ? 2.6 : 1.6);
-            return;
-        }
         noPhysics = false;
-        getNavigation().stop();
-        setDeltaMovement(station.subtract(position()).scale(0.35).add(owner.getDeltaMovement().multiply(0.6, 0.0, 0.6)));
-        setYRot(owner.yBodyRot);
-        setYBodyRot(owner.yBodyRot);
-        setYHeadRot(owner.yBodyRot);
-        if (!isOpen()) {
-            setOpen(true);
-        } else if (openTicks >= OPENING_TICKS) {
-            enter(owner);
+        setDeltaMovement(0.0, Math.min(0.42, 0.05 * stageTicks), 0.0);
+        if (stageTicks == 1) {
+            playSound(ModSounds.THRUSTER.get(), 0.7F, 1.3F);
+        }
+        if (stageTicks >= LAUNCH_TICKS) {
+            enter(Stage.CRUISE);
         }
     }
 
-    /** Il pilota entra: i pezzi passano dall'entità al giocatore. */
+    // ------------------------------------------------------------ Dalla teca al pilota
+
+    private SuitCaseBlock caseAt(BlockPos pos) {
+        return level().getBlockState(pos).getBlock() instanceof SuitCaseBlock block ? block : null;
+    }
+
+    /** Esce dalla teca, vola dal pilota, gli si posa davanti di spalle, si apre e lo avvolge. */
+    private void come(ServerPlayer owner) {
+        setNoGravity(true);
+        boolean falling = Velocity.ticksToImpact(owner) < 60.0;
+        if (++tripTicks > MAX_TRIP_TICKS && stage != Stage.WRAP) {
+            moveTo(owner.getX(), owner.getY(), owner.getZ(), owner.yBodyRot, 0.0F);
+            enter(Stage.WRAP);
+            setOpen(true);
+        }
+        Vec3 velocity = Velocity.of(owner);
+        Vec3 forward = Vec3.directionFromRotation(0.0F, owner.yBodyRot);
+        Vec3 station = owner.position().add(forward.scale(0.55 + getBbWidth() * 0.7));
+        switch (stage) {
+            case DOCKED -> {
+                // Il vetro si apre prima che si muova
+                noPhysics = true;
+                setDeltaMovement(Vec3.ZERO);
+                if (stageTicks >= DOOR_TICKS) {
+                    enter(Stage.GLIDE_OUT);
+                }
+            }
+            case GLIDE_OUT -> {
+                noPhysics = true;
+                Vec3 out = Vec3.directionFromRotation(0.0F, getYRot());
+                setDeltaMovement(out.x * 0.17, stageTicks < 6 ? 0.02 : 0.05, out.z * 0.17);
+                if (stageTicks >= 10) {
+                    enter(Stage.LAUNCH);
+                }
+            }
+            case LAUNCH, RELEASE -> launch();
+            case CRUISE, ALIGN, GLIDE_IN -> {
+                Vec3 ahead = station.add(velocity.scale(falling ? 5.0 : 2.0));
+                double distance = position().distanceTo(station);
+                if (distance < (falling ? 4.0 : 1.7)) {
+                    enter(Stage.STATION);
+                    getNavigation().stop();
+                } else {
+                    fly(ahead, falling ? 5.5 : distance > 12.0 ? 2.8 : 1.7, !falling);
+                    if (falling) {
+                        // Segue chi precipita alla sua stessa velocità
+                        setDeltaMovement(getDeltaMovement().add(0.0, velocity.y * 0.35, 0.0));
+                    }
+                }
+            }
+            case STATION -> {
+                noPhysics = true;
+                Vec3 offset = station.subtract(position());
+                setDeltaMovement(offset.scale(falling ? 0.7 : 0.3).add(velocity));
+                face(owner.yBodyRot, falling ? 0.7F : 0.35F);
+                if (offset.length() > 6.0) {
+                    enter(Stage.CRUISE);
+                    return;
+                }
+                boolean aligned = offset.length() < 0.35 && Math.abs(Mth.wrapDegrees(getYRot() - owner.yBodyRot)) < 25.0F;
+                if (!isOpen() && (aligned || falling || stageTicks > 16)) {
+                    openTicks = 0;
+                    setOpen(true);
+                } else if (isOpen() && ++openTicks >= (falling ? 4 : OPENING_TICKS)) {
+                    enter(Stage.WRAP);
+                }
+            }
+            case WRAP -> {
+                noPhysics = true;
+                Vec3 offset = owner.position().subtract(position());
+                setDeltaMovement(offset.scale(falling ? 0.8 : 0.34).add(velocity));
+                face(owner.yBodyRot, 0.6F);
+                if (offset.length() < 0.2 || stageTicks > 12) {
+                    enter(owner);
+                }
+            }
+        }
+    }
+
+    /** Il pilota è dentro: i pezzi passano dall'entità al giocatore e si richiudono su di lui. */
     public void enter(ServerPlayer owner) {
         Mark mark = mark();
         if (mark == null || SuitAssembly.isRunning(owner) || SuitPieces.wornMark(owner) != null || !isAlive()) {
@@ -408,29 +568,54 @@ public class SuitEntity extends PathfinderMob implements OwnableEntity {
         Mark mark = mark();
         GlobalPos home = mark == null ? null : Hangar.of(owner).home(mark.number());
         boolean reachable = home != null && home.dimension() == level().dimension() && level().isLoaded(home.pos())
-                && home.pos().getCenter().distanceTo(position()) < 160.0;
-        if (++tripTicks < OPENING_TICKS) {
-            // Lascia al pilota il tempo di allontanarsi
-            setDeltaMovement(getDeltaMovement().multiply(0.5, 0.5, 0.5));
+                && caseAt(home.pos()) != null && home.pos().getCenter().distanceTo(position()) < 160.0;
+        if (stage == Stage.LAUNCH || stage == Stage.DOCKED || stage == Stage.STATION || stage == Stage.WRAP) {
+            launch();
             return;
         }
         if (!reachable) {
             if (skyExit == null) {
                 skyExit = position().add(random.nextGaussian() * 12.0, 48.0, random.nextGaussian() * 12.0);
             }
-            fly(skyExit, 2.2);
-            if (tripTicks > 60) {
+            fly(skyExit, 2.2, false);
+            if (++tripTicks > 60) {
                 storeAndLeave();
             }
             return;
         }
-        Vec3 door = SuitCommands.caseFront(level(), home.pos());
-        double distance = position().distanceTo(door);
-        if (distance > 1.3 && tripTicks < MAX_TRIP_TICKS) {
-            fly(door, distance > 12.0 ? 2.4 : 1.3);
-        } else {
-            SuitCommands.openCase(level(), home.pos());
-            storeAndLeave();
+        float facing = level().getBlockState(home.pos()).getValue(SuitCaseBlock.FACING).toYRot();
+        Vec3 inside = Vec3.atBottomCenterOf(home.pos()).add(0.0, SuitCaseBlock.FLOOR, 0.0);
+        Vec3 door = inside.add(Vec3.directionFromRotation(0.0F, facing).scale(1.7)).add(0.0, 0.25, 0.0);
+        tripTicks++;
+        switch (stage) {
+            case ALIGN -> {
+                // Davanti al vetro si gira di spalle mentre la teca si apre
+                noPhysics = true;
+                setDeltaMovement(door.subtract(position()).scale(0.25));
+                face(facing, 0.25F);
+                if (stageTicks == 6) {
+                    SuitCommands.openCase(level(), home.pos());
+                }
+                if (stageTicks > 6 + DOOR_TICKS) {
+                    enter(Stage.GLIDE_IN);
+                }
+            }
+            case GLIDE_IN -> {
+                noPhysics = true;
+                setDeltaMovement(inside.subtract(position()).scale(0.2));
+                face(facing, 0.5F);
+                if (inside.distanceTo(position()) < 0.12 || stageTicks > 24) {
+                    storeAndLeave();
+                }
+            }
+            default -> {
+                double distance = position().distanceTo(door);
+                if (distance < 1.2 || tripTicks > MAX_TRIP_TICKS) {
+                    enter(Stage.ALIGN);
+                } else {
+                    fly(door, distance > 12.0 ? 2.6 : 1.5, true);
+                }
+            }
         }
     }
 
@@ -442,6 +627,16 @@ public class SuitEntity extends PathfinderMob implements OwnableEntity {
             Hangar.get(level.getServer()).bay(owner).store(mark, pieces(), level.getGameTime());
         }
         discard();
+    }
+
+    /** Non spinge e non si fa spingere: altrimenti sposterebbe il pilota mentre lo avvolge. */
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void doPush(Entity entity) {
     }
 
     // ------------------------------------------------------------ Interazione e danni

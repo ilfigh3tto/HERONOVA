@@ -102,15 +102,15 @@ public final class BifrostRenderer implements IGuiOverlay {
             float age = beam.age + event.getPartialTick();
             Matrix4f matrix = new Matrix4f(event.getPoseStack().last().pose()).translate((float) (beam.position.x - camera.x),
                     (float) (beam.position.y - camera.y), (float) (beam.position.z - camera.z));
-            drawRunes(buffers.getBuffer(EffectTypes.textured(RUNES)), matrix, age, beam.duration);
+            drawRunes(EffectTypes.sheet(buffers, RUNES), matrix, age, beam.duration);
             if (age < beam.duration) {
                 float strength = Math.min(1.0F, Math.min(age / 4.0F, (beam.duration - age) / 7.0F));
                 // Prima il velo colorato, poi la luce del nucleo
                 drawColumn(buffers.getBuffer(EffectTypes.VEIL), matrix, age, strength);
-                drawCore(buffers.getBuffer(EffectTypes.GLOW), matrix, age, strength);
+                drawCore(EffectTypes.glow(buffers), matrix, age, strength);
             }
         }
-        buffers.endBatch(EffectTypes.textured(RUNES));
+        buffers.endBatch(EffectTypes.sheetType(RUNES));
         buffers.endBatch(EffectTypes.VEIL);
         buffers.endBatch(EffectTypes.GLOW);
     }
@@ -184,7 +184,7 @@ public final class BifrostRenderer implements IGuiOverlay {
             strength *= 0.4F;
         }
         Matrix4f matrix = graphics.pose().last().pose();
-        VertexConsumer consumer = graphics.bufferSource().getBuffer(EffectTypes.GLOW);
+        VertexConsumer consumer = EffectTypes.glow(graphics.bufferSource());
         float centerX = width / 2.0F;
         float centerY = height / 2.0F;
         float reach = Mth.sqrt(centerX * centerX + centerY * centerY) * 1.1F;

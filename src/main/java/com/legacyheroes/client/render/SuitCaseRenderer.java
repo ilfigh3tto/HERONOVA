@@ -2,6 +2,7 @@ package com.legacyheroes.client.render;
 
 import com.legacyheroes.block.SuitCaseBlock;
 import com.legacyheroes.block.SuitCaseBlockEntity;
+import com.legacyheroes.client.anim.AssemblyAnimations;
 import com.legacyheroes.client.anim.HeroMotion;
 import com.legacyheroes.mark.Mark;
 import com.legacyheroes.mark.Marks;
@@ -52,14 +53,14 @@ public class SuitCaseRenderer implements BlockEntityRenderer<SuitCaseBlockEntity
         Matrix4f matrix = poseStack.last().pose();
 
         // Fari alla base e in cima, e un alone sul fondo
-        VertexConsumer glow = buffers.getBuffer(EffectTypes.GLOW);
+        VertexConsumer glow = EffectTypes.glow(buffers);
         float pulse = 0.85F + 0.15F * Mth.sin(time * 0.07F);
         EffectTypes.ring(glow, matrix, 0.195F, 0.3F, 0.05F, LIGHT, 0.75F * pulse);
         EffectTypes.disc(glow, matrix, 0.19F, 0.42F, LIGHT, 0.35F * pulse);
         EffectTypes.disc(glow, matrix, 1.83F, 0.4F, 0xFFFFFF, 0.5F * pulse);
         cone(glow, matrix, pulse);
 
-        Mark mark = suitCase.isPresent() ? Marks.get(suitCase.mark()) : null;
+        Mark mark = suitCase.isPresent() && !AssemblyAnimations.isExpectedAt(suitCase.getBlockPos()) ? Marks.get(suitCase.mark()) : null;
         LocalPlayer viewer = Minecraft.getInstance().player;
         if (mark != null && viewer != null) {
             float scale = 0.79F / mark.scale();

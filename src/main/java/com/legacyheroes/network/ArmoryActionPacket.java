@@ -39,7 +39,7 @@ public record ArmoryActionPacket(Action action, int mark, BlockPos pos) {
             }
         } else if (action == Action.ASSIGN) {
             SuitCommands.assignCase(player, selected, pos);
-        } else if (Hangar.of(player).hasImplants() || player.isCreative()) {
+        } else if (Hangar.of(player).hasImplants()) {
             SuitCommands.wear(player, selected);
         }
     }

@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -33,7 +34,8 @@ public final class PlayerPoseRenderer {
         float boost = motion.boost(event.getPartialTick());
         float hover = motion.hover(event.getPartialTick());
         boolean flying = HeroFlight.isFlying(player) || boost > 0.01F;
-        if (scale == 1.0F && !flying || !MODIFIED.add(player.getId())) {
+        float climb = motion.climb(event.getPartialTick());
+        if (scale == 1.0F && !flying && climb <= 0.01F || !MODIFIED.add(player.getId())) {
             return;
         }
         PoseStack poseStack = event.getPoseStack();
@@ -53,6 +55,14 @@ public final class PlayerPoseRenderer {
                 boost *= 0.45F;
             }
             layFlat(player, poseStack, event.getPartialTick(), boost, roll);
+        }
+        if (climb > 0.01F && motion.wall() != null) {
+            // Il corpo si gira verso la parete e ci si stende sopra
+            float bodyYaw = Mth.rotLerp(event.getPartialTick(), player.yBodyRotO, player.yBodyRot);
+            float turn = Mth.wrapDegrees(motion.wall().toYRot() - bodyYaw) * climb;
+            Vec3 towards = Vec3.atLowerCornerOf(motion.wall().getNormal());
+            poseStack.translate(towards.x * 0.12 * climb, 0.0, towards.z * 0.12 * climb);
+            poseStack.mulPose(Axis.YP.rotationDegrees(-turn));
         }
         poseStack.scale(scale, scale, scale);
     }

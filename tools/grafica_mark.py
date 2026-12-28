@@ -94,6 +94,46 @@ REACTORS = {
 }
 
 
+def regular(center, radius, sides, turn=-90.0):
+    return [(center + radius * math.cos(math.radians(turn + 360.0 * i / sides)), center + radius * math.sin(math.radians(turn + 360.0 * i / sides)))
+            for i in range(sides)]
+
+
+def draw_reactor(face, kind, size):
+    """Il reattore a piena risoluzione: alloggiamento, bobine, anello acceso e nucleo."""
+    middle = size / 2.0
+    casing, coil = (46, 52, 62), (150, 112, 70)
+    shapes = {
+        "circle": lambda radius: regular(middle, radius, 20),
+        "big": lambda radius: regular(middle, radius, 24),
+        "hexagon": lambda radius: regular(middle, radius, 6),
+        "pentagon": lambda radius: regular(middle, radius, 5, 90.0),
+        "triangle": lambda radius: [(middle - radius * 1.02, middle - radius * 0.74), (middle + radius * 1.02, middle - radius * 0.74), (middle, middle + radius * 1.0)],
+        "rounded": lambda radius: [(middle - radius, middle - radius * 0.8), (middle + radius, middle - radius * 0.8), (middle + radius * 0.8, middle + radius * 0.5), (middle, middle + radius), (middle - radius * 0.8, middle + radius * 0.5)],
+        "rect": lambda radius: [(middle - radius, middle - radius * 0.5), (middle + radius, middle - radius * 0.5), (middle + radius, middle + radius * 0.5), (middle - radius, middle + radius * 0.5)],
+        "thin_rect": lambda radius: [(middle - radius, middle - radius * 0.32), (middle + radius, middle - radius * 0.32), (middle + radius, middle + radius * 0.32), (middle - radius, middle + radius * 0.32)],
+    }
+    face.polygon(regular(middle, middle * 0.99, 20), casing)
+    if kind == "triple":
+        for x, y in ((0.32, 0.3), (0.68, 0.3), (0.5, 0.68)):
+            face.polygon([(size * x + dx * size * 0.17, size * y + dy * size * 0.17) for dx, dy in regular(0.0, 1.0, 10)], GLOW_EDGE, True)
+            face.polygon([(size * x + dx * size * 0.1, size * y + dy * size * 0.1) for dx, dy in regular(0.0, 1.0, 8)], WHITE, True)
+        return
+    shape = shapes[kind]
+    face.polygon(shape(middle * 0.86), GLOW_EDGE, True)
+    if kind in ("circle", "big"):
+        for i in range(10):
+            angle = math.radians(36 * i)
+            face.stroke([(middle + math.cos(angle) * middle * 0.56, middle + math.sin(angle) * middle * 0.56),
+                         (middle + math.cos(angle) * middle * 0.84, middle + math.sin(angle) * middle * 0.84)], coil)
+        face.polygon(shape(middle * 0.52), casing)
+        face.polygon(shape(middle * 0.44), GLOW, True)
+        face.polygon(shape(middle * 0.3), WHITE, True)
+    else:
+        face.polygon(shape(middle * 0.64), GLOW, True)
+        face.polygon(shape(middle * 0.4), WHITE, True)
+
+
 def helmet(model, look):
     head = model.bone("armorHead", [0, 24, 0])
     shell = look.secondary if look.has("red_helmet") else look.primary
@@ -141,26 +181,44 @@ def helmet(model, look):
 
     def mask(faces):
         front = faces["front"]
-        light = 1 if sum(look.face) < 700 else 0
         if look.has("mk1"):
             front.rect(1, 3, 6, 1, (18, 18, 20))
             for x in range(2, 6):
                 front.rect(x, 5, 1, 2, (28, 28, 30) if x % 2 else shade(look.face, -30))
             return
-        front.rect(0, 0, 8, 1, shade(look.face, 24 * light))
-        front.rect(3, 0, 2, 3, shade(look.face, 14 * light))
-        for start in (0, 5):
-            front.rect(start, 2, 3, 1, shade(look.face, -40))
-            front.rect(start, 3, 3, 1, GLOW, glow=True)
-        front.set(0, 3, shade(look.face, -60))
-        front.set(7, 3, shade(look.face, -60))
-        front.rect(0, 5, 1, 2, shade(look.face, -46))
-        front.rect(7, 5, 1, 2, shade(look.face, -46))
-        front.rect(3, 6, 2, 1, shade(look.face, -64))
         if look.has("nano", "smooth"):
-            front.rect(3, 0, 2, 2, look.primary)
+            front.rect(3, 0, 2, 1, look.primary)
 
-    model.cube(visor, [-4, 24, -5.5], [8, 8, 1], look.face, details=mask)
+    def features(faces):
+        """I tratti della maschera, a piena risoluzione: arcate, occhi inclinati, zigomi, fessura della bocca e mento."""
+        front = faces["front"]
+        if look.has("mk1"):
+            for x in (0.6, 7.4):
+                for y in (0.6, 7.4):
+                    front.polygon([(x - 0.2, y - 0.2), (x + 0.2, y - 0.2), (x + 0.2, y + 0.2), (x - 0.2, y + 0.2)], shade(look.face, -50))
+            return
+        deep, line, light = shade(look.face, -92), shade(look.face, -58), shade(look.face, 34)
+        for mirror in (False, True):
+            def at(*points):
+                return [(8 - x if mirror else x, y) for x, y in points]
+            # Tempia e arcata
+            front.stroke(at((0.4, 0.2), (1.3, 1.6), (0.3, 2.6)), line)
+            front.stroke(at((2.9, 0), (3.1, 1.7), (2.5, 2.5)), line)
+            front.polygon(at((0.25, 2.5), (3.35, 3.05), (3.35, 4.15), (0.6, 4.0), (0.25, 3.4)), deep)
+            front.polygon(at((0.6, 2.85), (3.05, 3.3), (3.05, 3.85), (0.9, 3.7)), GLOW, glow=True)
+            front.stroke(at((0.25, 2.25), (3.35, 2.8)), light)
+            # Zigomo, guancia e mascella
+            front.stroke(at((0.3, 4.6), (1.5, 5.1), (2.1, 6.4), (2.0, 7.9)), line)
+            front.polygon(at((0, 5.2), (0.7, 5.7), (1.1, 8), (0, 8)), shade(look.face, -40))
+        front.polygon([(2.8, 6.15), (5.2, 6.15), (4.9, 6.5), (3.1, 6.5)], deep)
+        front.stroke([(2.7, 7.0), (5.3, 7.0)], line)
+        front.stroke([(3.1, 6.7), (4.9, 6.7)], light)
+
+    model.cube(visor, [-4, 24, -5.5], [8, 8, 1], look.face, details=mask, fine=features, smooth=True)
+    if not look.has("mk1"):
+        # Arcata sopra gli occhi e mento che sporge: di profilo la maschera non è più una tavola
+        model.cube(visor, [-3.5, 29.55, -5.75], [7, 1, 1], shade(look.face, 6), inflate=-0.08, smooth=True)
+        model.cube(visor, [-2, 23.7, -5.95], [4, 1, 1], look.face, inflate=0.05, smooth=True)
 
 
 def torso(model, look):
@@ -223,7 +281,18 @@ def torso(model, look):
     reactor_z = chest_z - (0.95 if bulky else 0.6)
     if look.has("nano"):
         reactor_z = -3.0
-    model.cube(body, [-size / 2, 20.6 - size / 2, reactor_z], [size, size, 1], GUNMETAL, inflate=-0.12, details=reactor)
+    model.cube(body, [-size / 2, 20.6 - size / 2, reactor_z], [size, size, 1], GUNMETAL, inflate=-0.12, details=reactor,
+               fine=lambda faces: draw_reactor(faces["front"], look.reactor, size))
+
+    if not look.has("nano", "mk1", "bulky"):
+        # Addome a segmenti e piastre sui fianchi
+        for row, (width, y) in enumerate(((5, 16.2), (4, 14.5), (4, 12.9))):
+            model.cube(body, [-width / 2, y, -2.9], [width, 1, 1], shade(look.primary, -12 - 8 * row), inflate=0.12)
+        for x in (-5.0, 4.0):
+            model.cube(body, [x, 11.2, -1.5], [1, 3, 3], look.primary, inflate=0.05)
+        # Clavicole
+        for x in (-4, 1):
+            model.cube(body, [x, 22.3, -3.0], [3, 1, 1], look.secondary, inflate=0.15)
 
     def back_unit(faces):
         faces["back"].rect(1, 1, 4, 1, look.dark)
@@ -313,6 +382,10 @@ def arms(model, look):
                 around(faces, 1, 3, 2, 1, GLOW_EDGE, True)
 
         cube([-8, 12, -2], [4, 5, 4], look.primary, inflate=1.0 if bulky else 0.72, details=gauntlet, lower=True)
+        if not look.has("nano", "slim", "mk1", "forearm_pods", "blades"):
+            # Cresta sull'avambraccio e piastra sul bicipite
+            cube([-9.15, 12.8, -1], [1, 4, 2], look.secondary, inflate=-0.05, lower=True)
+            cube([-8.85, 18, -1], [1, 2, 2], look.sleeve)
         if look.has("forearm_pods"):
             cube([-9.6, 13, -1.5], [1, 4, 3], look.secondary, inflate=0.1, lower=True)
         if look.has("mk1"):
@@ -400,7 +473,7 @@ def hulkbuster(model, look):
 
     model.cube(body, [-4, 11, -2.5], [8, 7, 5], look.dark, inflate=0.8, details=belly)
     model.cube(body, [-6, 16, -4.5], [12, 9, 9], look.primary, inflate=0.25, details=chest)
-    model.cube(body, [-3, 17.5, -5.5], [6, 6, 1], GUNMETAL, details=core)
+    model.cube(body, [-3, 17.5, -5.5], [6, 6, 1], GUNMETAL, details=core, fine=lambda faces: draw_reactor(faces["front"], "big", 6))
     model.cube(body, [-5, 16, 4.6], [10, 9, 3], look.primary,
                details=lambda faces: [faces["back"].rect(x, 5, 2, 2, GLOW_EDGE, True) for x in (1, 7)])
     model.cube(body, [-5, 25, -1], [10, 2, 6], look.secondary)
@@ -453,7 +526,7 @@ def hulkbuster(model, look):
 def build_mark(mark):
     look = Look(mark)
     name = f"mark_{mark['number']}"
-    model = Model(name, mark["number"], 256 if look.has("hulkbuster", "bulky", "hunch") else 128)
+    model = Model(name, mark["number"], 256 if look.has("hulkbuster", "bulky", "hunch") else 128, density=4)
     if look.has("hulkbuster"):
         hulkbuster(model, look)
     else:
@@ -728,13 +801,6 @@ def ability_icons():
 
     # Thor
     art("lightning_strike")(lambda p: bolt(p))
-
-    @art("thunder_clap")
-    def _(p):
-        bolt(p, 5, 0, YELLOW, 0.62)
-        for radius in (5, 8.5):
-            p.arc(BLUE, 10, 14, radius, 0, 180, 1.4)
-        p.line(PALE, 1.4, (1, 13.5), (19, 13.5))
 
     @art("hammer")
     def _(p):
@@ -1017,42 +1083,74 @@ def stormbreaker():
     })
 
 
-def gantry():
-    """La pedana di vestizione: un disegno da 96x96 pixel ritagliato nei nove blocchi, più i bracci mobili."""
+GANTRY_LINKS = ((), ("south",), ("north",), ("north", "south"), ("east",), ("west",), ("east", "west"))
+
+
+def gantry_floor(north, south):
+    """Un modulo da 96x96 pixel lungo l'asse nord-sud. Sui lati uniti il bordo sparisce e la corsia prosegue."""
     steel, dark, yellow = (74, 82, 94), (38, 44, 53), (214, 164, 40)
+    single = not north and not south
     floor = Canvas(96, 96, 92, steel)
-    # Le strisce di sicurezza sono pezzi a parte: compaiono solo sui lati senza un'altra pedana accanto
-    edge = Canvas(32, 32, 96)
-    for x in range(32):
-        for y in range(32):
-            edge.set(x, y, shade(yellow if (x + y) // 4 % 2 == 0 else (30, 33, 39), edge.random.randint(-7, 7)))
-    edge.save("textures/block/suit_gantry_edge.png")
-    # Piastre e bulloni
+    # Le ombre ai bordi del foglio farebbero vedere la giunta fra un modulo e l'altro
+    for y in (*range(0, 3), *range(93, 96)):
+        for x in range(96):
+            floor.set(x, y, shade(steel, floor.random.randint(-4, 4)))
     for line in (32, 63):
         for start in (6, 66):
             floor.rect(start, line, 24, 1, shade(steel, -40))
             floor.rect(start, line + 1, 24, 1, shade(steel, 20))
-            floor.rect(line, start, 1, 24, shade(steel, -40))
-            floor.rect(line + 1, start, 1, 24, shade(steel, 20))
-    for x in (9, 38, 57, 86):
+        if single:
+            for start in (6, 66):
+                floor.rect(line, start, 1, 24, shade(steel, -40))
+                floor.rect(line + 1, start, 1, 24, shade(steel, 20))
+    for x in (9, 86):
         for y in (9, 38, 57, 86):
             floor.rect(x, y, 2, 2, shade(steel, -50))
             floor.set(x, y, shade(steel, 60))
-    # Cerchio centrale dove si sta in piedi
-    floor.disc((48, 48), 26.5, shade(steel, -52))
-    floor.disc((48, 48), 25, dark)
-    floor.disc((48, 48), 23, (52, 60, 71))
-    floor.disc((48, 48), 15, (30, 92, 118), 13)
-    floor.disc((48, 48), 12, (62, 71, 83))
-    for angle in range(0, 360, 30):
-        x = 48 + 19 * math.cos(math.radians(angle))
-        y = 48 + 19 * math.sin(math.radians(angle))
-        floor.rect(int(x - 1), int(y - 1), 3, 3, (30, 35, 42))
-        floor.set(int(x), int(y), GLOW_EDGE)
-    for x in (42, 50):
-        floor.rect(x, 43, 5, 11, (36, 42, 50))
-        floor.rect(x + 1, 44, 3, 5, (46, 54, 64))
-        floor.rect(x, 50, 5, 1, (74, 84, 96))
+
+    def lane(margin):
+        """La forma della corsia: un cerchio che si allunga verso i lati uniti."""
+        top, bottom = 48 if not north else -30, 48 if not south else 126
+        for y in range(96):
+            for x in range(96):
+                nearest = min(max(y + 0.5, top), bottom)
+                yield x, y, math.hypot(x + 0.5 - 48, y + 0.5 - nearest) - margin
+
+    for x, y, distance in lane(25):
+        if distance <= 1.5:
+            floor.set(x, y, shade(steel, -52) if distance > 0 else dark if distance > -2 else shade((52, 60, 71), floor.random.randint(-3, 3)))
+    if single:
+        floor.disc((48, 48), 15, (30, 92, 118), 13)
+        floor.disc((48, 48), 12, (62, 71, 83))
+        for angle in range(0, 360, 30):
+            x = 48 + 19 * math.cos(math.radians(angle))
+            y = 48 + 19 * math.sin(math.radians(angle))
+            floor.rect(int(x - 1), int(y - 1), 3, 3, (30, 35, 42))
+            floor.set(int(x), int(y), GLOW_EDGE)
+        for x in (42, 50):
+            floor.rect(x, 43, 5, 11, (36, 42, 50))
+            floor.rect(x + 1, 44, 3, 5, (46, 54, 64))
+            floor.rect(x, 50, 5, 1, (74, 84, 96))
+    else:
+        # Lamiera mandorlata, giunti ogni 32 pixel e frecce che scorrono da un modulo all'altro
+        first, last = 0 if north else 30, 96 if south else 66
+        for y in range(first, last):
+            for x in range(36, 60):
+                if (x + y) % 6 == 0 and (x // 6 + y // 6) % 2 == 0 or (x - y) % 6 == 0 and (x // 6 + y // 6) % 2 == 1:
+                    floor.set(x, y, (72, 82, 95))
+            for x in (30, 65):
+                floor.set(x, y, (28, 33, 40))
+                if y % 8 in (3, 4):
+                    floor.set(x, y, GLOW_EDGE)
+        for y in range(first, last):
+            if y % 32 == 0:
+                floor.rect(33, y, 30, 1, (34, 40, 48))
+                floor.rect(33, y + 1, 30, 1, (82, 93, 107))
+        for base in (15, 47, 79):
+            if first <= base - 5 and base + 5 <= last:
+                for step in range(5):
+                    for side in (-1, 1):
+                        floor.rect(47 + side * step + (1 if side > 0 else 0), base - 4 + step, 1, 3, (30, 92, 118))
     # Le quattro botole da cui escono i bracci
     for cx in (16, 80):
         for cy in (16, 80):
@@ -1065,21 +1163,34 @@ def gantry():
                 floor.rect(cx + dx, cy, 3, 1, shade(yellow, -60))
             for dx, dy in ((-9, -9), (7, -9), (-9, 7), (7, 7)):
                 floor.rect(cx + dx, cy + dy, 2, 2, (30, 35, 42))
-    # Cavi di alimentazione verso il centro
-    for direction in (-1, 1):
-        for step in range(28, 40):
-            for x, y in ((48 + direction * step, 47), (47, 48 + direction * step)):
-                floor.rect(x, y, 1 if y == 47 else 3, 3 if y == 47 else 1, (26, 30, 36))
-                if step % 4 == 0:
-                    floor.rect(x, y, 1 if y == 47 else 3, 3 if y == 47 else 1, (60, 150, 180))
-    for part in range(9):
-        left, top_edge = part % 3 * 32, part // 3 * 32
-        save_image(floor.image.crop((left, top_edge, left + 32, top_edge + 32)), f"textures/block/suit_gantry_{part}.png")
+    # Strisce di sicurezza solo sui lati liberi, con il motivo che continua da un modulo all'altro
     for index in range(96):
-        for depth in range(5):
-            for x, y in ((index, depth), (index, 95 - depth), (depth, index), (95 - depth, index)):
-                floor.set(x, y, yellow if (x + y) // 6 % 2 == 0 else (30, 33, 39))
-    save_image(floor.image.resize((64, 64), Image.LANCZOS), "textures/block/suit_gantry_item.png")
+        for depth in range(6):
+            edges = [(depth, index), (95 - depth, index)]
+            if not north:
+                edges.append((index, depth))
+            if not south:
+                edges.append((index, 95 - depth))
+            for x, y in edges:
+                stripe = yellow if (x + y) // 6 % 2 == 0 else (30, 33, 39)
+                floor.set(x, y, shade(steel, -46) if depth == 5 else shade(stripe, floor.random.randint(-7, 7)))
+    return floor
+
+
+def gantry():
+    """La pedana di vestizione, da uno a quattro moduli, più i bracci mobili."""
+    steel, dark, yellow = (74, 82, 94), (38, 44, 53), (214, 164, 40)
+    for links in GANTRY_LINKS:
+        along_x = "east" in links or "west" in links
+        # Per la direzione est-ovest si gira lo stesso disegno: il nord diventa l'ovest
+        image = gantry_floor("north" in links or "west" in links, "south" in links or "east" in links).image
+        if along_x:
+            image = image.transpose(Image.TRANSPOSE)
+        name = "_".join(links) or "single"
+        for part in range(9):
+            left, top_edge = part % 3 * 32, part // 3 * 32
+            save_image(image.crop((left, top_edge, left + 32, top_edge + 32)), f"textures/block/gantry/{name}_{part}.png")
+    save_image(gantry_floor(False, False).image.resize((64, 64), Image.LANCZOS), "textures/block/suit_gantry_item.png")
 
     side = Canvas(16, 16, 94, steel)
     side.rect(0, 0, 16, 1, shade(steel, 34))
@@ -1210,24 +1321,17 @@ def rotated(element, axis, angle, origin):
 
 def gantry_models(box, casing):
     side_texture = "legacyheroes:block/suit_gantry_side"
-    for part in range(9):
-        write_json(f"models/block/suit_gantry_{part}.json", {
-            "parent": "minecraft:block/block",
-            "textures": {"side": side_texture, "top": f"legacyheroes:block/suit_gantry_{part}", "particle": casing},
-            "elements": [box([0, 0, 0], [16, 4, 16], "side", up="top")],
-        })
-    strips = {"north": ([0, 4, 0], [16, 4.06, 2]), "south": ([0, 4, 14], [16, 4.06, 16]),
-              "west": ([0, 4, 0], [2, 4.05, 16]), "east": ([14, 4, 0], [16, 4.05, 16])}
-    for direction, (start, end) in strips.items():
-        write_json(f"models/block/suit_gantry_edge_{direction}.json", {
-            "textures": {"edge": "legacyheroes:block/suit_gantry_edge", "particle": casing},
-            "elements": [{"from": start, "to": end, "faces": {"up": {
-                "uv": [start[0], start[2], end[0], end[2]], "texture": "#edge"}}}],
-        })
-    multipart = [{"when": {"part": str(part)}, "apply": {"model": f"legacyheroes:block/suit_gantry_{part}"}} for part in range(9)]
-    borders = {"north": "0|1|2", "south": "6|7|8", "west": "0|3|6", "east": "2|5|8"}
-    for direction, parts in borders.items():
-        multipart.append({"when": {"part": parts, direction: "false"}, "apply": {"model": f"legacyheroes:block/suit_gantry_edge_{direction}"}})
+    multipart = []
+    for links in GANTRY_LINKS:
+        name = "_".join(links) or "single"
+        for part in range(9):
+            write_json(f"models/block/gantry/{name}_{part}.json", {
+                "parent": "minecraft:block/block",
+                "textures": {"side": side_texture, "top": f"legacyheroes:block/gantry/{name}_{part}", "particle": casing},
+                "elements": [box([0, 0, 0], [16, 4, 16], "side", up="top")],
+            })
+            sides = {side: str(side in links).lower() for side in ("north", "south", "east", "west")}
+            multipart.append({"when": {"part": str(part), **sides}, "apply": {"model": f"legacyheroes:block/gantry/{name}_{part}"}})
     write_json("blockstates/suit_gantry.json", {"multipart": multipart})
 
     # Nello zaino: la pedana con quattro bracci sottili che stanno montando un casco

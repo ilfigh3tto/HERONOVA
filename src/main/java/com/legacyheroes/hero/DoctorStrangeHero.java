@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -26,7 +27,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -37,13 +37,17 @@ public class DoctorStrangeHero extends Hero {
     private static final int GREEN = 0x45FF7A;
     private static final int CRIMSON = 0xE01828;
     private static final String SHIELD_UNTIL = "legacyheroes_seraphim_until";
-    private static final String CLONES_UNTIL = "legacyheroes_ikonn_until";
-    private static final int CLONES = 8;
-    private static final int CLONE_TICKS = 170;
+    private static final double THROW_RANGE = 56.0;
     private static final int TIME_TICKS = 170;
     private static final double TIME_RADIUS = 20.0;
 
-    private final Ability portal = new Ability("portal", 120, 0, this::portal);
+    /** La ruota degli incantesimi, su un tasto suo. */
+    public static final Ability WHEEL = new Ability("spell_wheel", 0, 0, player -> false);
+
+    private final Ability portal = new Ability("portal", 0, 0, this::portal);
+    /** L'attesa fra un portale e l'altro: non vale per chiuderlo. */
+    private final Ability portalOpening = new Ability("portal_opening", 40, 0, player -> false);
+    private final Ability portalThrow = new Ability("portal_throw", 80, 0, player -> false);
     private final Map<AbilityKey, Ability> abilities = new EnumMap<>(AbilityKey.class);
     private final Attack light = new Attack("eldritch_bolt", 7, 0, 25, this::bolt);
     private final Attack heavy = new Attack("eldritch_blast", 40, 0, 50, this::blast);
@@ -54,7 +58,7 @@ public class DoctorStrangeHero extends Hero {
         abilities.put(AbilityKey.X, new Ability("cyttorak", 160, 0, this::cyttorak));
         abilities.put(AbilityKey.C, new Ability("ikonn", 600, 0, this::ikonn));
         abilities.put(AbilityKey.V, portal);
-        abilities.put(AbilityKey.B, IronManAbilities.get("suit"));
+        abilities.put(AbilityKey.K, IronManAbilities.get("suit"));
         abilities.put(AbilityKey.N, new Ability("time_stone", 1_200, 0, this::stopTime));
     }
 
@@ -66,6 +70,11 @@ public class DoctorStrangeHero extends Hero {
     @Override
     public Attack attack(LivingEntity wearer, boolean heavyAttack) {
         return heavyAttack ? heavy : light;
+    }
+
+    @Override
+    public Ability wheelAbility() {
+        return WHEEL;
     }
 
     @Override
@@ -94,11 +103,14 @@ public class DoctorStrangeHero extends Hero {
         Vec3 hand = player.getEyePosition().add(look.scale(1.0))
                 .add(Vec3.directionFromRotation(0.0F, player.getYRot() + 90.0F).scale(0.4 * side)).add(0.0, -0.25, 0.0);
         BeamTrace trace = BeamTrace.cast(player, 44.0, 0.4, false);
-        mandala(player, hand, look, 0.45F + 0.4F * charge, 9, ORANGE);
         mandala(player, trace.end().subtract(look.scale(0.1)), look, 0.7F + 0.8F * charge, 14, ORANGE);
-        BeamStyle.ELDRITCH.send(player.serverLevel(), hand, trace.end());
+        for (Vec3 eyes : Illusions.sources(player)) {
+            Vec3 palm = hand.add(eyes.subtract(player.getEyePosition()));
+            mandala(player, palm, look, 0.45F + 0.4F * charge, 9, ORANGE);
+            BeamStyle.ELDRITCH.send(player.serverLevel(), palm, trace.end());
+        }
         for (LivingEntity target : trace.targets()) {
-            if (hurt(player, target, 8.0F * Attack.power(charge))) {
+            if (hurt(player, target, 8.0F * Attack.power(charge) * Illusions.power(player))) {
                 target.knockback(0.6, -look.x, -look.z);
             }
         }
@@ -125,8 +137,16 @@ public class DoctorStrangeHero extends Hero {
             BeamStyle.ELDRITCH.send(level, origin.add(rim.scale(1.1 + charge)), trace.end().add(rim.scale(0.5)));
         }
         for (LivingEntity target : trace.targets()) {
-            if (hurt(player, target, 22.0F * Attack.power(charge))) {
+            if (hurt(player, target, 22.0F * Attack.power(charge) * Illusions.power(player))) {
                 target.knockback(2.0, -look.x, -look.z);
+            }
+        }
+        for (Vec3 eyes : Illusions.sources(player)) {
+            Vec3 palms = origin.add(eyes.subtract(player.getEyePosition()));
+            if (palms.distanceToSqr(origin) > 0.1) {
+                mandala(player, palms, look, 1.1F + charge, 18, ORANGE);
+                mandala(player, palms.add(look.scale(1.6)), look, 1.5F + charge, 21, 0xFFC860);
+                BeamStyle.ELDRITCH.send(level, palms, trace.end());
             }
         }
         EffectKind.SHOCK_RINGS.send(level, 0, trace.end(), look.scale(-1.0), 3.0F, 16, ORANGE);
@@ -170,53 +190,58 @@ public class DoctorStrangeHero extends Hero {
         return true;
     }
 
-    /** Otto copie di sé attaccano insieme all'originale. */
+    /** Il cerchio di proiezioni, con il vero Strange in un posto a caso. */
     private boolean ikonn(ServerPlayer player) {
-        player.getPersistentData().putLong(CLONES_UNTIL, player.level().getGameTime() + CLONE_TICKS);
-        EffectKind.CLONES.on(player, CLONES, CLONE_TICKS, ORANGE);
+        Illusions.cast(player);
         sound(player, ModSounds.MAGIC.get(), 1.6F, 0.9F);
         sound(player, SoundEvents.ILLUSIONER_MIRROR_MOVE, 1.2F, 0.9F);
         return true;
     }
 
-    /** Dove si trova una copia: la stessa formula usata dal client per disegnarla. */
-    public static Vec3 cloneOffset(int index, int count, float time) {
-        double angle = Math.PI * 2.0 * index / count + time * 0.012;
-        double radius = 2.6 + 0.9 * (index % 2);
-        return new Vec3(Math.cos(angle) * radius, 0.35 + 0.35 * Math.sin(time * 0.06 + index), Math.sin(angle) * radius);
-    }
-
-    private void cloneAttack(ServerPlayer player) {
-        List<LivingEntity> enemies = BeamTrace.livingAround(player, player.position(), 22.0).stream()
-                .filter(target -> target instanceof Enemy && player.hasLineOfSight(target)).toList();
-        for (int i = 0; i < CLONES && !enemies.isEmpty(); i++) {
-            if ((player.tickCount / 4 + i) % 5 != 0) {
-                continue;
-            }
-            LivingEntity target = enemies.get(i % enemies.size());
-            Vec3 from = player.position().add(cloneOffset(i, CLONES, player.level().getGameTime())).add(0.0, 1.2, 0.0);
-            Vec3 to = target.getBoundingBox().getCenter();
-            mandala(player, from, to.subtract(from).normalize(), 0.4F, 7, ORANGE);
-            BeamStyle.ELDRITCH.send(player.serverLevel(), from, to);
-            hurt(player, target, 5.0F);
-        }
-    }
-
+    /** Se un portale è aperto lo richiude, altrimenti mostra dove aprirlo. */
     private boolean portal(ServerPlayer player) {
+        if (PortalEntity.close(player)) {
+            sound(player, ModSounds.PORTAL.get(), 0.8F, 0.7F);
+        } else {
+            BifrostTravel.openScreen(player);
+        }
         // La ricarica parte solo quando il portale si apre davvero
-        BifrostTravel.openScreen(player);
         return false;
     }
 
     boolean canOpenPortal(ServerPlayer player) {
-        return isWornBy(player) && AbilityCooldowns.isReady(player, portal);
+        return isWornBy(player) && AbilityCooldowns.isReady(player, portalOpening);
     }
 
     void openPortal(ServerPlayer player, ServerLevel destination, Vec3 landing) {
         PortalEntity.open(player, destination, landing);
-        AbilityCooldowns.start(player, portal);
+        AbilityCooldowns.start(player, portalOpening);
+        BifrostTravel.rememberPortal(player, destination, landing);
         Costumes.animate(player, "portal");
         sound(player, ModSounds.PORTAL.get(), 1.5F, 1.0F);
+    }
+
+    /** Scaglia il portale contro qualcuno; se non ce n'è uno aperto ne apre uno verso l'ultima meta. */
+    public boolean throwPortal(ServerPlayer player, int targetId) {
+        if (!isWornBy(player) || player.isSpectator() || !AbilityCooldowns.isReady(player, portalThrow)
+                || !(player.level().getEntity(targetId) instanceof LivingEntity target) || !player.isAlive() || player.isSpectator() || !BeamTrace.canHit(player, target)
+                || target.distanceTo(player) > THROW_RANGE || !player.hasLineOfSight(target)) {
+            return false;
+        }
+        if (!PortalEntity.hasOpen(player)) {
+            GlobalPos exit = BifrostTravel.lastPortal(player);
+            ServerLevel destination = player.server.getLevel(exit.dimension());
+            if (destination == null) {
+                return false;
+            }
+            PortalEntity.open(player, destination, Vec3.atBottomCenterOf(exit.pos()));
+        }
+        if (!PortalEntity.launch(player, target)) {
+            return false;
+        }
+        AbilityCooldowns.start(player, portalThrow);
+        Costumes.animate(player, "eldritch_blast");
+        return true;
     }
 
     /** L'Occhio di Agamotto si apre e attorno tutto si ferma. */
@@ -238,9 +263,7 @@ public class DoctorStrangeHero extends Hero {
         if (SuitData.isShielded(chest) && now >= player.getPersistentData().getLong(SHIELD_UNTIL)) {
             SuitData.setShielded(chest, false);
         }
-        if (now < player.getPersistentData().getLong(CLONES_UNTIL) && player.tickCount % 4 == 0) {
-            cloneAttack(player);
-        }
+        Spells.tick(player);
         if (player.tickCount % 20 == 0) {
             Hangar.of(player).rememberHero(this);
         }

@@ -1,6 +1,6 @@
 package com.legacyheroes.hero;
 
-/** I sei tasti abilità, nella fila sopra la barra spaziatrice: Z X C V B N (modificabili nelle opzioni). */
+/** Tasti abilità e cambio costume (modificabili nelle opzioni). */
 public enum AbilityKey {
-    Z, X, C, V, B, N
+    Z, X, C, V, B, N, K
 }

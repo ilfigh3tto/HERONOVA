@@ -3,7 +3,7 @@
   "category": "misc",
   "pattern": [
     "PCP",
-    "CDC",
+    "CVC",
     "PCP"
   ],
   "key": {
@@ -13,8 +13,8 @@
     "C": {
       "item": "legacyheroes:stark_circuit"
     },
-    "D": {
-      "item": "minecraft:diamond"
+    "V": {
+      "item": "legacyheroes:cave_reactor"
     }
   },
   "result": {

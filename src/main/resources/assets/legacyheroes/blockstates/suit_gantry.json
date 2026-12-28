@@ -2,110 +2,758 @@
   "multipart": [
     {
       "when": {
-        "part": "0"
-      },
-      "apply": {
-        "model": "legacyheroes:block/suit_gantry_0"
-      }
-    },
-    {
-      "when": {
-        "part": "1"
-      },
-      "apply": {
-        "model": "legacyheroes:block/suit_gantry_1"
-      }
-    },
-    {
-      "when": {
-        "part": "2"
-      },
-      "apply": {
-        "model": "legacyheroes:block/suit_gantry_2"
-      }
-    },
-    {
-      "when": {
-        "part": "3"
-      },
-      "apply": {
-        "model": "legacyheroes:block/suit_gantry_3"
-      }
-    },
-    {
-      "when": {
-        "part": "4"
-      },
-      "apply": {
-        "model": "legacyheroes:block/suit_gantry_4"
-      }
-    },
-    {
-      "when": {
-        "part": "5"
-      },
-      "apply": {
-        "model": "legacyheroes:block/suit_gantry_5"
-      }
-    },
-    {
-      "when": {
-        "part": "6"
-      },
-      "apply": {
-        "model": "legacyheroes:block/suit_gantry_6"
-      }
-    },
-    {
-      "when": {
-        "part": "7"
-      },
-      "apply": {
-        "model": "legacyheroes:block/suit_gantry_7"
-      }
-    },
-    {
-      "when": {
-        "part": "8"
-      },
-      "apply": {
-        "model": "legacyheroes:block/suit_gantry_8"
-      }
-    },
-    {
-      "when": {
-        "part": "0|1|2",
-        "north": "false"
-      },
-      "apply": {
-        "model": "legacyheroes:block/suit_gantry_edge_north"
-      }
-    },
-    {
-      "when": {
-        "part": "6|7|8",
-        "south": "false"
-      },
-      "apply": {
-        "model": "legacyheroes:block/suit_gantry_edge_south"
-      }
-    },
-    {
-      "when": {
-        "part": "0|3|6",
+        "part": "0",
+        "north": "false",
+        "south": "false",
+        "east": "false",
         "west": "false"
       },
       "apply": {
-        "model": "legacyheroes:block/suit_gantry_edge_west"
+        "model": "legacyheroes:block/gantry/single_0"
       }
     },
     {
       "when": {
-        "part": "2|5|8",
-        "east": "false"
+        "part": "1",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "false"
       },
       "apply": {
-        "model": "legacyheroes:block/suit_gantry_edge_east"
+        "model": "legacyheroes:block/gantry/single_1"
+      }
+    },
+    {
+      "when": {
+        "part": "2",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/single_2"
+      }
+    },
+    {
+      "when": {
+        "part": "3",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/single_3"
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/single_4"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/single_5"
+      }
+    },
+    {
+      "when": {
+        "part": "6",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/single_6"
+      }
+    },
+    {
+      "when": {
+        "part": "7",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/single_7"
+      }
+    },
+    {
+      "when": {
+        "part": "8",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/single_8"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "north": "false",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/south_0"
+      }
+    },
+    {
+      "when": {
+        "part": "1",
+        "north": "false",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/south_1"
+      }
+    },
+    {
+      "when": {
+        "part": "2",
+        "north": "false",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/south_2"
+      }
+    },
+    {
+      "when": {
+        "part": "3",
+        "north": "false",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/south_3"
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "north": "false",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/south_4"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "north": "false",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/south_5"
+      }
+    },
+    {
+      "when": {
+        "part": "6",
+        "north": "false",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/south_6"
+      }
+    },
+    {
+      "when": {
+        "part": "7",
+        "north": "false",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/south_7"
+      }
+    },
+    {
+      "when": {
+        "part": "8",
+        "north": "false",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/south_8"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "north": "true",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_0"
+      }
+    },
+    {
+      "when": {
+        "part": "1",
+        "north": "true",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_1"
+      }
+    },
+    {
+      "when": {
+        "part": "2",
+        "north": "true",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_2"
+      }
+    },
+    {
+      "when": {
+        "part": "3",
+        "north": "true",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_3"
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "north": "true",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_4"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "north": "true",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_5"
+      }
+    },
+    {
+      "when": {
+        "part": "6",
+        "north": "true",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_6"
+      }
+    },
+    {
+      "when": {
+        "part": "7",
+        "north": "true",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_7"
+      }
+    },
+    {
+      "when": {
+        "part": "8",
+        "north": "true",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_8"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "north": "true",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_south_0"
+      }
+    },
+    {
+      "when": {
+        "part": "1",
+        "north": "true",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_south_1"
+      }
+    },
+    {
+      "when": {
+        "part": "2",
+        "north": "true",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_south_2"
+      }
+    },
+    {
+      "when": {
+        "part": "3",
+        "north": "true",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_south_3"
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "north": "true",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_south_4"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "north": "true",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_south_5"
+      }
+    },
+    {
+      "when": {
+        "part": "6",
+        "north": "true",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_south_6"
+      }
+    },
+    {
+      "when": {
+        "part": "7",
+        "north": "true",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_south_7"
+      }
+    },
+    {
+      "when": {
+        "part": "8",
+        "north": "true",
+        "south": "true",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/north_south_8"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_0"
+      }
+    },
+    {
+      "when": {
+        "part": "1",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_1"
+      }
+    },
+    {
+      "when": {
+        "part": "2",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_2"
+      }
+    },
+    {
+      "when": {
+        "part": "3",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_3"
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_4"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_5"
+      }
+    },
+    {
+      "when": {
+        "part": "6",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_6"
+      }
+    },
+    {
+      "when": {
+        "part": "7",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_7"
+      }
+    },
+    {
+      "when": {
+        "part": "8",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_8"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/west_0"
+      }
+    },
+    {
+      "when": {
+        "part": "1",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/west_1"
+      }
+    },
+    {
+      "when": {
+        "part": "2",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/west_2"
+      }
+    },
+    {
+      "when": {
+        "part": "3",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/west_3"
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/west_4"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/west_5"
+      }
+    },
+    {
+      "when": {
+        "part": "6",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/west_6"
+      }
+    },
+    {
+      "when": {
+        "part": "7",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/west_7"
+      }
+    },
+    {
+      "when": {
+        "part": "8",
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/west_8"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_west_0"
+      }
+    },
+    {
+      "when": {
+        "part": "1",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_west_1"
+      }
+    },
+    {
+      "when": {
+        "part": "2",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_west_2"
+      }
+    },
+    {
+      "when": {
+        "part": "3",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_west_3"
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_west_4"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_west_5"
+      }
+    },
+    {
+      "when": {
+        "part": "6",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_west_6"
+      }
+    },
+    {
+      "when": {
+        "part": "7",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_west_7"
+      }
+    },
+    {
+      "when": {
+        "part": "8",
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "legacyheroes:block/gantry/east_west_8"
       }
     }
   ]

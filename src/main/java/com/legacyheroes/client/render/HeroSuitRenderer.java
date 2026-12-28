@@ -34,6 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.object.GeoQuad;
 import software.bernie.geckolib.model.DefaultedItemGeoModel;
 import software.bernie.geckolib.renderer.GeoArmorRenderer;
 import software.bernie.geckolib.util.RenderUtils;
@@ -58,11 +59,22 @@ public class HeroSuitRenderer extends GeoArmorRenderer<HeroSuitItem> {
     private float hologram = -1.0F;
     private int hologramColor;
     private static final String EYES = "eyes";
+    private static final Map<String, BodyPart> PARTS = Map.of("armorHead", BodyPart.HELMET, "armorBody", BodyPart.TORSO,
+            "armorLeftArm", BodyPart.LEFT_ARM, "armorRightArm", BodyPart.RIGHT_ARM, "armorLeftLeg", BodyPart.LEFT_LEG,
+            "armorRightLeg", BodyPart.RIGHT_LEG, "armorLeftBoot", BodyPart.LEFT_BOOT, "armorRightBoot", BodyPart.RIGHT_BOOT);
     private final Map<String, Matrix4f> jets = new HashMap<>();
+    /** Quanto è aperta alle spalle l'armatura, e la sezione che si sta disegnando. */
+    private float shellOpen;
+    private BodyPart shellPart = BodyPart.TORSO;
+    private boolean glowPass;
+    private final ShellOpening shell = new ShellOpening();
 
     public HeroSuitRenderer(String modelId, String animationId) {
         super(new DefaultedItemGeoModel<HeroSuitItem>(LegacyHeroes.id("armor/" + modelId))
                 .withAltAnimations(LegacyHeroes.id("armor/" + animationId)));
+        if (modelId.startsWith("mark_")) {
+            addRenderLayer(new MetalLayer(this, LegacyHeroes.id("textures/item/armor/" + modelId + ".png")));
+        }
         addRenderLayer(new GlowLayer(this, LegacyHeroes.id("textures/item/armor/" + modelId + "_glowmask.png")));
     }
 
@@ -87,6 +99,9 @@ public class HeroSuitRenderer extends GeoArmorRenderer<HeroSuitItem> {
         }
         float partialTick = Minecraft.getInstance().getFrameTime();
         jets.clear();
+        if (onlyPart == null) {
+            shellOpen = currentEntity instanceof SuitEntity suit ? Mth.lerp(partialTick, suit.openAmountOld, suit.openAmount) : 0.0F;
+        }
         nano = hologram >= 0.0F || prepareNano(poseStack.last().pose(), partialTick);
         if (hologram >= 0.0F) {
             NanoShader.hologram(poseStack.last().pose(), hologram, hologramColor);
@@ -97,10 +112,16 @@ public class HeroSuitRenderer extends GeoArmorRenderer<HeroSuitItem> {
             if (nano) {
                 // I valori del fronte sono di questo solo pezzo: va disegnato prima di passare al prossimo
                 buffers.endBatch(NanoShader.type(getTextureLocation(getAnimatable())));
+                if (NanoShader.isReplaced()) {
+                    EffectTypes.BUFFERS.endBatch(EffectTypes.GLOW);
+                }
+            }
+            if (shellOpen > 0.0F) {
+                shell.drawSeams(EffectTypes.glow(buffers), shellOpen);
             }
             if (onlyPart == null) {
-                renderJets(buffers.getBuffer(EffectTypes.GLOW), partialTick);
-                renderThunderEyes(buffers.getBuffer(EffectTypes.GLOW), partialTick);
+                renderJets(EffectTypes.glow(buffers), partialTick);
+                renderThunderEyes(EffectTypes.glow(buffers), partialTick);
             }
         } finally {
             nano = false;
@@ -162,7 +183,8 @@ public class HeroSuitRenderer extends GeoArmorRenderer<HeroSuitItem> {
             boost = HeroMotion.of(player).boost(partialTick);
             thrust = HeroMotion.of(player).thrust(partialTick);
         } else if (currentEntity instanceof SuitEntity suit) {
-            thrust = suit.isAirborne() ? 0.35F + (float) Math.min(0.6, suit.getDeltaMovement().length()) : 0.0F;
+            thrust = suit.isHovering() ? 0.4F + 0.6F * Math.abs(suit.tilt) : 0.0F;
+            boost = Math.max(0.0F, suit.tilt);
         } else if (!(currentEntity instanceof IronLegionEntity)) {
             return;
         }
@@ -225,7 +247,8 @@ public class HeroSuitRenderer extends GeoArmorRenderer<HeroSuitItem> {
         if (name.equals("visor") && onlyPart == null) {
             placeVisor(bone, partialTick);
         }
-        boolean shifted = currentEntity instanceof SuitEntity suit && name.startsWith("armor") && openShell(poseStack, name, suit, partialTick);
+        glowPass = isReRender;
+        shellPart = PARTS.getOrDefault(name, shellPart);
         float bend = onlyPart == null ? HeroPose.joints(currentEntity).angle(name) : 0.0F;
         if (bend != 0.0F) {
             // Nel sistema di GeckoLib l'asse X è rovesciato rispetto a Minecraft
@@ -236,9 +259,6 @@ public class HeroSuitRenderer extends GeoArmorRenderer<HeroSuitItem> {
         if (bend != 0.0F) {
             bone.setRotX(0.0F);
         }
-        if (shifted) {
-            poseStack.popPose();
-        }
     }
 
     /** La visiera scatta in avanti, scorre sulla fronte e ci resta: la posizione dipende solo dallo stato del casco. */
@@ -246,8 +266,6 @@ public class HeroSuitRenderer extends GeoArmorRenderer<HeroSuitItem> {
         float open;
         if (currentEntity instanceof Player) {
             open = HeroMotion.of(currentEntity).visor(partialTick);
-        } else if (currentEntity instanceof SuitEntity suit) {
-            open = Mth.lerp(partialTick, suit.openAmountOld, suit.openAmount);
         } else {
             open = 0.0F;
         }
@@ -255,20 +273,6 @@ public class HeroSuitRenderer extends GeoArmorRenderer<HeroSuitItem> {
         bone.setRotX(eased * 88.0F * Mth.DEG_TO_RAD);
         bone.setPosY(0.9F * eased);
         bone.setPosZ(5.5F * eased - 0.6F * Mth.sin(Mth.PI * Math.min(1.0F, open * 3.0F)) * (1.0F - open));
-    }
-
-    /** L'armatura vuota si apre a guscio: petto in avanti, braccia e gambe di lato, casco sollevato. */
-    private static boolean openShell(PoseStack poseStack, String bone, SuitEntity suit, float partialTick) {
-        float open = HeroMotion.smooth(Mth.lerp(partialTick, suit.openAmountOld, suit.openAmount));
-        if (open <= 0.0F) {
-            return false;
-        }
-        float side = bone.contains("Right") ? -1.0F : bone.contains("Left") ? 1.0F : 0.0F;
-        boolean limb = bone.contains("Leg") || bone.contains("Boot");
-        poseStack.pushPose();
-        poseStack.translate(side * (limb ? 0.12F : 0.26F) * open, bone.equals("armorHead") ? 0.36F * open : 0.0F,
-                bone.equals("armorBody") ? -0.3F * open : bone.equals("armorHead") ? 0.18F * open : 0.0F);
-        return true;
     }
 
     // ------------------------------------------------------------ Una sezione alla volta
@@ -281,6 +285,29 @@ public class HeroSuitRenderer extends GeoArmorRenderer<HeroSuitItem> {
             renderToBuffer(poseStack, null, packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
         } finally {
             onlyPart = null;
+        }
+    }
+
+    /** Come renderPart, ma con le piastre alle spalle aperte: 1 = spalancata. */
+    public void renderShell(PoseStack poseStack, MultiBufferSource buffers, int packedLight, BodyPart part,
+                            LivingEntity entity, ItemStack stack, HumanoidModel<?> pose, float open) {
+        shellOpen = open;
+        try {
+            renderPart(poseStack, buffers, packedLight, part, entity, stack, pose);
+        } finally {
+            shellOpen = 0.0F;
+        }
+    }
+
+    @Override
+    public void createVerticesOfQuad(GeoQuad quad, Matrix4f pose, Vector3f normal, VertexConsumer buffer, int packedLight, int packedOverlay,
+                                     float red, float green, float blue, float alpha) {
+        if (nano && !glowPass && NanoShader.isReplaced()) {
+            NanoTiles.emit(quad, pose, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+        } else if (shellOpen > 0.0F) {
+            shell.emit(quad, pose, buffer, packedLight, packedOverlay, red, green, blue, alpha, shellPart, shellOpen, !glowPass);
+        } else {
+            super.createVerticesOfQuad(quad, pose, normal, buffer, packedLight, packedOverlay, red, green, blue, alpha);
         }
     }
 

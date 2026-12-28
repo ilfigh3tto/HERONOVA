@@ -50,6 +50,7 @@ import net.minecraftforge.common.ForgeHooks;
 public final class IronManAbilities {
     private static final Map<String, Ability> BY_ID = new HashMap<>();
     private static final Map<String, Attack> ATTACKS = new HashMap<>();
+    private static final Map<String, Attack> CHEST = new HashMap<>();
     /** Le sezioni che servono a ogni potere: finché non arrivano, l'icona non c'è. */
     private static final Map<String, Predicate<Set<BodyPart>>> NEEDS = new HashMap<>();
     private static final Predicate<Set<BodyPart>> ANY_ARM = parts -> parts.contains(BodyPart.LEFT_ARM) || parts.contains(BodyPart.RIGHT_ARM);
@@ -68,8 +69,8 @@ public final class IronManAbilities {
         attack("flamethrower", 3, 400, 0, (player, charge) -> flamethrower(player));
         attack("rocket", 60, 20_000, 40, IronManAbilities::rocket);
         attack("power_punch", 26, 9_000, 40, IronManAbilities::powerPunch);
-        add("unibeam", 140, 60_000, player -> chestBeam(player, 26.0F, 0.8, BeamStyle.UNIBEAM));
-        add("mega_beam", 200, 120_000, player -> chestBeam(player, 40.0F, 1.6, BeamStyle.MEGA_BEAM));
+        chest("unibeam", 140, 60_000, (player, charge) -> ChestBeam.fire(player, charge, 26.0F, 0.8, false));
+        chest("mega_beam", 200, 120_000, (player, charge) -> ChestBeam.fire(player, charge, 40.0F, 1.6, true));
         add("flamethrower", 3, 400, IronManAbilities::flamethrower);
         add("jet_jump", 60, 15_000, IronManAbilities::jetJump);
         add("missiles", 120, 30_000, IronManAbilities::missiles);
@@ -102,6 +103,11 @@ public final class IronManAbilities {
         need(HELMET, "visor", "sonar", "house_party", "sentry");
         need(BOOTS, "sonic", "jet_jump");
         need(parts -> parts.size() == BodyPart.values().length, "eject");
+    }
+
+    private static void chest(String id, int cooldown, int energy, Attack.Action action) {
+        CHEST.put(id, new Attack(id, cooldown, energy, 60, action));
+        add(id, cooldown, energy, player -> action.fire(player, 0.0F));
     }
 
     private static void need(Predicate<Set<BodyPart>> condition, String... abilities) {
@@ -250,16 +256,9 @@ public final class IronManAbilities {
         return true;
     }
 
-    private static boolean chestBeam(ServerPlayer player, float damage, double radius, BeamStyle style) {
-        BeamTrace trace = BeamTrace.cast(player, 64.0, radius, true);
-        for (LivingEntity target : trace.targets()) {
-            if (hurt(player, target, damage)) {
-                push(target, player.getLookAngle(), 2.0);
-            }
-        }
-        style.send(player.serverLevel(), chest(player), trace.end());
-        play(player, SoundEvents.WARDEN_SONIC_BOOM, 0.8F, style == BeamStyle.MEGA_BEAM ? 1.2F : 1.6F);
-        return true;
+    /** Il potere sul tasto C, caricabile: un tocco dà un lampo, tenendolo premuto l'energia si accumula nel petto. */
+    static Attack chestAttack(String id) {
+        return CHEST.get(id);
     }
 
     private static boolean smartGuns(ServerPlayer player) {

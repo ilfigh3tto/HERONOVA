@@ -6,6 +6,7 @@ import com.legacyheroes.network.AssemblyPacket;
 import com.legacyheroes.network.AssemblySyncPacket;
 import com.legacyheroes.network.ModNetwork;
 import com.legacyheroes.registry.ModSounds;
+import com.legacyheroes.util.Velocity;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -19,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -43,7 +45,7 @@ public final class SuitAssembly {
         private float age;
         private float speed = 1.0F;
 
-        private Job(Mark mark, Mark.Assembly method, boolean leaving, Map<EquipmentSlot, ItemStack> pieces, BlockPos platform, long seed) {
+        private Job(Mark mark, Mark.Assembly method, boolean leaving, Map<EquipmentSlot, ItemStack> pieces, BlockPos platform, long seed, float departure) {
             this.mark = mark;
             this.method = method;
             this.leaving = leaving;
@@ -51,7 +53,7 @@ public final class SuitAssembly {
             this.pieces = new HashMap<>(pieces);
             this.platform = platform;
             this.seed = seed;
-            this.age = timeline.isReversed() ? timeline.duration() : 0.0F;
+            this.age = timeline.isReversed() ? timeline.duration() : departure;
         }
 
         private boolean isDone() {
@@ -69,6 +71,11 @@ public final class SuitAssembly {
     }
 
     private SuitAssembly() {
+    }
+
+    /** Dalla teca i pezzi partono solo quando il vetro si è aperto: il tempo comincia prima dello zero. */
+    public static float departure(Vec3 origin) {
+        return origin == null ? 0.0F : -12.0F;
     }
 
     public static boolean isRunning(ServerPlayer player) {
@@ -102,7 +109,7 @@ public final class SuitAssembly {
     public static void start(ServerPlayer player, Mark mark, Mark.Assembly method,
                              Map<EquipmentSlot, ItemStack> pieces, BlockPos platform, Vec3 origin) {
         finishNow(player);
-        Job job = new Job(mark, method, false, pieces, platform, player.getRandom().nextLong());
+        Job job = new Job(mark, method, false, pieces, platform, player.getRandom().nextLong(), departure(origin));
         JOBS.put(player.getUUID(), job);
         begin(player, job, origin);
         if (method == Mark.Assembly.NANO) {
@@ -114,7 +121,7 @@ public final class SuitAssembly {
     /** L'uscita dall'armatura. Con naniti e bracci i pezzi restano addosso finché non è il loro momento. */
     public static void startLeaving(ServerPlayer player, Mark mark, Mark.Assembly method, BlockPos platform, Vec3 origin) {
         finishNow(player);
-        Job job = new Job(mark, method, true, Map.of(), platform, player.getRandom().nextLong());
+        Job job = new Job(mark, method, true, Map.of(), platform, player.getRandom().nextLong(), 0.0F);
         JOBS.put(player.getUUID(), job);
         begin(player, job, origin);
     }
@@ -142,6 +149,9 @@ public final class SuitAssembly {
 
     public static void tick(ServerPlayer player) {
         Job job = JOBS.get(player.getUUID());
+        if (job != null && !job.leaving && job.method != Mark.Assembly.GANTRY) {
+            hurryIfFalling(player, job);
+        }
         if (job == null || job.speed == 0.0F) {
             return;
         }
@@ -161,6 +171,16 @@ public final class SuitAssembly {
         if (job.isDone()) {
             complete(player, job);
             play(player, job.leaving ? SoundEvents.IRON_DOOR_OPEN : ModSounds.SUIT_ONLINE.get(), 0.7F, 1.2F);
+        }
+    }
+
+    /** Chi precipita riceve i pezzi molto più in fretta: devono essere al loro posto prima dell'impatto. */
+    private static void hurryIfFalling(ServerPlayer player, Job job) {
+        double impact = Velocity.ticksToImpact(player);
+        float left = job.timeline.duration() - job.age;
+        float wanted = impact > 200.0 ? Math.max(1.0F, job.speed - 0.5F) : Mth.clamp((float) (left / Math.max(2.0, impact - 6.0)), 1.0F, 9.0F);
+        if (Math.abs(wanted - job.speed) > 0.3F || wanted == 1.0F && job.speed != 1.0F) {
+            setSpeed(player, wanted);
         }
     }
 

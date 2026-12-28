@@ -162,6 +162,20 @@ def servo():
     return warm(signal)
 
 
+def unibeam():
+    """Il raggio dal petto: uno strappo, poi un fascio pieno che vibra e si spegne."""
+    seconds = 3.6
+    t = time(seconds)
+    body = envelope(seconds, (0, 0), (0.05, 1), (0.5, 0.85), (2.7, 0.75), (3.6, 0))
+    drone = sum(saw(2 * np.pi * f * t + 0.4 * np.sin(2 * np.pi * 6.0 * t)) / n for n, f in enumerate((73.4, 110.6, 147.2, 221.0), 1))
+    ring = sum(np.sin(2 * np.pi * f * t + 1.5 * np.sin(2 * np.pi * 23.0 * t)) for f in (587.0, 883.0, 1_178.0)) / 3
+    signal = (0.42 * filtered(drone, 60, 2_200) + 0.5 * band_noise(seconds, 260, 3_600, 1.3) + 0.24 * ring) * body
+    signal *= 0.82 + 0.18 * np.sin(2 * np.pi * 31.0 * t)
+    signal += 1.1 * sweep([(0, 190), (0.25, 52), (3.6, 40)], seconds) * decay(seconds, 0.5)
+    signal += 0.8 * band_noise(seconds, 400, 7_000) * decay(seconds, 0.05, 0.001)
+    return echo(warm(signal, 2.2), seconds, 0.9, 0.25)
+
+
 # ------------------------------------------------------------ Spider-Man e Doctor Strange
 
 def web():
@@ -297,7 +311,8 @@ SOUNDS = {
     "thruster": thruster, "thruster_inside": thruster_inside, "repulsor": repulsor, "charge": charge,
     "suit_online": suit_online, "nanites": nanites, "servo": servo, "web": web, "magic": magic, "portal": portal,
     "portal_hum": portal_hum, "time": time_stone, "hulk_transform": hulk_transform, "hulk_roar": hulk_roar,
-    "hulk_clap": hulk_clap, "heavy_hit": heavy_hit,
+    # I nuovi vanno in fondo: il generatore casuale è uno solo e gli altri suoni restano identici
+    "hulk_clap": hulk_clap, "heavy_hit": heavy_hit, "unibeam": unibeam,
 }
 
 

@@ -65,7 +65,7 @@ public class ThrusterSound extends AbstractTickableSoundInstance {
 
     private static float thrust(LivingEntity entity) {
         if (entity instanceof SuitEntity suit) {
-            return suit.isAirborne() ? 0.4F + (float) Math.min(0.6, suit.getDeltaMovement().length() * 0.7) : 0.0F;
+            return suit.isHovering() ? 0.4F + 0.6F * Math.abs(suit.tilt) : 0.0F;
         }
         return entity instanceof Player player && Heroes.wornBy(player) == Heroes.IRON_MAN ? HeroMotion.of(player).thrust(1.0F) : 0.0F;
     }

@@ -1,7 +1,10 @@
 package com.legacyheroes.block;
 
+import com.legacyheroes.registry.ModBlocks;
 import com.legacyheroes.suit.GantryControl;
 import com.legacyheroes.suit.SuitCommands;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -49,7 +52,7 @@ public class SuitGantryBlock extends Block implements EntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        // I quattro lati dicono se accanto c'è un'altra piattaforma: lì il bordo a strisce sparisce
+        // I quattro lati dicono dove il modulo continua in quello accanto: lì il disegno prosegue senza bordo
         builder.add(PART, BlockStateProperties.NORTH, BlockStateProperties.EAST, BlockStateProperties.SOUTH, BlockStateProperties.WEST);
     }
 
@@ -91,28 +94,72 @@ public class SuitGantryBlock extends Block implements EntityBlock {
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
-        if (!level.isClientSide) {
-            for (int part = 0; part <= 8; part++) {
-                if (part != CENTER) {
-                    level.setBlockAndUpdate(partPosition(pos, part), state.setValue(PART, part));
+        if (level.isClientSide) {
+            return;
+        }
+        for (int part = 0; part <= 8; part++) {
+            if (part != CENTER) {
+                level.setBlockAndUpdate(partPosition(pos, part), state.setValue(PART, part));
+            }
+        }
+        joinNeighbours(level, pos);
+    }
+
+    /** Il nuovo modulo si fonde con la fila accanto, purché resti dritta e non superi i quattro moduli. */
+    private void joinNeighbours(Level level, BlockPos center) {
+        List<Direction> best = List.of();
+        int longest = 1;
+        for (Direction.Axis axis : new Direction.Axis[]{Direction.Axis.X, Direction.Axis.Z}) {
+            List<Direction> sides = new ArrayList<>();
+            int length = 1;
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos next = center.relative(direction, GantryControl.UNIT_SIZE);
+                if (direction.getAxis() == axis && isPart(level, next, CENTER) && isStraight(level.getBlockState(next), axis)) {
+                    int added = GantryControl.units(level, next).size();
+                    if (length + added <= GantryControl.MAX_UNITS) {
+                        sides.add(direction);
+                        length += added;
+                    }
                 }
             }
-            GantryControl.units(level, pos).forEach(unit -> updateLinks(level, unit));
+            if (length > longest) {
+                longest = length;
+                best = sides;
+            }
+        }
+        for (Direction direction : best) {
+            BlockPos next = center.relative(direction, GantryControl.UNIT_SIZE);
+            setLink(level, center, direction, true);
+            setLink(level, next, direction.getOpposite(), true);
+        }
+        if (!best.isEmpty()) {
+            SuitGantryBlockEntity.share(level, GantryControl.units(level, center));
         }
     }
 
-    /** Aggiorna i bordi di una piattaforma guardando le vicine allineate. */
-    private void updateLinks(Level level, BlockPos center) {
+    private static boolean isStraight(BlockState state, Direction.Axis axis) {
+        return Direction.Plane.HORIZONTAL.stream().noneMatch(direction -> direction.getAxis() != axis
+                && state.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(direction)));
+    }
+
+    /** true se il modulo con quel centro continua nella direzione indicata. */
+    public static boolean isLinked(Level level, BlockPos center, Direction direction) {
+        if (!level.isLoaded(center) || !level.isLoaded(center.relative(direction, GantryControl.UNIT_SIZE))) {
+            return false;
+        }
+        BlockState state = level.getBlockState(center);
+        BlockState next = level.getBlockState(center.relative(direction, GantryControl.UNIT_SIZE));
+        return state.is(ModBlocks.SUIT_GANTRY.get()) && state.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(direction))
+                && next.is(state.getBlock()) && next.getValue(PART) == CENTER
+                && next.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(direction.getOpposite()));
+    }
+
+    private void setLink(Level level, BlockPos center, Direction direction, boolean linked) {
         for (int part = 0; part <= 8; part++) {
             BlockPos pos = partPosition(center, part);
-            BlockState state = level.getBlockState(pos);
-            if (!isPart(level, pos, part)) {
-                continue;
+            if (isPart(level, pos, part)) {
+                level.setBlock(pos, level.getBlockState(pos).setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(direction), linked), Block.UPDATE_CLIENTS);
             }
-            for (Direction direction : Direction.Plane.HORIZONTAL) {
-                state = state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(direction), isPart(level, center.relative(direction, 3), CENTER));
-            }
-            level.setBlock(pos, state, Block.UPDATE_CLIENTS);
         }
     }
 
@@ -146,8 +193,8 @@ public class SuitGantryBlock extends Block implements EntityBlock {
             }
         }
         for (Direction direction : Direction.Plane.HORIZONTAL) {
-            if (isPart(level, center.relative(direction, 3), CENTER)) {
-                updateLinks(level, center.relative(direction, 3));
+            if (state.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(direction))) {
+                setLink(level, center.relative(direction, GantryControl.UNIT_SIZE), direction.getOpposite(), false);
             }
         }
     }

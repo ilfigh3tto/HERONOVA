@@ -14,6 +14,7 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> THRUSTER_INSIDE = register("thruster_inside");
     public static final RegistryObject<SoundEvent> REPULSOR = register("repulsor");
     public static final RegistryObject<SoundEvent> CHARGE = register("charge");
+    public static final RegistryObject<SoundEvent> UNIBEAM = register("unibeam");
     public static final RegistryObject<SoundEvent> SUIT_ONLINE = register("suit_online");
     public static final RegistryObject<SoundEvent> NANITES = register("nanites");
     public static final RegistryObject<SoundEvent> SERVO = register("servo");

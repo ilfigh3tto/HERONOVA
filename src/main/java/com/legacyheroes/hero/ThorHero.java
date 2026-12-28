@@ -52,10 +52,8 @@ public class ThorHero extends Hero {
     private static final double SKY_HEIGHT = 42.0;
     private static final float BOLT_DAMAGE = 8.0F;
     private static final float STRIKE_DAMAGE = 16.0F;
-    private static final float SLAM_DAMAGE = 12.0F;
     private static final float CHAIN_DAMAGE = 6.0F;
     private static final double STRIKE_RADIUS = 3.0;
-    private static final double SLAM_RADIUS = 9.0;
     private static final double BIFROST_RANGE = 200.0;
     private static final int STORM_DURATION = 6_000;
 
@@ -66,11 +64,11 @@ public class ThorHero extends Hero {
 
     public ThorHero() {
         super("thor");
-        abilities.put(AbilityKey.Z, new Ability("thunder_clap", 160, 0, this::thunderClap));
+        abilities.put(AbilityKey.Z, new Ability("sky_slam", 260, 0, SkySlam::start));
         abilities.put(AbilityKey.X, new Ability("hammer", 10, 0, this::throwOrRecall));
         abilities.put(AbilityKey.C, new Ability("storm", 200, 0, this::toggleStorm));
         abilities.put(AbilityKey.V, bifrost);
-        abilities.put(AbilityKey.B, IronManAbilities.get("suit"));
+        abilities.put(AbilityKey.K, IronManAbilities.get("suit"));
         abilities.put(AbilityKey.N, new Ability("overcharge", 1_600, 0, this::overcharge));
     }
 
@@ -126,28 +124,6 @@ public class ThorHero extends Hero {
         }
         Vec3 hand = player.getEyePosition().add(player.getLookAngle()).add(0, -0.3, 0);
         (golden ? BeamStyle.GOLD_LIGHTNING : BeamStyle.LIGHTNING).send(level, hand, impact);
-        return true;
-    }
-
-    /** Colpo a terra: onda di fulmini tutt'intorno. */
-    private boolean thunderClap(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
-        BeamStyle style = isOvercharged(player) ? BeamStyle.GOLD_LIGHTNING : BeamStyle.LIGHTNING;
-        Vec3 center = player.position().add(0.0, 1.0, 0.0);
-        for (LivingEntity target : BeamTrace.livingAround(player, center, SLAM_RADIUS)) {
-            if (hurt(player, target, SLAM_DAMAGE)) {
-                Vec3 away = target.position().subtract(player.position());
-                target.knockback(1.6, -away.x, -away.z);
-            }
-            style.send(level, center, target.getBoundingBox().getCenter());
-        }
-        // Scariche a raggiera, visibili anche senza bersagli
-        for (int i = 0; i < 14; i++) {
-            Vec3 direction = Vec3.directionFromRotation(0.0F, i * 360.0F / 14.0F + player.getRandom().nextInt(14));
-            style.send(level, center, player.position().add(direction.scale(SLAM_RADIUS * (0.6 + 0.4 * player.getRandom().nextDouble()))));
-        }
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, center.x, center.y, center.z, 60, 1.5, 0.4, 1.5, 0.6);
-        level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 2.0F, 1.2F);
         return true;
     }
 
@@ -345,8 +321,8 @@ public class ThorHero extends Hero {
         level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.5F, 1.3F);
 
         Inventory inventory = player.getInventory();
-        boolean bothWeapons = inventory.contains(new ItemStack(ModItems.MJOLNIR.get()))
-                && inventory.contains(new ItemStack(ModItems.STORMBREAKER.get()));
+        boolean bothWeapons = inventory.hasAnyMatching(stack -> stack.is(ModItems.MJOLNIR.get()))
+                && inventory.hasAnyMatching(stack -> stack.is(ModItems.STORMBREAKER.get()));
         int strength = bothWeapons ? 2 : 1;
         player.getPersistentData().putLong(OVERCHARGE_UNTIL, level.getGameTime() + OVERCHARGE_DURATION);
         SuitData.setOvercharged(player.getItemBySlot(EquipmentSlot.CHEST), true);
@@ -360,6 +336,7 @@ public class ThorHero extends Hero {
     @Override
     public void serverTick(ServerPlayer player) {
         BifrostTravel.tick(player);
+        SkySlam.tick(player);
         int age = chargeAge(player);
         if (age >= CHARGE_TICKS) {
             player.getPersistentData().remove(CHARGE_START);
@@ -413,10 +390,17 @@ public class ThorHero extends Hero {
         level.playSound(null, BlockPos.containing(ground), SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 2.0F, 1.0F);
     }
 
-    private static boolean hurt(ServerPlayer player, LivingEntity target, float damage) {
+    /** Quanto pesano le armi che impugna: insieme, martello e ascia fanno molto di più che da sole. */
+    public static float weaponPower(LivingEntity thor) {
+        boolean hammer = thor.getMainHandItem().is(ModItems.MJOLNIR.get()) || thor.getOffhandItem().is(ModItems.MJOLNIR.get());
+        boolean axe = thor.getMainHandItem().is(ModItems.STORMBREAKER.get()) || thor.getOffhandItem().is(ModItems.STORMBREAKER.get());
+        return hammer && axe ? 2.2F : axe ? 1.6F : hammer ? 1.2F : 1.0F;
+    }
+
+    static boolean hurt(ServerPlayer player, LivingEntity target, float damage) {
         return target.hurt(ModDamageTypes.source(
                 player.serverLevel(), ModDamageTypes.DIVINE_LIGHTNING, player, player),
-                isOvercharged(player) ? damage * OVERCHARGE_POWER : damage);
+                damage * weaponPower(player) * (isOvercharged(player) ? OVERCHARGE_POWER : 1.0F));
     }
 
     @Override

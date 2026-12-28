@@ -47,7 +47,8 @@ public class HulkHero extends Hero {
     private static final int GREEN = 0x5BFF3A;
     private static final int DUST = 0xCDBB95;
     private static final String BANNER = "legacyheroes_banner_armor";
-    private static final String LEAPING = "legacyheroes_hulk_leap";
+    private static final String LEAPING = "legacyheroes_hulk_leap_power";
+    private static final String LEAP_TICK = "legacyheroes_hulk_leap_tick";
     private static final String FURY_UNTIL = "legacyheroes_hulk_fury_until";
 
     private final Map<AbilityKey, Ability> abilities = new EnumMap<>(AbilityKey.class);
@@ -58,9 +59,9 @@ public class HulkHero extends Hero {
         super("hulk");
         abilities.put(AbilityKey.Z, new Ability("hulk_smash", 90, 0, player -> smash(player, 9.0, 24.0F)));
         abilities.put(AbilityKey.X, new Ability("boulder", 70, 0, this::throwBoulder));
-        abilities.put(AbilityKey.C, new Ability("super_leap", 30, 0, this::leap));
+        abilities.put(AbilityKey.C, new Ability("puny_god", 160, 0, PunyGod::start));
         abilities.put(AbilityKey.V, new Ability("roar", 240, 0, this::roar));
-        abilities.put(AbilityKey.B, IronManAbilities.get("suit"));
+        abilities.put(AbilityKey.K, IronManAbilities.get("suit"));
         abilities.put(AbilityKey.N, new Ability("worldbreaker", 1_000, 0, this::worldbreaker));
     }
 
@@ -188,13 +189,17 @@ public class HulkHero extends Hero {
         if (fury && player.tickCount % 12 == 0 && player.onGround() && player.getDeltaMovement().horizontalDistanceSqr() > 0.001) {
             EffectKind.DEBRIS.send(player.serverLevel(), 0, player.position(), Vec3.ZERO, 2.0F, 16, DUST);
         }
-        if (player.getPersistentData().getBoolean(LEAPING)) {
+        CompoundTag data = player.getPersistentData();
+        if (data.contains(LEAPING)) {
             player.resetFallDistance();
-            if (player.onGround() && AbilityCooldowns.isReady(player, abilities.get(AbilityKey.C))) {
-                player.getPersistentData().remove(LEAPING);
-                smash(player, 6.0, 16.0F);
+            float power = data.getFloat(LEAPING);
+            if (player.onGround() && player.tickCount - data.getInt(LEAP_TICK) > 6) {
+                data.remove(LEAPING);
+                smash(player, 3.5 + 5.0 * power, 8.0F + 14.0F * power);
+                Costumes.animate(player, "hulk_smash");
             }
         }
+        PunyGod.tick(player);
     }
 
     private void transform(ServerPlayer player, int step) {
@@ -222,7 +227,7 @@ public class HulkHero extends Hero {
         SuitData.setEnergy(chest(player), SuitData.getEnergy(chest(player)) + amount);
     }
 
-    private static boolean hurt(ServerPlayer player, LivingEntity target, float damage) {
+    static boolean hurt(ServerPlayer player, LivingEntity target, float damage) {
         boolean fury = player.level().getGameTime() < player.getPersistentData().getLong(FURY_UNTIL);
         target.invulnerableTime = 0;
         boolean hit = target.hurt(player.damageSources().playerAttack(player), fury ? damage * 1.6F : damage);
@@ -315,15 +320,13 @@ public class HulkHero extends Hero {
         return true;
     }
 
-    private boolean leap(ServerPlayer player) {
-        Vec3 look = player.getLookAngle();
-        Vec3 jump = new Vec3(look.x, Math.max(0.55, look.y + 0.35), look.z).normalize().scale(2.7);
-        player.setDeltaMovement(jump);
-        player.hurtMarked = true;
-        player.getPersistentData().putBoolean(LEAPING, true);
-        EffectKind.DEBRIS.send(player.serverLevel(), 0, player.position(), Vec3.ZERO, 3.0F, 26, DUST);
-        play(player, ModSounds.HEAVY_HIT.get(), 2.0F, 0.6F);
-        return true;
+    /** Il salto lo decide il client di chi gioca: qui il terreno che cede e lo schianto quando ricade. */
+    public void onLeap(ServerPlayer player, float charge) {
+        player.getPersistentData().putFloat(LEAPING, charge);
+        player.getPersistentData().putInt(LEAP_TICK, player.tickCount);
+        EffectKind.DEBRIS.send(player.serverLevel(), 0, player.position(), Vec3.ZERO, 1.4F + 2.4F * charge, 26, DUST);
+        play(player, ModSounds.HEAVY_HIT.get(), 1.2F + charge, 0.75F - 0.2F * charge);
+        Costumes.animate(player, "super_leap");
     }
 
     private boolean roar(ServerPlayer player) {

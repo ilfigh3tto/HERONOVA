@@ -7,6 +7,7 @@ import com.legacyheroes.entity.SuitEntity;
 import com.legacyheroes.hero.Costumes;
 import com.legacyheroes.hero.Hero;
 import com.legacyheroes.hero.Heroes;
+import com.legacyheroes.hero.Profile;
 import com.legacyheroes.item.SuitCapsuleItem;
 import com.legacyheroes.item.SuitData;
 import com.legacyheroes.mark.Mark;
@@ -21,7 +22,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -35,7 +35,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -64,10 +63,31 @@ public final class SuitCommands {
 
     // ------------------------------------------------------------ Tasto costume (B)
 
-    /** B: toglie il costume, oppure richiama l'ultimo indossato. Accovacciati + B: apre la sala delle armature. */
-    public static boolean onSuitKey(ServerPlayer player) {
+    /** K non può mai richiamare una Mark, nemmeno quando è l'ultima armatura usata. */
+    public static boolean onCostumeKey(ServerPlayer player) {
         if (SuitAssembly.isRunning(player)) {
-            return SuitAssembly.isOnGantry(player) && GantryControl.under(player) == null && fail(player, "gantry_paused");
+            return false;
+        }
+        if (SuitPieces.wornMark(player) != null) {
+            return !Profile.of(player).reactor().isInstalled() && dismiss(player);
+        }
+        Hero worn = Heroes.wornBy(player);
+        if (worn != null) {
+            return worn.undress(player);
+        }
+        Hangar.Bay bay = Hangar.of(player);
+        Hero last = bay.lastHero();
+        if (last != null && last != Heroes.IRON_MAN && last.dressUp(player)) {
+            return true;
+        }
+        Hero carried = Costumes.carried(player);
+        return carried != null ? carried.dressUp(player) : bay.hasGamma() && Heroes.HULK.dressUp(player);
+    }
+
+    /** B è riservato al reattore; Maiusc + B apre la sala delle armature. */
+    public static boolean onSuitKey(ServerPlayer player) {
+        if (!Profile.of(player).reactor().isInstalled() || SuitAssembly.isRunning(player)) {
+            return false;
         }
         if (player.isShiftKeyDown()) {
             return openArmory(player);
@@ -75,15 +95,10 @@ public final class SuitCommands {
         if (SuitPieces.wornMark(player) != null) {
             return dismiss(player);
         }
-        Hero worn = Heroes.wornBy(player);
-        if (worn != null) {
-            return worn.undress(player);
+        if (Heroes.wornBy(player) != null) {
+            return false;
         }
         Hangar.Bay bay = Hangar.of(player);
-        Hero lastHero = bay.lastHero();
-        if (lastHero != null && lastHero.dressUp(player)) {
-            return true;
-        }
         Mark last = Marks.get(bay.getSelected());
         if (last != null && (isReady(player, bay, last) || !findStanding(player, last).isEmpty())) {
             return recall(player, bay, last);
@@ -91,13 +106,6 @@ public final class SuitCommands {
         ItemStack capsule = findCapsule(player.getInventory(), null);
         if (!capsule.isEmpty()) {
             return deployCapsule(player, capsule);
-        }
-        Hero carried = Costumes.carried(player);
-        if (carried != null) {
-            return carried.dressUp(player);
-        }
-        if (bay.hasGamma()) {
-            return Heroes.HULK.dressUp(player);
         }
         return bay.hasImplants() ? openArmory(player) : fail(player, "no_suit");
     }
@@ -130,7 +138,7 @@ public final class SuitCommands {
     }
 
     private static boolean openArmory(ServerPlayer player) {
-        if (!Hangar.of(player).hasImplants() && !player.isCreative()) {
+        if (!Hangar.of(player).hasImplants()) {
             return fail(player, "needs_implants");
         }
         sendArmory(player, ArmoryPacket.Mode.HANGAR, player.blockPosition(), true);
@@ -197,12 +205,14 @@ public final class SuitCommands {
             openCase(player.level(), home);
         }
         if (mark.assembly() == Mark.Assembly.AUTOPILOT) {
-            Vec3 start = home != null ? caseFront(player.level(), home) : skyStart(player);
+            Vec3 start = home != null ? caseFloor(home) : skyStart(player);
             float yaw = home != null ? player.level().getBlockState(home).getValue(SuitCaseBlock.FACING).toYRot() : player.getYRot();
-            SuitEntity.spawn(player, mark, pieces, start, yaw, SuitEntity.Order.COME);
-            player.level().playSound(null, BlockPos.containing(start), SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.5F, 0.8F);
+            SuitEntity suit = SuitEntity.spawn(player, mark, pieces, start, yaw, SuitEntity.Order.COME);
+            if (home != null) {
+                suit.startInCase();
+            }
         } else {
-            Vec3 origin = home == null || mark.assembly() == Mark.Assembly.DROP ? null : Vec3.atCenterOf(home).add(0.0, 0.5, 0.0);
+            Vec3 origin = home == null || mark.assembly() == Mark.Assembly.DROP ? null : caseFloor(home);
             SuitAssembly.start(player, mark, mark.assembly(), pieces, null, origin);
         }
         return true;
@@ -221,12 +231,12 @@ public final class SuitCommands {
     }
 
     private static boolean canCall(ServerPlayer player, Hangar.Bay bay, Mark.Assembly method) {
-        // Anche in creativa la Mark II resta un'armatura da montare con i bracci
+        // Le regole valgono anche in creativa: senza la tecnologia giusta l'armatura non arriva
         return switch (method) {
             case GANTRY -> fail(player, "needs_gantry");
-            case BRACELETS -> player.isCreative() || bay.hasImplants()
+            case BRACELETS -> bay.hasImplants()
                     || player.getInventory().contains(new ItemStack(ModItems.BRACELETS.get())) || fail(player, "needs_bracelets");
-            default -> player.isCreative() || bay.hasImplants() || fail(player, "needs_implants");
+            default -> bay.hasImplants() || fail(player, "needs_implants");
         };
     }
 
@@ -262,7 +272,8 @@ public final class SuitCommands {
         if (platform != null && canUseGantry(mark)) {
             return removeOnGantry(player, mark, platform);
         }
-        Vec3 home = reachableHome(player, mark) == null ? null : Vec3.atCenterOf(reachableHome(player, mark)).add(0.0, 0.5, 0.0);
+        BlockPos homePos = reachableHome(player, mark);
+        Vec3 home = homePos == null ? null : caseFloor(homePos);
         switch (mark.assembly()) {
             case GANTRY -> {
                 return fail(player, "needs_gantry_off");
@@ -273,6 +284,9 @@ public final class SuitCommands {
             case NANO -> SuitAssembly.startLeaving(player, mark, Mark.Assembly.NANO, null, null);
             default -> {
                 stow(player, mark);
+                if (homePos != null) {
+                    openCase(player.level(), homePos);
+                }
                 SuitAssembly.startLeaving(player, mark, mark.assembly(), null, home);
             }
         }
@@ -285,12 +299,7 @@ public final class SuitCommands {
         Map<EquipmentSlot, ItemStack> pieces = SuitPieces.collect(player, mark);
         pieces.values().forEach(SuitData::clearTransientState);
         SuitEntity suit = SuitEntity.spawn(player, mark, pieces, player.position(), player.yBodyRot, order);
-        suit.setOpen(true);
-        Vec3 forward = Vec3.directionFromRotation(0.0F, player.yBodyRot).scale(0.9 + 0.5 * mark.scale());
-        if (player.level().noCollision(player, player.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(player.position().add(forward)))) {
-            player.teleportTo(player.getX() + forward.x, player.getY(), player.getZ() + forward.z);
-        }
-        player.hurtMarked = true;
+        suit.startRelease(player);
         return true;
     }
 
@@ -364,10 +373,9 @@ public final class SuitCommands {
         return reachable ? home.pos() : null;
     }
 
-    public static Vec3 caseFront(Level level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
-        Direction facing = state.is(ModBlocks.SUIT_CASE.get()) ? state.getValue(SuitCaseBlock.FACING) : Direction.NORTH;
-        return Vec3.atBottomCenterOf(pos).add(facing.getStepX() * 0.95, 0.15, facing.getStepZ() * 0.95);
+    /** Dove posa i piedi l'armatura dentro la teca. */
+    public static Vec3 caseFloor(BlockPos pos) {
+        return Vec3.atBottomCenterOf(pos).add(0.0, SuitCaseBlock.FLOOR, 0.0);
     }
 
     public static void openCase(Level level, BlockPos pos) {

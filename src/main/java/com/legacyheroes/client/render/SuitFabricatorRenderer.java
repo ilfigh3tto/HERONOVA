@@ -53,7 +53,7 @@ public class SuitFabricatorRenderer implements BlockEntityRenderer<SuitFabricato
 
         poseStack.pushPose();
         poseStack.translate(0.5F, FEET, 0.5F);
-        VertexConsumer glow = buffers.getBuffer(EffectTypes.GLOW);
+        VertexConsumer glow = EffectTypes.glow(buffers);
         Matrix4f floor = poseStack.last().pose();
         EffectTypes.disc(glow, floor, -0.1F, 0.5F, HOLOGRAM, 0.35F);
         EffectTypes.ring(glow, floor, -0.09F, 0.42F, 0.03F, HOLOGRAM, 0.7F);

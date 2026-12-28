@@ -1,6 +1,7 @@
 package com.legacyheroes.client.render;
 
 import com.legacyheroes.LegacyHeroes;
+import com.legacyheroes.client.ShaderPacks;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.io.IOException;
@@ -50,7 +51,7 @@ public final class NanoShader extends RenderStateShard {
     }
 
     public static RenderType type(ResourceLocation texture) {
-        return TYPES.apply(texture);
+        return isReplaced() ? RenderType.armorCutoutNoCull(texture) : TYPES.apply(texture);
     }
 
     /**
@@ -76,6 +77,31 @@ public final class NanoShader extends RenderStateShard {
         delay = 0.0F;
         edgeColor = color;
         mode = 1.0F;
+    }
+
+    /** Con uno shader pack attivo gli shader propri non vengono disegnati: ci pensano le scaglie di NanoTiles. */
+    static boolean isReplaced() {
+        return shader == null || ShaderPacks.active();
+    }
+
+    static Vector3f origin() {
+        return ORIGIN;
+    }
+
+    static Vector3f up() {
+        return UP;
+    }
+
+    static float front() {
+        return front - delay;
+    }
+
+    static boolean isHologram() {
+        return mode > 0.5F;
+    }
+
+    static int edgeColor() {
+        return edgeColor;
     }
 
     private static void upload() {

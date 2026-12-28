@@ -1,6 +1,7 @@
 package com.legacyheroes.client.anim;
 
 import com.legacyheroes.LegacyHeroes;
+import com.legacyheroes.block.SuitCaseBlock;
 import com.legacyheroes.block.SuitGantryBlock;
 import com.legacyheroes.client.render.EffectTypes;
 import com.legacyheroes.client.render.HeroSuitRenderer;
@@ -14,6 +15,7 @@ import com.legacyheroes.registry.ModItems;
 import com.legacyheroes.suit.AssemblyTimeline;
 import com.legacyheroes.suit.BodyPart;
 import com.legacyheroes.suit.GantryControl;
+import com.legacyheroes.suit.SuitAssembly;
 import com.legacyheroes.suit.SuitParts;
 import com.legacyheroes.suit.SuitPieces;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -43,6 +45,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -88,7 +91,7 @@ public final class AssemblyAnimations {
             this.packet = packet;
             this.mark = mark;
             this.timeline = AssemblyTimeline.of(packet.method(), packet.leaving(), packet.seed());
-            this.age = timeline.isReversed() ? timeline.duration() : 0.0F;
+            this.age = timeline.isReversed() ? timeline.duration() : packet.leaving() ? 0.0F : SuitAssembly.departure(packet.origin().orElse(null));
             this.ageOld = age;
             this.anchor = packet.platform().map(SuitGantryBlock::standingPoint).orElse(Vec3.ZERO);
             this.anchorOld = anchor;
@@ -141,6 +144,18 @@ public final class AssemblyAnimations {
 
         Optional<Vec3> origin() {
             return packet.origin();
+        }
+
+        /** Da che parte guarda la teca da cui arrivano i pezzi. */
+        float originYaw() {
+            ClientLevel level = Minecraft.getInstance().level;
+            BlockState state = level == null || packet.origin().isEmpty() ? null : level.getBlockState(BlockPos.containing(packet.origin().get()));
+            return state != null && state.hasProperty(SuitCaseBlock.FACING) ? state.getValue(SuitCaseBlock.FACING).toYRot() : 0.0F;
+        }
+
+        /** true finché i pezzi di questa armatura stanno ancora rientrando in quella teca. */
+        private boolean isReturningTo(BlockPos pos) {
+            return leaving() && packet.origin().map(point -> BlockPos.containing(point).equals(pos)).orElse(false);
         }
 
         /** Tempo del montaggio: scorre all'indietro mentre l'armatura viene tolta. */
@@ -214,6 +229,11 @@ public final class AssemblyAnimations {
                 animation.age = packet.age();
             }
         }
+    }
+
+    /** La teca resta vuota finché i pezzi in volo non sono arrivati. */
+    public static boolean isExpectedAt(BlockPos pos) {
+        return ACTIVE.values().stream().anyMatch(animation -> animation.isReturningTo(pos));
     }
 
     public static Animation of(Entity entity) {
@@ -373,7 +393,12 @@ public final class AssemblyAnimations {
         Matrix4f base = baseMatrix(entity, animation, partialTick, camera);
         for (BodyPart part : BodyPart.values()) {
             float progress = animation.timeline.progress(part, age);
-            boolean travelling = progress > 0.0F && progress < 1.0F;
+            // Nella teca e nell'armatura aperta i pezzi si vedono già prima di muoversi
+            boolean waiting = progress <= 0.0F && !animation.leaving() && (animation.method() == Mark.Assembly.AUTOPILOT || animation.origin().isPresent());
+            boolean travelling = progress > 0.0F && progress < 1.0F || waiting;
+            if (ownEyes && part == BodyPart.HELMET && animation.method() == Mark.Assembly.AUTOPILOT) {
+                continue;
+            }
             boolean onBody;
             if (animation.isFlyingAway()) {
                 onBody = progress <= 0.0F;
@@ -414,7 +439,9 @@ public final class AssemblyAnimations {
         poseStack.last().normal().mul(new Matrix3f(transform).normal());
         ItemStack stack = animation.stacks.get(part.slot);
         if (IClientItemExtensions.of(stack).getHumanoidArmorModel(entity, stack, part.slot, neutral(animation)) instanceof HeroSuitRenderer renderer) {
-            renderer.renderPart(poseStack, buffers, light, part, entity, stack, neutral(animation));
+            // L'armatura che avvolge il pilota resta al suo posto: a muoversi sono le piastre alle spalle
+            renderer.renderShell(poseStack, buffers, light, part, entity, stack, neutral(animation),
+                    animation.method() == Mark.Assembly.AUTOPILOT ? 1.0F - progress : 0.0F);
         }
         poseStack.popPose();
         if (AssemblyPaths.isSelfPropelled(animation.method()) && progress > 0.0F && progress < 1.0F) {
@@ -433,7 +460,7 @@ public final class AssemblyAnimations {
         poseStack.pushPose();
         poseStack.last().pose().translate(position)
                 .rotate(new Quaternionf().rotationTo(new Vector3f(0.0F, -1.0F, 0.0F), animation.leaving() ? away.negate() : away));
-        JetRenderer.draw(buffers.getBuffer(EffectTypes.GLOW), poseStack.last().pose(), Math.min(1.0F, distance * 0.35F),
+        JetRenderer.draw(EffectTypes.glow(buffers), poseStack.last().pose(), Math.min(1.0F, distance * 0.35F),
                 0.09F, 1.1F, animation.age(partialTick) + part.ordinal() * 7.0F, JetRenderer.Palette.REPULSOR);
         poseStack.popPose();
     }

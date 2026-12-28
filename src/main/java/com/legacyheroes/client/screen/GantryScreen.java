@@ -120,7 +120,7 @@ public class GantryScreen extends Screen {
         for (int x = 0; x < WIDTH; x += 12) {
             graphics.fill(left + x, top + HEIGHT - 3, left + x + 6, top + HEIGHT, 0xFFD6A428);
         }
-        graphics.drawString(font, title, left + STACK_X, top + 10, ACCENT, false);
+        graphics.drawString(font, title.copy().append(" 3x" + data.units() * 3), left + STACK_X, top + 10, ACCENT, false);
         graphics.drawString(font, Component.translatable("screen.legacyheroes.gantry.available"), left + LIST_X, top + 10, MUTED, false);
         graphics.fill(left + LIST_X - 6, top + 8, left + LIST_X - 5, top + HEIGHT - 10, 0xFF24465A);
         for (int slot = 0; slot < SuitGantryBlockEntity.MAX_SUITS; slot++) {

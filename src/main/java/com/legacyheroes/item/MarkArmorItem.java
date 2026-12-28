@@ -3,6 +3,7 @@ package com.legacyheroes.item;
 import com.legacyheroes.hero.Heroes;
 import com.legacyheroes.mark.Mark;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -87,9 +88,16 @@ public class MarkArmorItem extends HeroSuitItem implements PoweredItem {
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         appendEnergy(stack, tooltip);
-        tooltip.add(Component.translatable("legacyheroes.assembly." + mark.assembly().name().toLowerCase(java.util.Locale.ROOT))
-                .withStyle(ChatFormatting.GRAY));
+        appendDeployment(mark, tooltip);
         tooltip.add(Component.literal(mark.film()).withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    /** Come arriva addosso l'armatura, e cosa serve perché arrivi. */
+    static void appendDeployment(Mark mark, List<Component> tooltip) {
+        String key = "legacyheroes.assembly." + mark.assembly().name().toLowerCase(Locale.ROOT);
+        tooltip.add(Component.translatable("tooltip.legacyheroes.deployment",
+                Component.translatable(key).withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(key + ".hint").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     static void appendEnergy(ItemStack stack, List<Component> tooltip) {

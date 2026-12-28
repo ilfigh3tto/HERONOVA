@@ -27,6 +27,8 @@ public final class AssemblyPaths {
     public record Placement(Vector3f offset, Quaternionf rotation, float scale) {
     }
 
+    private static final float CASE_SCALE = 0.79F / 0.9375F;
+
     private AssemblyPaths() {
     }
 
@@ -59,17 +61,18 @@ public final class AssemblyPaths {
         return switch (animation.method()) {
             case GANTRY -> carried(animation, part, travel, yaw, entity, partialTick);
             case DROP -> falling(part, travel);
-            case AUTOPILOT -> closing(part, travel, yaw);
+            case AUTOPILOT -> new Placement(new Vector3f(), new Quaternionf(), 1.0F);
             case SUITCASE, MANUAL -> unfolding(part, travel, yaw, animation.method() == Mark.Assembly.SUITCASE ? 0.32F : 1.1F);
-            case BRACELETS -> part == BodyPart.TORSO ? flying(part, travel, 14.0F, yaw + 180.0F, 22.0F, origin) : unfolding(part, travel, yaw, -0.3F);
-            default -> flying(part, travel, 16.0F, yaw + 95.0F + part.ordinal() * 50.0F, 12.0F + part.ordinal() % 3 * 16.0F, origin);
+            case BRACELETS -> part == BodyPart.TORSO ? flying(part, travel, 14.0F, yaw + 180.0F, 22.0F) : unfolding(part, travel, yaw, -0.3F);
+            default -> origin != null ? fromCase(part, travel, center, yaw, origin, animation.originYaw())
+                    : flying(part, travel, 16.0F, yaw + 95.0F + part.ordinal() * 50.0F, 12.0F + part.ordinal() % 3 * 16.0F);
         };
     }
 
     // ------------------------------------------------------------ In volo
 
     /** Arriva da lontano roteando, frena a un palmo dal corpo, si allinea e scatta al suo posto. */
-    private static Placement flying(BodyPart part, float travel, float distance, float yaw, float elevation, Vec3 origin) {
+    private static Placement flying(BodyPart part, float travel, float distance, float yaw, float elevation) {
         float approach = Math.min(1.0F, travel / APPROACH);
         float eased = 1.0F - (1.0F - approach) * (1.0F - approach);
         float snap = Math.max(0.0F, (travel - APPROACH) / (1.0F - APPROACH));
@@ -77,17 +80,37 @@ public final class AssemblyPaths {
         float spin = (1.0F - eased) * 9.0F;
         Quaternionf rotation = new Quaternionf().rotateY(spin).rotateX(spin * 0.7F);
         Vec3 direction = Vec3.directionFromRotation(-elevation, yaw);
-        if (origin != null) {
-            // Dalla teca: sale sopra gli ostacoli e poi scende sul pilota
-            double arch = Math.sin(approach * Math.PI) * Math.min(6.0, 1.5 + origin.length() * 0.12);
-            Vec3 path = origin.scale(1.0F - eased).add(direction.scale(0.55 * eased)).add(0.0, arch, 0.0);
-            return new Placement(path.scale(closing).toVector3f(), rotation, 1.0F);
-        }
         float remaining = Mth.lerp(eased, distance, 0.55F) * closing;
         // Una curva laterale che si annulla all'arrivo
         Vec3 side = direction.cross(new Vec3(0.0, 1.0, 0.0)).normalize()
                 .scale(Mth.sin(approach * Mth.PI) * (part.ordinal() % 2 == 0 ? 2.2 : -2.2));
         return new Placement(direction.scale(remaining).add(side).toVector3f(), rotation, 1.0F);
+    }
+
+    /**
+     * Dalla teca al pilota: il pezzo si stacca dal suo posto, esce davanti, sale sopra gli ostacoli, scende in picchiata e si aggancia.
+     *
+     * @param origin dove posavano i piedi dell'armatura nella teca, rispetto ai piedi del pilota
+     */
+    private static Placement fromCase(BodyPart part, float travel, Vector3f center, float yaw, Vec3 origin, float caseYaw) {
+        float turn = (yaw - caseYaw) * Mth.DEG_TO_RAD;
+        Vector3f feet = new Vector3f(center).sub(mountedCenter(part, yaw));
+        Vector3f local = new Vector3f(center).sub(feet);
+        // Nella teca l'armatura è un po' più piccola e guarda fuori
+        Vector3f docked = new Vector3f(local).rotateY(turn).mul(CASE_SCALE).add(origin.toVector3f());
+        Vec3 out = Vec3.directionFromRotation(0.0F, caseYaw);
+        Vec3 side = Vec3.directionFromRotation(0.0F, yaw + 95.0F + part.ordinal() * 50.0F).scale(0.6);
+        float leave = HeroMotion.smooth(Math.min(1.0F, travel / 0.18F));
+        float flight = Math.max(0.0F, (travel - 0.12F) / 0.72F);
+        float eased = Math.min(1.0F, flight * flight * (3.0F - 2.0F * Math.min(1.0F, flight)));
+        float snap = Math.max(0.0F, (travel - 0.84F) / 0.16F);
+        Vec3 start = new Vec3(docked).add(out.scale(1.3 * leave));
+        Vec3 end = new Vec3(local).add(side.scale(1.0 - snap * snap * snap));
+        double arch = Math.sin(eased * Math.PI) * Math.min(7.0, 1.2 + origin.length() * 0.16 + part.ordinal() % 3 * 0.5);
+        Vec3 position = start.lerp(end, eased).add(0.0, arch, 0.0);
+        float spin = Mth.sin(eased * Mth.PI) * (part.ordinal() % 2 == 0 ? 2.4F : -2.4F);
+        Quaternionf rotation = new Quaternionf().rotateY(turn * (1.0F - eased) + spin).rotateX(spin * 0.5F);
+        return new Placement(position.toVector3f().sub(local), rotation, Mth.lerp(Math.min(1.0F, travel * 5.0F), CASE_SCALE, 1.0F));
     }
 
     /** I moduli di Veronica cadono dall'orbita a piena velocità. */
@@ -96,19 +119,6 @@ public final class AssemblyPaths {
         float drift = remaining * (part.ordinal() % 2 == 0 ? 3.0F : -3.0F);
         Vector3f offset = new Vector3f(drift, remaining * 34.0F, drift * 0.5F);
         return new Placement(offset, new Quaternionf().rotateY(remaining * 2.5F), 1.0F);
-    }
-
-    /** L'armatura aperta alle spalle si richiude sul pilota: ogni guscio ruota sul proprio cardine. */
-    private static Placement closing(BodyPart part, float travel, float yaw) {
-        float remaining = 1.0F - HeroMotion.smooth(travel);
-        Vec3 back = Vec3.directionFromRotation(0.0F, yaw + 180.0F).scale(part == BodyPart.TORSO ? 0.42 : 0.24);
-        Vec3 side = Vec3.directionFromRotation(0.0F, yaw - 90.0F).scale(part.side() * 0.34);
-        double lift = part == BodyPart.HELMET ? 0.42 : 0.0;
-        Vector3f axis = Vec3.directionFromRotation(0.0F, yaw).toVector3f();
-        Quaternionf rotation = part.side() == 0
-                ? new Quaternionf().rotateAxis(remaining * (part == BodyPart.HELMET ? 0.9F : -0.35F), Vec3.directionFromRotation(0.0F, yaw + 90.0F).toVector3f())
-                : new Quaternionf().rotateAxis(remaining * 0.6F * part.side(), axis);
-        return new Placement(back.add(side).add(0.0, lift, 0.0).scale(remaining).toVector3f(), rotation, 1.0F);
     }
 
     /** Le piastre escono da un punto davanti (o dietro) al petto e si aprono sul corpo. */

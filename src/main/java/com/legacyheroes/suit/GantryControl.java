@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -23,16 +24,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Le piattaforme lavorano da sole: basta passarci sopra. Più piattaforme affiancate formano una passerella
- * e i bracci continuano mentre si cammina; se si scende si fermano, e riprendono al ritorno.
+ * Le piattaforme lavorano da sole: basta passarci sopra. Fino a quattro moduli in fila diventano un'unica passerella
+ * con gli stessi tre posti, e i bracci continuano mentre si cammina; se si scende si fermano, e riprendono al ritorno.
  */
 public final class GantryControl {
-    private static final int UNIT_SIZE = 3;
-    private static final int MAX_UNITS = 16;
+    public static final int UNIT_SIZE = 3;
+    public static final int MAX_UNITS = 4;
     /** Chi è già stato servito e deve prima scendere, altrimenti verrebbe svestito appena vestito. */
     private static final Set<UUID> SERVED = new HashSet<>();
 
@@ -50,16 +50,17 @@ public final class GantryControl {
         return null;
     }
 
-    /** Tutte le piattaforme collegate, a partire da quella indicata. */
+    /** I moduli che formano la stessa piattaforma, in ordine lungo la passerella: da uno (3x3) a quattro (3x12). */
     public static List<BlockPos> units(Level level, BlockPos center) {
-        List<BlockPos> units = new ArrayList<>(List.of(center));
-        for (int i = 0; i < units.size() && units.size() < MAX_UNITS; i++) {
-            for (Direction direction : Direction.Plane.HORIZONTAL) {
-                BlockPos next = units.get(i).relative(direction, UNIT_SIZE);
-                BlockState state = level.isLoaded(next) ? level.getBlockState(next) : Blocks.AIR.defaultBlockState();
-                boolean isCenter = state.is(ModBlocks.SUIT_GANTRY.get()) && state.getValue(SuitGantryBlock.PART) == SuitGantryBlock.CENTER;
-                if (isCenter && !units.contains(next)) {
-                    units.add(next);
+        LinkedList<BlockPos> units = new LinkedList<>(List.of(center));
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos current = center;
+            while (units.size() < MAX_UNITS && SuitGantryBlock.isLinked(level, current, direction)) {
+                current = current.relative(direction, UNIT_SIZE);
+                if (direction == Direction.NORTH || direction == Direction.WEST) {
+                    units.addFirst(current);
+                } else {
+                    units.addLast(current);
                 }
             }
         }
@@ -144,7 +145,7 @@ public final class GantryControl {
                     stored.put(number, bay.energyOf(number, player.level().getGameTime()));
                 }
             }
-            ModNetwork.sendTo(player, new GantryPacket(center, dock.suits(), dock.mode(), stored));
+            ModNetwork.sendTo(player, new GantryPacket(center, units(player.level(), center).size(), dock.suits(), dock.mode(), stored));
         }
     }
 

@@ -27,19 +27,24 @@ public class SuitEntityRenderer extends HumanoidMobRenderer<SuitEntity, Humanoid
 
     @Override
     protected void scale(SuitEntity suit, PoseStack poseStack, float partialTick) {
-        float scale = 0.9375F * (suit.mark() == null ? 1.0F : suit.mark().scale());
+        // Dentro la teca è un po' più piccola, come quando è esposta
+        float docked = Mth.lerp(partialTick, suit.dockedOld, suit.docked);
+        float scale = suit.mark() == null ? 0.9375F : Mth.lerp(docked, 0.9375F * suit.mark().scale(), 0.79F);
         poseStack.scale(scale, scale, scale);
     }
 
     @Override
     protected void setupRotations(SuitEntity suit, PoseStack poseStack, float age, float bodyYaw, float partialTick) {
         super.setupRotations(suit, poseStack, age, bodyYaw, partialTick);
-        if (suit.isAirborne()) {
-            // Più va veloce, più si distende
-            float speed = Mth.clamp((float) suit.getDeltaMovement().horizontalDistance() * 1.6F, 0.0F, 1.0F);
-            poseStack.translate(0.0F, 0.95F, 0.0F);
-            poseStack.mulPose(Axis.XP.rotationDegrees(-78.0F * speed));
-            poseStack.translate(0.0F, -0.95F, 0.0F);
+        float tilt = Mth.lerp(partialTick, suit.tiltOld, suit.tilt);
+        float bank = Mth.lerp(partialTick, suit.bankOld, suit.bank);
+        if (Math.abs(tilt) > 0.001F) {
+            // Più va veloce, più si distende; in virata si inclina
+            float middle = suit.getBbHeight() / 2.0F;
+            poseStack.translate(0.0F, middle, 0.0F);
+            poseStack.mulPose(Axis.XP.rotationDegrees(-80.0F * tilt));
+            poseStack.mulPose(Axis.YP.rotationDegrees(bank));
+            poseStack.translate(0.0F, -middle, 0.0F);
         }
     }
 
@@ -63,13 +68,13 @@ public class SuitEntityRenderer extends HumanoidMobRenderer<SuitEntity, Humanoid
         public void setupAnim(SuitEntity suit, float limbSwing, float limbAmount, float age, float headYaw, float headPitch) {
             super.setupAnim(suit, 0.0F, 0.0F, age, suit.isOpen() ? 0.0F : headYaw, suit.isOpen() ? 0.0F : headPitch);
             float sway = Mth.sin(age * 0.09F + suit.getId()) * 0.04F;
-            if (suit.isAirborne()) {
-                float speed = Mth.clamp((float) suit.getDeltaMovement().horizontalDistance() * 1.6F, 0.0F, 1.0F);
-                rightArm.setRotation(0.12F + sway, 0.0F, Mth.lerp(speed, 0.42F, 0.16F));
-                leftArm.setRotation(0.12F - sway, 0.0F, -Mth.lerp(speed, 0.42F, 0.16F));
-                rightLeg.setRotation(Mth.lerp(speed, -0.28F, 0.05F) + sway, 0.0F, 0.05F);
-                leftLeg.setRotation(Mth.lerp(speed, 0.1F, 0.02F) - sway, 0.0F, -0.05F);
-                head.xRot = Mth.lerp(speed, head.xRot, -0.9F);
+            if (suit.isHovering()) {
+                float speed = Mth.clamp(suit.tilt, 0.0F, 1.0F);
+                rightArm.setRotation(Mth.lerp(speed, 0.18F, 0.05F) + sway, 0.0F, Mth.lerp(speed, 0.46F, 0.14F));
+                leftArm.setRotation(Mth.lerp(speed, 0.18F, 0.05F) - sway, 0.0F, -Mth.lerp(speed, 0.46F, 0.14F));
+                rightLeg.setRotation(Mth.lerp(speed, -0.3F, 0.05F) + sway, 0.0F, 0.06F);
+                leftLeg.setRotation(Mth.lerp(speed, 0.12F, 0.02F) - sway, 0.0F, -0.06F);
+                head.xRot = Mth.lerp(speed, head.xRot, -1.1F);
                 if (suit.getTarget() != null) {
                     rightArm.setRotation(-Mth.HALF_PI + head.xRot, head.yRot, 0.0F);
                 }

@@ -6,6 +6,7 @@ import com.legacyheroes.registry.ModDamageTypes;
 import com.legacyheroes.registry.ModSounds;
 import com.legacyheroes.suit.Hangar;
 import com.legacyheroes.util.BeamTrace;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -34,6 +35,7 @@ public class SpiderManHero extends Hero {
     private static final int WEB = 0xF2F6FA;
     private static final String SENSE_UNTIL = "legacyheroes_spider_sense_until";
     private static final int SENSE_TICKS = 200;
+    private static final Ability SWING = new Ability("web_swing", 0, 0, player -> false);
     private static final double WEB_RANGE = 40.0;
 
     private final Map<AbilityKey, Ability> abilities = new EnumMap<>(AbilityKey.class);
@@ -42,12 +44,11 @@ public class SpiderManHero extends Hero {
 
     public SpiderManHero() {
         super("spider_man");
-        // Il dondolio dura finché si tiene premuto il tasto: al server arriva solo il filo
-        abilities.put(AbilityKey.Z, new Ability("web_swing", 0, 0, player -> false));
-        abilities.put(AbilityKey.X, new Ability("web_zip", 24, 0, this::zip));
-        abilities.put(AbilityKey.C, new Ability("web_bomb", 200, 0, this::webBomb));
+        abilities.put(AbilityKey.Z, new Ability("web_zip", 24, 0, this::zip));
+        abilities.put(AbilityKey.X, new Ability("web_bomb", 200, 0, this::webBomb));
+        abilities.put(AbilityKey.C, new Ability("taser_web", 140, 0, this::taserWeb));
         abilities.put(AbilityKey.V, new Ability("spider_sense", 400, 0, this::spiderSense));
-        abilities.put(AbilityKey.B, IronManAbilities.get("suit"));
+        abilities.put(AbilityKey.K, IronManAbilities.get("suit"));
         abilities.put(AbilityKey.N, new Ability("web_combo", 500, 0, this::combo));
     }
 
@@ -59,6 +60,12 @@ public class SpiderManHero extends Hero {
     @Override
     public Attack attack(LivingEntity wearer, boolean heavyAttack) {
         return heavyAttack ? heavy : light;
+    }
+
+    /** Il dondolio è sul tasto destro, senza guardia: al server arriva solo il filo. */
+    @Override
+    public Ability mouseAbility() {
+        return SWING;
     }
 
     @Override
@@ -129,6 +136,30 @@ public class SpiderManHero extends Hero {
         player.resetFallDistance();
         BeamStyle.WEB.send(player.serverLevel(), wrist(player, 1), hit.getLocation());
         sound(player, ModSounds.WEB.get(), 1.0F, 1.3F);
+        return true;
+    }
+
+    /** La ragnatela elettrica: la scossa corre lungo il filo e salta sui nemici vicini. */
+    private boolean taserWeb(ServerPlayer player) {
+        BeamTrace trace = BeamTrace.cast(player, WEB_RANGE, 0.9, false);
+        if (trace.targets().isEmpty()) {
+            player.displayClientMessage(Component.translatable("message.legacyheroes.no_targets"), true);
+            return false;
+        }
+        Vec3 from = wrist(player, 1);
+        List<LivingEntity> victims = new ArrayList<>(trace.targets());
+        BeamTrace.livingAround(player, trace.end(), 7.0).stream().filter(target -> !victims.contains(target)).limit(4).forEach(victims::add);
+        for (LivingEntity target : victims) {
+            Vec3 to = target.getBoundingBox().getCenter();
+            BeamStyle.WEB.send(player.serverLevel(), from, to);
+            BeamStyle.LIGHTNING.send(player.serverLevel(), from, to);
+            hurt(player, target, 13.0F);
+            cocoon(target, 90);
+            player.serverLevel().sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, 24, 0.4, 0.6, 0.4, 0.4);
+            from = to;
+        }
+        sound(player, ModSounds.WEB.get(), 1.0F, 0.9F);
+        sound(player, SoundEvents.TRIDENT_THUNDER, 0.5F, 2.0F);
         return true;
     }
 

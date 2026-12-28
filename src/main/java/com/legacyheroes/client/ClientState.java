@@ -2,9 +2,11 @@ package com.legacyheroes.client;
 
 import com.legacyheroes.LegacyHeroes;
 import com.legacyheroes.hero.Ability;
+import com.legacyheroes.network.ProfilePacket;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -14,8 +16,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = LegacyHeroes.MOD_ID, value = Dist.CLIENT)
 public final class ClientState {
     private static final Map<String, Long> READY_AT = new HashMap<>();
-    private static boolean implants;
-    private static boolean gamma;
+    private static final Map<Integer, ProfilePacket> PROFILES = new HashMap<>();
     private static long ticks;
 
     private ClientState() {
@@ -43,24 +44,24 @@ public final class ClientState {
         return ability.cooldownTicks() == 0 ? 0.0F : Math.min(1.0F, cooldownTicksLeft(ability) / ability.cooldownTicks());
     }
 
-    public static boolean hasImplants() {
-        return implants;
+    /** Il profilo di un giocatore visibile; mai null. */
+    public static ProfilePacket profile(Entity entity) {
+        return entity == null ? ProfilePacket.NOBODY : PROFILES.getOrDefault(entity.getId(), ProfilePacket.NOBODY);
     }
 
-    public static boolean hasGamma() {
-        return gamma;
+    /** Il proprio profilo. */
+    public static ProfilePacket me() {
+        return profile(Minecraft.getInstance().player);
     }
 
-    public static void setCalls(boolean hasImplants, boolean hasGamma) {
-        implants = hasImplants;
-        gamma = hasGamma;
+    public static void setProfile(ProfilePacket profile) {
+        PROFILES.put(profile.entityId(), profile);
     }
 
     /** Uscendo da un mondo si dimentica tutto: il prossimo server manderà i propri dati. */
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         READY_AT.clear();
-        implants = false;
-        gamma = false;
+        PROFILES.clear();
     }
 }

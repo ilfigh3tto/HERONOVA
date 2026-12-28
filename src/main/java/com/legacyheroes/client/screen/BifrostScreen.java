@@ -53,7 +53,7 @@ public class BifrostScreen extends Screen {
     private int placeScroll;
 
     private BifrostScreen(BifrostScreenPacket data) {
-        super(Component.translatable(data.portal() ? "screen.legacyheroes.portal" : "screen.legacyheroes.bifrost"));
+        super(Component.translatable("screen.legacyheroes.bifrost"));
         this.data = data;
     }
 
@@ -166,9 +166,7 @@ public class BifrostScreen extends Screen {
         graphics.fill(left, top, left + WIDTH, top + HEIGHT, 0xF00C1020);
         float time = (Util.getMillis() % 6_000L) / 6_000.0F;
         for (int x = 0; x < WIDTH; x += 2) {
-            int color = 0xFF000000 | (data.portal()
-                    ? Mth.hsvToRgb(0.06F + 0.05F * Mth.sin(((float) x / WIDTH * 3.0F + time) * Mth.TWO_PI), 0.85F, 1.0F)
-                    : Mth.hsvToRgb(((float) x / WIDTH + time) % 1.0F, 0.7F, 1.0F));
+            int color = 0xFF000000 | Mth.hsvToRgb(((float) x / WIDTH + time) % 1.0F, 0.7F, 1.0F);
             graphics.fill(left + x, top, left + x + 2, top + 2, color);
             graphics.fill(left + x, top + HEIGHT - 2, left + x + 2, top + HEIGHT, color);
         }
@@ -236,18 +234,18 @@ public class BifrostScreen extends Screen {
         graphics.drawString(font, shown, left + x, rowY(row) + 3, color, false);
     }
 
-    private static Component worldName(ResourceLocation id) {
+    static Component worldName(ResourceLocation id) {
         String words = id.getPath().replace('_', ' ').replace('/', ' ');
         String fallback = words.isEmpty() ? id.toString() : Character.toUpperCase(words.charAt(0)) + words.substring(1);
         return Component.translatableWithFallback("dimension." + id.getNamespace() + "." + id.getPath().replace('/', '.'), fallback);
     }
 
-    private static Component placeName(BifrostPlace place) {
+    static Component placeName(BifrostPlace place) {
         return place.kind() == BifrostPlace.Kind.SAVED ? Component.literal(place.name())
                 : Component.translatable("screen.legacyheroes.bifrost.place." + place.kind().name().toLowerCase(Locale.ROOT));
     }
 
-    private static int worldColor(ResourceLocation id) {
+    static int worldColor(ResourceLocation id) {
         return 0xFF000000 | switch (id.toString()) {
             case "minecraft:overworld" -> 0x5CC46A;
             case "minecraft:the_nether" -> 0xE0503A;

@@ -94,5 +94,11 @@
     "sounds": [
       "legacyheroes:heavy_hit"
     ]
+  },
+  "unibeam": {
+    "subtitle": "subtitles.legacyheroes.unibeam",
+    "sounds": [
+      "legacyheroes:unibeam"
+    ]
   }
 }

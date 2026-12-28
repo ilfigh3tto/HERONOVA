@@ -141,7 +141,7 @@ public final class BeamRenderer {
         // Prima gli aloni colorati, poi i nuclei bianchi: così il colore si vede anche contro il cielo di giorno
         for (int pass = 0; pass < 2; pass++) {
             RenderType type = pass == 0 ? EffectTypes.VEIL : EffectTypes.GLOW;
-            drawPass(event, camera, buffers.getBuffer(type), pass == 0);
+            drawPass(event, camera, pass == 0 ? buffers.getBuffer(type) : EffectTypes.glow(buffers), pass == 0);
             buffers.endBatch(type);
         }
     }
@@ -181,6 +181,19 @@ public final class BeamRenderer {
             vertex(consumer, matrix, to, color, alpha);
             vertex(consumer, matrix, to.add(edge), color, 0.0F);
             vertex(consumer, matrix, from.add(edge), color, 0.0F);
+        }
+    }
+
+    /** Come glowStrip, ma con larghezze diverse ai due capi: i pezzi di un fascio continuo combaciano senza scalini. */
+    public static void taper(VertexConsumer consumer, Matrix4f matrix, Vec3 from, Vec3 to, float widthFrom, float widthTo, int color, float alpha) {
+        Vec3 axis = to.subtract(from);
+        Vec3 sideFrom = axis.cross(from).normalize().scale(widthFrom);
+        Vec3 sideTo = axis.cross(to).normalize().scale(widthTo);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            vertex(consumer, matrix, from, color, alpha);
+            vertex(consumer, matrix, to, color, alpha);
+            vertex(consumer, matrix, to.add(sideTo.scale(sign)), color, 0.0F);
+            vertex(consumer, matrix, from.add(sideFrom.scale(sign)), color, 0.0F);
         }
     }
 

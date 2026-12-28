@@ -44,8 +44,9 @@ public record BeamTrace(Vec3 end, List<LivingEntity> targets) {
         return box.contains(start) ? Optional.of(start) : box.clip(start, end);
     }
 
-    private static boolean canHit(ServerPlayer player, LivingEntity entity) {
+    public static boolean canHit(ServerPlayer player, LivingEntity entity) {
         boolean ownPet = entity instanceof OwnableEntity pet && player.getUUID().equals(pet.getOwnerUUID());
-        return entity != player && entity.isAlive() && entity.isPickable() && !entity.isSpectator() && !ownPet;
+        return entity != player && entity.isAlive() && entity.isPickable() && !entity.isSpectator() && !ownPet
+                && !player.isAlliedTo(entity) && (!(entity instanceof ServerPlayer other) || player.canHarmPlayer(other));
     }
 }

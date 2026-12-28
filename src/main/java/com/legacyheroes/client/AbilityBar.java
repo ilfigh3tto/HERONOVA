@@ -10,8 +10,7 @@ import com.legacyheroes.hero.Costumes;
 import com.legacyheroes.hero.Hero;
 import com.legacyheroes.hero.Heroes;
 import com.legacyheroes.hero.IronManAbilities;
-import com.legacyheroes.item.SuitCapsuleItem;
-import com.legacyheroes.suit.GantryControl;
+import com.legacyheroes.network.ProfilePacket;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -21,6 +20,7 @@ import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -57,19 +57,25 @@ public class AbilityBar implements IGuiOverlay {
     public void render(ForgeGui gui, GuiGraphics graphics, float partialTick, int screenWidth, int screenHeight) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
-        if (player == null || minecraft.options.hideGui || player.isSpectator()) {
+        if (player == null || minecraft.options.hideGui || player.isSpectator() || minecraft.screen != null && !(minecraft.screen instanceof ChatScreen)) {
             return;
         }
         Hero hero = Heroes.wornBy(player);
         Map<AbilityKey, Ability> abilities = hero != null ? hero.abilities(player) : calls(player);
+        if (hero == Heroes.IRON_MAN && !ClientState.me().reactor().isInstalled() && abilities.containsKey(AbilityKey.B)) {
+            abilities = new EnumMap<>(abilities);
+            abilities.put(AbilityKey.K, abilities.remove(AbilityKey.B));
+        }
         Attack light = hero == null ? null : hero.attack(player, false);
         Attack heavy = hero == null ? null : hero.attack(player, true);
         List<Attack> attacks = Stream.of(light, heavy).filter(Objects::nonNull).toList();
         if (abilities.isEmpty() && attacks.isEmpty()) {
             return;
         }
+        Ability mouse = hero == null ? null : hero.mouseAbility();
+        Ability wheel = hero == null ? null : hero.wheelAbility();
         int accent = 0xFF000000 | (hero != null ? hero.hudColor(player) : 0x5FE3FF);
-        int width = (abilities.size() + attacks.size()) * CELL + (attacks.isEmpty() || abilities.isEmpty() ? 0 : GROUP_GAP);
+        int width = (abilities.size() + attacks.size() + (mouse == null ? 0 : 1) + (wheel == null ? 0 : 1)) * CELL + (attacks.isEmpty() || abilities.isEmpty() ? 0 : GROUP_GAP);
         int x = screenWidth - MARGIN - width + (CELL - FRAME);
         int y = screenHeight - MARGIN - FRAME - 10;
         if (screenWidth / 2 - HOTBAR_HALF_WIDTH < width + MARGIN * 2) {
@@ -77,17 +83,26 @@ public class AbilityBar implements IGuiOverlay {
             y -= HOTBAR_HEIGHT;
         }
         int legendBottom = y - 6;
+        if (ClientState.me().toxicity() >= 1.0F) {
+            drawToxicity(graphics, minecraft.font, screenWidth - MARGIN, y - 14, ClientState.me().toxicity());
+            legendBottom -= 14;
+        }
         if (hero != null && hero.gauge(player) >= 0.0F) {
-            drawGauge(graphics, x, y - 7, width - (CELL - FRAME), hero.gauge(player), accent);
+            drawGauge(graphics, x, legendBottom - 1, width - (CELL - FRAME), hero.gauge(player), accent);
             legendBottom -= 8;
         }
-        drawLegend(graphics, minecraft.font, abilities, light, heavy, screenWidth - MARGIN, legendBottom, accent);
+        drawLegend(graphics, minecraft.font, abilities, light, heavy, mouse, wheel, screenWidth - MARGIN, legendBottom, accent);
 
         HeroMotion motion = HeroMotion.of(player);
         for (Attack attack : attacks) {
             boolean active = motion.phase() == (attack == heavy ? Combat.Phase.HEAVY : Combat.Phase.LIGHT);
             drawIcon(graphics, minecraft.font, x, y, attack.ability(), hero.hasEnergy(player, attack.ability().energyCost()), active ? 0xFFFFFFFF : accent);
             drawMouse(graphics, minecraft.font, x, y + FRAME + 2, attack == heavy, accent);
+            x += CELL;
+        }
+        if (mouse != null) {
+            drawIcon(graphics, minecraft.font, x, y, mouse, true, accent);
+            mouseGlyph(graphics, x + (FRAME - 7) / 2, y + FRAME + 1, true, accent, 0xFF8A96A2);
             x += CELL;
         }
         x += attacks.isEmpty() ? 0 : GROUP_GAP;
@@ -98,8 +113,18 @@ public class AbilityBar implements IGuiOverlay {
                     x + FRAME / 2, y + FRAME + 2, ready ? 0xFFFFFFFF : 0xFF8A96A2);
             x += CELL;
         }
+        if (wheel != null) {
+            drawIcon(graphics, minecraft.font, x, y, wheel, true, accent);
+            graphics.drawCenteredString(minecraft.font, ModKeys.WHEEL.getTranslatedKeyMessage(), x + FRAME / 2, y + FRAME + 2, 0xFFFFFFFF);
+        }
+        SpellCombo.draw(graphics, minecraft.font, screenWidth / 2, screenHeight / 2 + 48, partialTick);
+        PortalAim.draw(graphics, minecraft.font, screenWidth / 2, screenHeight / 2 + 22);
+        float jump = HulkJump.charge(partialTick);
+        if (jump > 0.0F) {
+            drawJump(graphics, screenWidth / 2, screenHeight / 2 + 26, jump, accent);
+        }
         if (hero != null && motion.phase() != Combat.Phase.NONE) {
-            drawCharge(graphics, hero.attack(player, motion.phase() == Combat.Phase.HEAVY), motion.chargeTicks(partialTick),
+            drawCharge(graphics, hero.attack(player, motion.phase()), motion.chargeTicks(partialTick),
                     screenWidth / 2, screenHeight / 2, accent);
         }
     }
@@ -108,14 +133,15 @@ public class AbilityBar implements IGuiOverlay {
     private Map<AbilityKey, Ability> calls(LocalPlayer player) {
         if (Math.abs(ClientState.ticks() - callChecked) >= CALL_CHECK_TICKS) {
             callChecked = ClientState.ticks();
-            boolean carried = player.getInventory().items.stream().anyMatch(stack -> stack.getItem() instanceof SuitCapsuleItem)
-                    || Costumes.carried(player) != null;
+            boolean carried = Costumes.carried(player) != null;
             boolean standing = !player.level().getEntitiesOfClass(SuitEntity.class, player.getBoundingBox().inflate(ORDER_RANGE),
                     suit -> player.getUUID().equals(suit.getOwnerUUID())).isEmpty();
             calls = new EnumMap<>(AbilityKey.class);
-            if (carried || standing || player.isCreative() || ClientState.hasImplants() || ClientState.hasGamma()
-                    || GantryControl.under(player) != null) {
+            if (ClientState.me().reactor().isInstalled()) {
                 calls.put(AbilityKey.B, IronManAbilities.get("suit"));
+            }
+            if (carried || ClientState.me().has(ProfilePacket.GAMMA)) {
+                calls.put(AbilityKey.K, IronManAbilities.get("suit"));
             }
             if (standing) {
                 calls.put(AbilityKey.N, ORDERS);
@@ -127,10 +153,16 @@ public class AbilityBar implements IGuiOverlay {
     // ------------------------------------------------------------ Disegno
 
     /** L'elenco "tasto - potere" sopra le icone. */
-    private void drawLegend(GuiGraphics graphics, Font font, Map<AbilityKey, Ability> abilities, Attack light, Attack heavy,
+    private void drawLegend(GuiGraphics graphics, Font font, Map<AbilityKey, Ability> abilities, Attack light, Attack heavy, Ability mouse, Ability wheel,
                             int right, int bottom, int accent) {
         List<Ability> shown = new ArrayList<>(abilities.values());
         Stream.of(light, heavy).filter(Objects::nonNull).map(Attack::ability).forEach(shown::add);
+        if (mouse != null) {
+            shown.add(mouse);
+        }
+        if (wheel != null) {
+            shown.add(wheel);
+        }
         if (!shown.equals(lastShown)) {
             lastShown = shown;
             shownSince = ClientState.ticks();
@@ -150,11 +182,21 @@ public class AbilityBar implements IGuiOverlay {
                 y += 12;
             }
         }
+        if (mouse != null) {
+            int alpha = Mth.floor(opacity * 255.0F) << 24;
+            drawLegendRow(graphics, font, mouse, right, y, opacity, accent);
+            mouseGlyph(graphics, right - 12, y + 1, true, alpha | accent & 0xFFFFFF, alpha | 0x8A96A2);
+            y += 12;
+        }
         for (Map.Entry<AbilityKey, Ability> entry : abilities.entrySet()) {
             drawLegendRow(graphics, font, entry.getValue(), right, y, opacity, accent);
             graphics.drawCenteredString(font, ModKeys.ABILITIES.get(entry.getKey()).getTranslatedKeyMessage(), right - 8, y + 2,
                     Mth.floor(opacity * 255.0F) << 24 | accent & 0xFFFFFF);
             y += 12;
+        }
+        if (wheel != null) {
+            drawLegendRow(graphics, font, wheel, right, y, opacity, accent);
+            graphics.drawCenteredString(font, ModKeys.WHEEL.getTranslatedKeyMessage(), right - 8, y + 2, Mth.floor(opacity * 255.0F) << 24 | accent & 0xFFFFFF);
         }
     }
 
@@ -203,9 +245,31 @@ public class AbilityBar implements IGuiOverlay {
         graphics.fill(x + 1, y + 4, x + 6, y + 5, 0xFF10161E);
     }
 
+    /** Quanto palladio c'è nel sangue, come sul misuratore di Tony. */
+    private static void drawToxicity(GuiGraphics graphics, Font font, int right, int y, float toxicity) {
+        Component label = Component.translatable("hud.legacyheroes.toxicity", Math.round(toxicity));
+        int width = Math.max(font.width(label) + 8, 74);
+        int color = toxicity >= 70.0F ? 0xFFFF4A3A : toxicity >= 40.0F ? 0xFFFFA83A : 0xFFB8D8E4;
+        graphics.fill(right - width, y, right, y + 12, 0xB0070C14);
+        graphics.drawString(font, label, right - width + 4, y + 1, color, false);
+        graphics.fill(right - width, y + 10, right - width + Math.round(width * toxicity / 100.0F), y + 12, color);
+    }
+
     private static void drawGauge(GuiGraphics graphics, int x, int y, int width, float value, int accent) {
         graphics.fill(x, y, x + width, y + 4, 0xC0070C14);
         graphics.fill(x + 1, y + 1, x + 1 + Math.round((width - 2) * Mth.clamp(value, 0.0F, 1.0F)), y + 3, accent);
+    }
+
+    /** La barra del salto di Hulk, sotto il mirino: a fondo scala lampeggia. */
+    private static void drawJump(GuiGraphics graphics, int centerX, int y, float charge, int accent) {
+        int width = 80;
+        int left = centerX - width / 2;
+        graphics.fill(left - 1, y - 1, left + width + 1, y + 5, 0xC0070C14);
+        int color = charge >= 1.0F && ClientState.ticks() / 2 % 2 == 0 ? 0xFFFFFFFF : accent;
+        graphics.fill(left, y, left + Math.round(width * charge), y + 4, color);
+        for (int mark = 1; mark < 4; mark++) {
+            graphics.fill(left + width * mark / 4, y, left + width * mark / 4 + 1, y + 4, 0x80070C14);
+        }
     }
 
     /** Attorno al mirino: quattro tacche in guardia, e un anello che si riempie finché si tiene premuto. */

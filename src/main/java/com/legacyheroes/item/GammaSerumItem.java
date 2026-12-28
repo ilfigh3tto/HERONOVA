@@ -1,8 +1,7 @@
 package com.legacyheroes.item;
 
 import com.legacyheroes.hero.Heroes;
-import com.legacyheroes.network.ImplantsPacket;
-import com.legacyheroes.network.ModNetwork;
+import com.legacyheroes.hero.Profile;
 import com.legacyheroes.suit.Hangar;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -32,7 +31,7 @@ public class GammaSerumItem extends Item {
                 return InteractionResultHolder.fail(stack);
             }
             Hangar.of(serverPlayer).exposeToGamma();
-            ModNetwork.sendTo(serverPlayer, ImplantsPacket.of(serverPlayer));
+            Profile.broadcast(serverPlayer);
             Heroes.HULK.dressUp(serverPlayer);
             if (!player.getAbilities().instabuild) {
                 stack.shrink(1);

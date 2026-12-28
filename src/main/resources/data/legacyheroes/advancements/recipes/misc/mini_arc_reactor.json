@@ -6,7 +6,9 @@
       "conditions": {
         "items": [
           {
-            "tag": "forge:ingots/palladium"
+            "items": [
+              "legacyheroes:cave_reactor"
+            ]
           }
         ]
       }

@@ -16,6 +16,10 @@ import com.legacyheroes.hero.Combat;
 import com.legacyheroes.hero.Hero;
 import com.legacyheroes.hero.HeroFlight;
 import com.legacyheroes.hero.Heroes;
+import com.legacyheroes.hero.Palladium;
+import com.legacyheroes.hero.Profile;
+import com.legacyheroes.hero.Reactor;
+import com.legacyheroes.hero.SkySlam;
 import com.legacyheroes.hero.ThorHero;
 import com.legacyheroes.item.SuitData;
 import com.legacyheroes.mark.Mark;
@@ -64,7 +68,7 @@ import net.minecraftforge.registries.RegistryObject;
 @PrefixGameTestTemplate(false)
 public class HeroGameTests {
     private static final String EMPTY = "test_empty";
-    private static final int EXPECTED_RECIPES = 50;
+    private static final int EXPECTED_RECIPES = 52;
     private static final int EXPECTED_MARKS = 51;
     private static final BlockPos CENTER = new BlockPos(4, 2, 4);
 
@@ -76,6 +80,13 @@ public class HeroGameTests {
         player.setGameMode(GameType.SURVIVAL);
         Vec3 position = helper.absoluteVec(new Vec3(4.5, 2.0, 1.5));
         player.moveTo(position.x, position.y, position.z, 0.0F, 0.0F);
+        return player;
+    }
+
+    /** Chi ha un reattore nel petto: senza, il richiamo con B non esiste. */
+    private static ServerPlayer tony(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Profile.of(player).setReactor(Reactor.PALLADIUM);
         return player;
     }
 
@@ -396,7 +407,7 @@ public class HeroGameTests {
     /** B richiama sempre l'ultimo costume indossato, che sia nella sala, in un contenitore o nello zaino. */
     @GameTest(template = EMPTY)
     public static void suitKeyRemembersTheLastSuit(GameTestHelper helper) {
-        ServerPlayer player = player(helper);
+        ServerPlayer player = tony(helper);
         Hangar.Bay bay = Hangar.of(player);
         bay.installImplants();
         bay.store(Marks.get(3), SuitPieces.createNew(Marks.get(3)), 0L);
@@ -417,7 +428,7 @@ public class HeroGameTests {
             player.getInventory().add(thor(helper).getItemBySlot(slot).copy());
         }
         bay.rememberHero(Heroes.THOR);
-        helper.assertTrue(SuitCommands.onSuitKey(player) && Heroes.wornBy(player) == Heroes.THOR, "Il costume di Thor non torna");
+        helper.assertTrue(SuitCommands.onCostumeKey(player) && Heroes.wornBy(player) == Heroes.THOR, "Il costume di Thor non torna");
         finish(helper, player);
     }
 
@@ -427,8 +438,12 @@ public class HeroGameTests {
         Mark mark = Marks.get(42);
         Hangar.Bay bay = Hangar.of(player);
         bay.store(mark, SuitPieces.createNew(mark), helper.getLevel().getGameTime());
+        Profile.of(player).setReactor(Reactor.CAVE);
         helper.assertFalse(SuitCommands.onSuitKey(player), "Senza impianti il richiamo non deve funzionare");
         bay.installImplants();
+        Profile.of(player).setReactor(Reactor.NONE);
+        helper.assertFalse(SuitCommands.onSuitKey(player), "Senza reattore nel petto non si è Iron Man");
+        Profile.of(player).setReactor(Reactor.PALLADIUM);
         helper.assertTrue(SuitCommands.onSuitKey(player), "Il richiamo non è partito");
         helper.onEachTick(() -> SuitAssembly.tick(player));
         helper.runAfterDelay(80, () -> {
@@ -445,8 +460,8 @@ public class HeroGameTests {
 
     @GameTest(template = EMPTY, timeoutTicks = 200)
     public static void portableSuitsDeployAndRetract(GameTestHelper helper) {
-        ServerPlayer suitcase = player(helper);
-        ServerPlayer nano = player(helper);
+        ServerPlayer suitcase = tony(helper);
+        ServerPlayer nano = tony(helper);
         Map<ServerPlayer, Mark> cases = Map.of(suitcase, Marks.get(5), nano, Marks.get(85));
         cases.forEach((player, mark) -> {
             ItemStack capsule = new ItemStack(ModItems.capsule(mark));
@@ -516,8 +531,6 @@ public class HeroGameTests {
         float afterStrike = husk.getHealth();
         helper.assertTrue(afterStrike < health, "Il fulmine non ha colpito");
         husk.invulnerableTime = 0;
-        helper.assertTrue(Heroes.THOR.useAbility(player, AbilityKey.Z), "Tuono a terra non partito");
-        helper.assertTrue(husk.getHealth() < afterStrike, "Il tuono a terra non ha colpito");
         helper.assertTrue(player.getHealth() == player.getMaxHealth(), "Thor si è fatto male da solo");
         helper.assertFalse(Heroes.THOR.useAbility(player, AbilityKey.V), "Bifrost aperto senza Stormbreaker");
         player.getInventory().add(new ItemStack(ModItems.STORMBREAKER.get()));
@@ -529,6 +542,50 @@ public class HeroGameTests {
         helper.assertTrue(Heroes.THOR.useAbility(player, AbilityKey.V) && BifrostTravel.isTravelling(player), "Bifrost non aperto");
         helper.assertFalse(Heroes.THOR.useAbility(player, AbilityKey.V), "Il Bifrost deve ricaricarsi");
         BifrostTravel.forget(player);
+        finish(helper, player);
+    }
+
+    /** Sale, raccoglie i fulmini e li scarica: chi è davanti viene colpito, chi è lontano alle spalle no. */
+    @GameTest(template = EMPTY, timeoutTicks = 200, batch = "schianto")
+    public static void skySlamSweepsWhatIsAhead(GameTestHelper helper) {
+        ServerPlayer player = thor(helper);
+        Vec3 middle = helper.absoluteVec(new Vec3(4.5, 2.0, 7.5));
+        player.moveTo(middle.x, middle.y, middle.z, 180.0F, 0.0F);
+        Husk ahead = helper.spawn(EntityType.HUSK, new BlockPos(4, 2, 1));
+        ahead.setNoAi(true);
+        ahead.setNoGravity(true);
+        float health = ahead.getHealth();
+        helper.assertTrue(Heroes.THOR.useAbility(player, AbilityKey.Z) && SkySlam.isActive(player), "Lo schianto non parte");
+        player.setOnGround(true);
+        helper.onEachTick(() -> Heroes.THOR.serverTick(player));
+        helper.runAfterDelay(30, () -> helper.assertTrue(ahead.getHealth() == health, "Prima si carica, poi colpisce"));
+        helper.runAfterDelay(100, () -> {
+            helper.assertTrue(ahead.getHealth() < health || !ahead.isAlive(), "L'onda non ha raggiunto chi era davanti");
+            helper.assertFalse(SkySlam.isActive(player) || player.isNoGravity(), "Finito lo schianto si torna normali");
+            helper.assertTrue(player.getHealth() == player.getMaxHealth(), "Thor si è fatto male da solo");
+            ahead.discard();
+            finish(helper, player);
+        });
+    }
+
+    /** Il palladio avvelena poco a poco, il nuovo elemento guarisce; tutto si salva con il mondo. */
+    @GameTest(template = EMPTY, batch = "palladio")
+    public static void palladiumPoisonsAndNewElementCures(GameTestHelper helper) {
+        ServerPlayer player = tony(helper);
+        Profile profile = Profile.of(player);
+        helper.assertTrue(Reactor.CAVE.toxicityPerMinute > Reactor.PALLADIUM.toxicityPerMinute && Reactor.NEW_ELEMENT.toxicityPerMinute < 0.0F, "Ordine dei reattori errato");
+        for (int i = 0; i < 40; i++) {
+            player.tickCount = 40 * (i + 1);
+            Palladium.tick(player);
+        }
+        helper.assertTrue(profile.toxicity() > 0.0F, "Il palladio deve avvelenare");
+        profile.setToxicity(80.0F);
+        profile.setReactor(Reactor.NEW_ELEMENT);
+        for (int i = 0; i < 60; i++) {
+            player.tickCount = 40 * (i + 1);
+            Palladium.tick(player);
+        }
+        helper.assertTrue(profile.toxicity() == 0.0F, "Il nuovo elemento deve guarire: " + profile.toxicity());
         finish(helper, player);
     }
 

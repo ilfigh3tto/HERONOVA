@@ -1,5 +1,18 @@
 # Registro delle modifiche
 
+## 0.5.0
+
+### Equipaggiamento e volo
+- Passerella modulare da uno a quattro moduli, con tre posti condivisi. Tre reattori impiantabili, tossicità del palladio e nuovo elemento.
+- **B** richiede un reattore impiantato. **K** gestisce gli altri costumi e la trasformazione gamma. XLII e XLIII volano a pezzi, altre armature si aprono intere. Nuovi dettagli 3D e visiera.
+- Tieni **C** per caricare il raggio. Scie sull'acqua, crepe temporanee e atterraggi differenziati. Schianto elettrico con **Z**, bonus con due armi in mano.
+- Dondolio con tasto destro, arrampicata animata. Salto gamma con spazio, corsa e passi pesanti.
+
+### Magia e multiplayer
+- **G** per otto incantesimi a combinazione. Proiezioni, portali con anteprima, chiusura con **V**, selezione con Maiusc + rotella e lancio con Maiusc + V.
+- Anteprima limitata per distanza, dati condivisi tra osservatori. Con shader attivi il portale usa un vortice invece della vista remota.
+- Forge 1.20.1, Java 17 e GeckoLib 4.8.6. Aggiorna insieme server e client. Fai un backup del mondo prima di aggiornare.
+
 ## 0.4.0
 
 ### Nuovi eroi

@@ -27,7 +27,7 @@ minecraft {
             // gradlew runClient -Pfoto: scatta le foto di controllo in run-photo/screenshots e si chiude
             if (providers.gradleProperty('foto').isPresent()) {
                 workingDir = layout.projectDirectory.dir('run-photo')
-                systemProperty 'legacyheroes.photo', 'true'
+                systemProperty 'legacyheroes.photo', providers.gradleProperty('foto').get() ?: 'tutto'
             }
         }
 
@@ -94,7 +94,10 @@ tasks.named('jar', Jar) {
         ])
     }
     // I test servono solo durante lo sviluppo
-    exclude 'com/legacyheroes/gametest/**', 'data/legacyheroes/structures/test_*.nbt'
+    // Con -Pprova le scene fotografiche restano nel jar, per provarle in un Forge vero; il jar pubblicato non le contiene
+    if (!providers.gradleProperty('prova').isPresent()) {
+        exclude 'com/legacyheroes/gametest/**', 'data/legacyheroes/structures/test_*.nbt'
+    }
     // Versione per sviluppatori: NON va nella cartella mods
     archiveClassifier = 'unobfuscated'
 }
