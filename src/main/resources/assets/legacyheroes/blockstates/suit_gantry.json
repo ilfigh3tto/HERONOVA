@@ -1,7 +1,31 @@
 {
   "variants": {
-    "": {
-      "model": "legacyheroes:block/suit_gantry"
+    "part=0": {
+      "model": "legacyheroes:block/suit_gantry_0"
+    },
+    "part=1": {
+      "model": "legacyheroes:block/suit_gantry_1"
+    },
+    "part=2": {
+      "model": "legacyheroes:block/suit_gantry_2"
+    },
+    "part=3": {
+      "model": "legacyheroes:block/suit_gantry_3"
+    },
+    "part=4": {
+      "model": "legacyheroes:block/suit_gantry_4"
+    },
+    "part=5": {
+      "model": "legacyheroes:block/suit_gantry_5"
+    },
+    "part=6": {
+      "model": "legacyheroes:block/suit_gantry_6"
+    },
+    "part=7": {
+      "model": "legacyheroes:block/suit_gantry_7"
+    },
+    "part=8": {
+      "model": "legacyheroes:block/suit_gantry_8"
     }
   }
 }

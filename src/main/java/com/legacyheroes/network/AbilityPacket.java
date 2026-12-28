@@ -27,7 +27,7 @@ public record AbilityPacket(AbilityKey key) {
         Hero hero = Heroes.wornBy(player);
         if (hero != null) {
             hero.useAbility(player, key);
-        } else if (key == AbilityKey.N) {
+        } else if (key == AbilityKey.B) {
             // Senza costume lo stesso tasto richiama l'armatura
             SuitCommands.onSuitKey(player);
         }

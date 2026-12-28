@@ -1,9 +1,9 @@
 package com.legacyheroes.hero;
 
+import com.legacyheroes.LegacyHeroes;
 import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import com.legacyheroes.LegacyHeroes;
 
 /**
  * @param id            nome usato nella traduzione "ability.legacyheroes.(id)" e nell'icona textures/gui/ability/(id).png

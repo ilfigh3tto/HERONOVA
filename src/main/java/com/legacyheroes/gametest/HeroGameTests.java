@@ -4,13 +4,17 @@ import com.legacyheroes.LegacyHeroes;
 import com.legacyheroes.block.ArcReactorBlock;
 import com.legacyheroes.block.ArcReactorBlockEntity;
 import com.legacyheroes.block.SuitFabricatorBlockEntity;
+import com.legacyheroes.block.SuitGantryBlock;
 import com.legacyheroes.entity.IronLegionEntity;
 import com.legacyheroes.entity.MjolnirEntity;
 import com.legacyheroes.hero.Ability;
+import com.legacyheroes.hero.AbilityCooldowns;
 import com.legacyheroes.hero.AbilityKey;
+import com.legacyheroes.hero.BifrostTravel;
 import com.legacyheroes.hero.Hero;
 import com.legacyheroes.hero.HeroFlight;
 import com.legacyheroes.hero.Heroes;
+import com.legacyheroes.hero.ThorHero;
 import com.legacyheroes.item.SuitData;
 import com.legacyheroes.mark.Mark;
 import com.legacyheroes.mark.Marks;
@@ -22,6 +26,7 @@ import com.legacyheroes.suit.SuitCommands;
 import com.legacyheroes.suit.SuitPieces;
 import com.mojang.authlib.GameProfile;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -315,26 +320,80 @@ public class HeroGameTests {
         finish(helper, player);
     }
 
-    @GameTest(template = EMPTY, timeoutTicks = 200)
+    @GameTest(template = EMPTY, timeoutTicks = 420)
     public static void gantryAssemblesPieceByPiece(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         Mark mark = Marks.get(3);
         Hangar.of(player).store(mark, SuitPieces.createNew(mark), helper.getLevel().getGameTime());
         player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
         helper.assertFalse(SuitCommands.wear(player, mark), "Senza piattaforma la Mark III non si indossa");
-        helper.setBlock(new BlockPos(4, 1, 1), ModBlocks.SUIT_GANTRY.get());
+        helper.setBlock(new BlockPos(4, 1, 2), ModBlocks.SUIT_GANTRY.get());
         helper.assertTrue(SuitCommands.wear(player, mark), "La piattaforma non funziona");
         helper.onEachTick(() -> SuitAssembly.tick(player));
-        helper.runAfterDelay(25, () -> helper.assertTrue(SuitPieces.completeMark(player) == null
-                && SuitPieces.wornMark(player) == mark, "Il montaggio deve procedere un pezzo alla volta"));
-        helper.runAfterDelay(90, () -> {
+        helper.runAfterDelay(70, () -> {
+            helper.assertTrue(SuitPieces.completeMark(player) == null && SuitPieces.wornMark(player) == mark,
+                    "Il montaggio deve procedere un pezzo alla volta");
+            helper.assertFalse(SuitCommands.onSuitKey(player), "A montaggio in corso il tasto non deve fare nulla");
+        });
+        helper.runAfterDelay(180, () -> {
             helper.assertTrue(SuitPieces.completeMark(player) == mark, "Montaggio incompleto");
             helper.assertTrue(player.getInventory().contains(new ItemStack(Items.DIAMOND_HELMET)), "Elmo precedente perso");
             helper.assertFalse(Hangar.of(player).hasSuit(3), "Armatura duplicata");
             helper.assertTrue(SuitCommands.dismiss(player) && Hangar.of(player).hasSuit(3), "Non torna nella sala");
             helper.assertTrue(SuitPieces.wornMark(player) == null, "Pezzi rimasti addosso");
+            helper.assertTrue(SuitAssembly.isRunning(player), "I bracci devono smontare i pezzi");
+            SuitAssembly.finishNow(player);
             finish(helper, player);
         });
+    }
+
+    /** La piattaforma occupa nove blocchi, si rompe tutta insieme e restituisce un solo oggetto. */
+    @GameTest(template = EMPTY)
+    public static void gantryIsThreeByThree(GameTestHelper helper) {
+        BlockPos center = helper.absolutePos(new BlockPos(4, 2, 4));
+        var level = helper.getLevel();
+        var state = ModBlocks.SUIT_GANTRY.get().defaultBlockState();
+        level.setBlockAndUpdate(center, state);
+        state.getBlock().setPlacedBy(level, center, state, null, ItemStack.EMPTY);
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-1, 0, -1), center.offset(1, 0, 1))) {
+            var part = level.getBlockState(pos);
+            helper.assertTrue(part.is(state.getBlock()) && SuitGantryBlock.centerOf(pos, part).equals(center), "Casella errata: " + pos);
+        }
+        level.destroyBlock(center.offset(1, 0, -1), true);
+        helper.assertTrue(BlockPos.betweenClosedStream(center.offset(-1, 0, -1), center.offset(1, 0, 1))
+                .noneMatch(pos -> level.getBlockState(pos).is(state.getBlock())), "Sono rimaste delle caselle");
+        int dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(center).inflate(4.0))
+                .stream().mapToInt(item -> item.getItem().getCount()).sum();
+        helper.assertTrue(dropped == 1, "Piattaforme restituite: " + dropped);
+        helper.killAllEntities();
+        helper.succeed();
+    }
+
+    /** B richiama sempre l'ultimo costume indossato, che sia nella sala, in un contenitore o nello zaino. */
+    @GameTest(template = EMPTY)
+    public static void suitKeyRemembersTheLastSuit(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Hangar.Bay bay = Hangar.of(player);
+        bay.installImplants();
+        bay.store(Marks.get(3), SuitPieces.createNew(Marks.get(3)), 0L);
+        bay.store(Marks.get(42), SuitPieces.createNew(Marks.get(42)), 0L);
+        player.getInventory().add(new ItemStack(ModItems.capsule(Marks.get(85))));
+        helper.assertTrue(SuitCommands.wear(player, Marks.get(3)), "Con gli impianti anche la Mark III deve arrivare");
+        SuitAssembly.finishNow(player);
+        helper.assertTrue(SuitCommands.onSuitKey(player), "Non si toglie");
+        SuitAssembly.finishNow(player);
+        helper.assertTrue(SuitCommands.onSuitKey(player), "Non si richiama");
+        SuitAssembly.finishNow(player);
+        helper.assertTrue(SuitPieces.completeMark(player) == Marks.get(3), "Doveva tornare la Mark III, non il contenitore");
+        SuitCommands.dismiss(player);
+        SuitAssembly.finishNow(player);
+
+        for (EquipmentSlot slot : Hero.SUIT_SLOTS) {
+            player.getInventory().add(thor(helper).getItemBySlot(slot).copy());
+        }
+        bay.rememberThor();
+        helper.assertTrue(SuitCommands.onSuitKey(player) && Heroes.wornBy(player) == Heroes.THOR, "Il costume di Thor non torna");
+        finish(helper, player);
     }
 
     @GameTest(template = EMPTY, timeoutTicks = 260)
@@ -347,7 +406,7 @@ public class HeroGameTests {
         bay.installImplants();
         helper.assertTrue(SuitCommands.onSuitKey(player), "Il richiamo non è partito");
         helper.onEachTick(() -> SuitAssembly.tick(player));
-        helper.runAfterDelay(120, () -> {
+        helper.runAfterDelay(80, () -> {
             helper.assertTrue(SuitPieces.completeMark(player) == mark, "I pezzi non sono arrivati");
             SuitData.setEnergy(chestplate(player), 500_000);
             helper.assertTrue(SuitCommands.onSuitKey(player), "L'armatura non si ripone");
@@ -371,11 +430,12 @@ public class HeroGameTests {
             helper.assertTrue(SuitCommands.onSuitKey(player), mark.modelId() + " non si apre");
         });
         helper.onEachTick(() -> cases.keySet().forEach(SuitAssembly::tick));
-        helper.runAfterDelay(60, () -> {
+        helper.runAfterDelay(75, () -> {
             cases.forEach((player, mark) -> {
                 helper.assertTrue(SuitPieces.completeMark(player) == mark, mark.modelId() + " non indossata");
                 helper.assertTrue(SuitData.getEnergy(chestplate(player)) == 123_456, "Energia non trasferita");
                 helper.assertTrue(SuitCommands.onSuitKey(player), mark.modelId() + " non si richiude");
+                SuitAssembly.finishNow(player);
                 ItemStack capsule = player.getInventory().items.get(0);
                 helper.assertTrue(capsule.is(ModItems.capsule(mark)) && SuitData.getEnergy(capsule) == 123_456,
                         "Contenitore non restituito");
@@ -438,9 +498,62 @@ public class HeroGameTests {
         player.getInventory().add(new ItemStack(ModItems.STORMBREAKER.get()));
         player.lookAt(EntityAnchorArgument.Anchor.EYES, helper.absoluteVec(new Vec3(4.5, 1.9, 7.5)));
         husk.discard();
-        helper.assertTrue(Heroes.THOR.useAbility(player, AbilityKey.V), "Bifrost non aperto");
-        helper.assertTrue(Heroes.THOR.useAbility(player, AbilityKey.N), "Dio del Tuono non attivato");
+        helper.assertFalse(Heroes.THOR.useAbility(player, AbilityKey.V) || BifrostTravel.isTravelling(player),
+                "In piedi si apre solo la schermata, senza ricarica");
+        player.setShiftKeyDown(true);
+        helper.assertTrue(Heroes.THOR.useAbility(player, AbilityKey.V) && BifrostTravel.isTravelling(player), "Bifrost non aperto");
+        helper.assertFalse(Heroes.THOR.useAbility(player, AbilityKey.V), "Il Bifrost deve ricaricarsi");
+        BifrostTravel.forget(player);
         finish(helper, player);
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 200, batch = "bifrost")
+    public static void bifrostReachesOtherWorlds(GameTestHelper helper) {
+        ServerPlayer player = thor(helper);
+        var server = helper.getLevel().getServer();
+        for (var dimension : List.of(net.minecraft.world.level.Level.OVERWORLD, net.minecraft.world.level.Level.NETHER, net.minecraft.world.level.Level.END)) {
+            var world = server.getLevel(dimension);
+            Vec3 landing = BifrostTravel.surfaceNear(world, 0.5, 0.5);
+            helper.assertTrue(landing != null, "Nessun terreno in " + dimension.location());
+            BlockPos feet = BlockPos.containing(landing);
+            helper.assertTrue(world.getBlockState(feet).getCollisionShape(world, feet).isEmpty()
+                    && !world.getBlockState(feet.below()).isAir(), "Arrivo pericoloso in " + dimension.location());
+        }
+        var nether = net.minecraft.world.level.Level.NETHER.location();
+        helper.assertFalse(BifrostTravel.request(player, nether, 0, 0, 0, true), "Serve la Stormbreaker");
+        player.getInventory().add(new ItemStack(ModItems.STORMBREAKER.get()));
+        helper.assertFalse(BifrostTravel.request(player, LegacyHeroes.id("nowhere"), 0, 0, 0, true), "Mondo inesistente accettato");
+        helper.assertFalse(BifrostTravel.request(player, nether, 1.0E9, 0, 0, true), "Oltre il confine del mondo");
+        helper.assertFalse(BifrostTravel.request(player, nether, Double.NaN, 0, 0, true), "Coordinate non valide accettate");
+        helper.assertTrue(BifrostTravel.request(player, nether, 0.5, 0, 0.5, true) && BifrostTravel.isTravelling(player), "Viaggio non partito");
+        BifrostTravel.forget(player);
+
+        int places = BifrostTravel.places(player).size();
+        BifrostTravel.editPlace(player, "Torre", false);
+        helper.assertTrue(BifrostTravel.places(player).size() == places + 1, "Meta non salvata");
+        BifrostTravel.editPlace(player, "Torre", true);
+        helper.assertTrue(BifrostTravel.places(player).size() == places, "Meta non cancellata");
+        finish(helper, player);
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 200, batch = "odino")
+    public static void overchargeBuildsUpAndEmpowersThor(GameTestHelper helper) {
+        ServerPlayer player = thor(helper);
+        player.getInventory().add(new ItemStack(ModItems.MJOLNIR.get()));
+        helper.assertTrue(Heroes.THOR.useAbility(player, AbilityKey.N), "La carica non parte");
+        helper.assertTrue(player.getMainHandItem().is(ModItems.MJOLNIR.get()), "Il martello deve arrivare in mano");
+        helper.assertFalse(ThorHero.isOvercharged(player), "Il potere arriva solo alla fine della carica");
+        helper.onEachTick(() -> Heroes.THOR.serverTick(player));
+        helper.runAfterDelay(ThorHero.CHARGE_TICKS + 4, () -> {
+            helper.assertTrue(ThorHero.isOvercharged(player), "Sovraccarico non raggiunto");
+            Husk husk = target(helper, player);
+            float health = husk.getHealth();
+            AbilityCooldowns.forget(player.getUUID());
+            helper.assertTrue(Heroes.THOR.useAbility(player, AbilityKey.Z), "Fulmine non partito");
+            helper.assertTrue(health - husk.getHealth() > 17.0F || !husk.isAlive(), "Il sovraccarico non aumenta i danni");
+            helper.assertTrue(player.getHealth() == player.getMaxHealth(), "Thor si è ferito");
+            finish(helper, player);
+        });
     }
 
     @GameTest(template = EMPTY, timeoutTicks = 120)

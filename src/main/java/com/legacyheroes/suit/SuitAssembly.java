@@ -1,67 +1,46 @@
 package com.legacyheroes.suit;
 
-import com.legacyheroes.entity.SuitPieceEntity;
+import com.legacyheroes.block.SuitGantryBlock;
 import com.legacyheroes.mark.Mark;
-import java.util.ArrayDeque;
-import java.util.Deque;
+import com.legacyheroes.network.AssemblyPacket;
+import com.legacyheroes.network.ModNetwork;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Vestizione un pezzo alla volta. I pezzi restano custoditi qui finché non sono indossati:
- * quelli che si vedono volare sono solo una rappresentazione.
+ * Vestizione un pezzo alla volta, con i tempi di {@link AssemblyTimeline}. I pezzi restano custoditi qui
+ * finché non sono indossati: quelli che si vedono viaggiare sono disegnati dai client.
  */
 public final class SuitAssembly {
     private static final Map<UUID, Job> JOBS = new HashMap<>();
-    private static final int FLIGHT_TIMEOUT = 90;
-
-    /** @param order ordine dei pezzi; @param interval tick fra un pezzo e il successivo */
-    private record Style(List<EquipmentSlot> order, int interval, boolean flying) {
-    }
-
-    private static final List<EquipmentSlot> FROM_FEET =
-            List.of(EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD);
-    private static final List<EquipmentSlot> FROM_CHEST =
-            List.of(EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.HEAD);
-    private static final Map<Mark.Assembly, Style> STYLES = Map.of(
-            Mark.Assembly.GANTRY, new Style(FROM_FEET, 16, false),
-            Mark.Assembly.SUITCASE, new Style(FROM_CHEST, 7, false),
-            Mark.Assembly.NANO, new Style(FROM_CHEST, 5, false),
-            Mark.Assembly.BRACELETS, new Style(FROM_CHEST, 7, true),
-            Mark.Assembly.IMPLANTS, new Style(FROM_CHEST, 6, true),
-            Mark.Assembly.DROP, new Style(FROM_FEET, 9, true));
 
     private static final class Job {
         private final Mark mark;
         private final Mark.Assembly method;
-        private final Style style;
+        private final boolean leaving;
+        private final AssemblyTimeline timeline;
         private final Map<EquipmentSlot, ItemStack> pieces;
-        private final Deque<EquipmentSlot> toLaunch;
+        private final BlockPos platform;
         private int age;
-        private int sinceLastLaunch;
 
-        private Job(Mark mark, Mark.Assembly method, Map<EquipmentSlot, ItemStack> pieces) {
+        private Job(Mark mark, Mark.Assembly method, boolean leaving, Map<EquipmentSlot, ItemStack> pieces, BlockPos platform) {
             this.mark = mark;
             this.method = method;
-            this.style = STYLES.get(method);
+            this.leaving = leaving;
+            this.timeline = AssemblyTimeline.of(method, leaving);
             this.pieces = new HashMap<>(pieces);
-            this.toLaunch = new ArrayDeque<>(style.order().stream().filter(pieces::containsKey).toList());
-            this.sinceLastLaunch = style.interval();
+            this.platform = platform;
         }
     }
 
@@ -72,9 +51,47 @@ public final class SuitAssembly {
         return JOBS.containsKey(player.getUUID());
     }
 
-    public static void start(ServerPlayer player, Mark mark, Mark.Assembly method, Map<EquipmentSlot, ItemStack> pieces) {
+    public static boolean isPlatformBusy(BlockPos platform) {
+        return JOBS.values().stream().anyMatch(job -> platform.equals(job.platform));
+    }
+
+    /** @param platform centro della piattaforma che esegue il montaggio, oppure null */
+    public static void start(ServerPlayer player, Mark mark, Mark.Assembly method,
+                             Map<EquipmentSlot, ItemStack> pieces, BlockPos platform) {
         finishNow(player);
-        JOBS.put(player.getUUID(), new Job(mark, method, pieces));
+        Job job = new Job(mark, method, false, pieces, platform);
+        JOBS.put(player.getUUID(), job);
+        begin(player, job);
+        if (method == Mark.Assembly.NANO) {
+            // I pezzi ci sono subito, ma i client li scoprono poco a poco mentre i naniti avanzano
+            List.copyOf(job.pieces.keySet()).forEach(slot -> wear(player, job, slot));
+        }
+    }
+
+    /** L'uscita dall'armatura. Con i naniti i pezzi restano addosso finché non si sono ritirati. */
+    public static void startLeaving(ServerPlayer player, Mark mark, Mark.Assembly method, BlockPos platform) {
+        finishNow(player);
+        Job job = new Job(mark, method, true, Map.of(), platform);
+        JOBS.put(player.getUUID(), job);
+        begin(player, job);
+    }
+
+    private static void begin(ServerPlayer player, Job job) {
+        if (job.platform != null) {
+            // Al centro della pedana, rivolti verso un lato: così ogni braccio ha il suo angolo
+            float yaw = Math.round(player.getYRot() / 90.0F) * 90.0F;
+            Vec3 center = SuitGantryBlock.standingPoint(job.platform);
+            player.teleportTo(player.serverLevel(), center.x, center.y, center.z, yaw, 0.0F);
+        }
+        ModNetwork.sendToTracking(player, new AssemblyPacket(player.getId(), job.mark.number(), job.method, job.leaving,
+                Optional.ofNullable(job.platform), Math.round(player.getYRot() / 90.0F) * 90.0F));
+        SoundEvent sound = switch (job.method) {
+            case GANTRY -> SoundEvents.PISTON_EXTEND;
+            case NANO -> SoundEvents.BEACON_POWER_SELECT;
+            case SUITCASE, MANUAL -> SoundEvents.IRON_TRAPDOOR_OPEN;
+            default -> SoundEvents.FIREWORK_ROCKET_LAUNCH;
+        };
+        play(player, sound, 0.9F, job.method == Mark.Assembly.NANO ? 1.9F : 1.2F);
     }
 
     public static void tick(ServerPlayer player) {
@@ -83,83 +100,70 @@ public final class SuitAssembly {
             return;
         }
         job.age++;
-        if (job.method == Mark.Assembly.GANTRY) {
-            // I bracci tengono fermo chi sta sulla piattaforma
-            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 5, 9, false, false));
-        }
-        if (!job.toLaunch.isEmpty() && ++job.sinceLastLaunch >= job.style.interval()) {
-            job.sinceLastLaunch = 0;
-            EquipmentSlot slot = job.toLaunch.poll();
-            if (job.style.flying()) {
-                SuitPieceEntity.launchTowards(player, job.pieces.get(slot), slot, job.method);
-            } else {
-                attach(player, job, slot);
+        for (BodyPart part : BodyPart.values()) {
+            int moment = job.leaving ? job.timeline.start(part) : job.timeline.end(part);
+            if (job.method != Mark.Assembly.NANO && moment == job.age) {
+                playArrival(player, job, part);
             }
         }
-        if (job.style.flying() && job.age > FLIGHT_TIMEOUT) {
-            finishNow(player);
+        for (EquipmentSlot slot : List.copyOf(job.pieces.keySet())) {
+            if (job.age >= job.timeline.arrival(slot)) {
+                wear(player, job, slot);
+            }
+        }
+        if (job.method == Mark.Assembly.NANO && job.age % 4 == 0) {
+            play(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.5F, 1.4F + job.age * 0.01F);
+            play(player, SoundEvents.CHAIN_STEP, 0.5F, 1.9F);
+        }
+        if (job.method == Mark.Assembly.GANTRY && job.age % 11 == 0) {
+            play(player, SoundEvents.PISTON_CONTRACT, 0.25F, 1.8F);
+        }
+        if (job.age >= job.timeline.duration()) {
+            complete(player, job);
+            play(player, job.leaving ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.BEACON_ACTIVATE, 0.7F, 1.8F);
         }
     }
 
-    /** Chiamato dal pezzo in volo quando raggiunge il corpo. */
-    public static void onPieceArrived(ServerPlayer player, EquipmentSlot slot) {
-        Job job = JOBS.get(player.getUUID());
-        if (job != null && job.pieces.containsKey(slot)) {
-            attach(player, job, slot);
-        }
-    }
-
-    /** Completa subito la vestizione: uscita dal gioco, morte, o pezzi rimasti indietro. */
+    /** Completa subito: uscita dal gioco, morte, o una nuova armatura in arrivo. */
     public static void finishNow(ServerPlayer player) {
         Job job = JOBS.get(player.getUUID());
         if (job != null) {
-            for (EquipmentSlot slot : List.copyOf(job.pieces.keySet())) {
-                attach(player, job, slot);
-            }
+            List.copyOf(job.pieces.keySet()).forEach(slot -> wear(player, job, slot));
+            complete(player, job);
         }
     }
 
-    private static void attach(ServerPlayer player, Job job, EquipmentSlot slot) {
+    private static void complete(ServerPlayer player, Job job) {
+        JOBS.remove(player.getUUID());
+        if (!job.leaving) {
+            Hangar.of(player).markBuilt(job.mark.number());
+        } else if (job.method == Mark.Assembly.NANO && SuitPieces.wornMark(player) == job.mark) {
+            SuitCommands.stow(player, job.mark);
+        }
+    }
+
+    private static void wear(ServerPlayer player, Job job, EquipmentSlot slot) {
         ItemStack piece = job.pieces.remove(slot);
         ItemStack previous = player.getItemBySlot(slot).copy();
         player.setItemSlot(slot, piece);
         if (!previous.isEmpty()) {
             SuitCommands.give(player, previous);
         }
-        playEffects(player, job, slot);
-        if (job.pieces.isEmpty()) {
-            JOBS.remove(player.getUUID());
-            Hangar.of(player).markBuilt(job.mark.number());
-        }
     }
 
-    private static void playEffects(ServerPlayer player, Job job, EquipmentSlot slot) {
-        ServerLevel level = player.serverLevel();
-        Vec3 position = player.position().add(0.0, heightOf(slot) * player.getBbHeight() / 1.8, 0.0);
-        ParticleOptions particle = job.method == Mark.Assembly.NANO
-                ? new DustParticleOptions(Vec3.fromRGB24(job.mark.primaryColor()).toVector3f(), 0.7F)
-                : ParticleTypes.ELECTRIC_SPARK;
-        level.sendParticles(particle, position.x, position.y, position.z, 40, 0.35, 0.25, 0.35, 0.05);
-
+    private static void playArrival(ServerPlayer player, Job job, BodyPart part) {
         SoundEvent sound = switch (job.method) {
-            case GANTRY -> SoundEvents.PISTON_EXTEND;
-            case SUITCASE -> SoundEvents.IRON_TRAPDOOR_CLOSE;
-            case NANO -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            case GANTRY -> SoundEvents.SMITHING_TABLE_USE;
+            case SUITCASE, MANUAL -> SoundEvents.IRON_TRAPDOOR_CLOSE;
             case DROP -> SoundEvents.ANVIL_LAND;
-            default -> SoundEvents.IRON_DOOR_CLOSE;
+            default -> SoundEvents.NETHERITE_BLOCK_PLACE;
         };
-        level.playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS, 0.7F, 1.5F);
-        if (job.method == Mark.Assembly.GANTRY) {
-            level.playSound(null, player.blockPosition(), SoundEvents.SMITHING_TABLE_USE, SoundSource.PLAYERS, 0.6F, 1.4F);
-        }
+        float pitch = part == BodyPart.HELMET ? 1.7F : 1.1F + 0.07F * part.ordinal();
+        play(player, sound, 0.8F, pitch);
+        play(player, SoundEvents.IRON_DOOR_CLOSE, 0.4F, 1.8F);
     }
 
-    public static double heightOf(EquipmentSlot slot) {
-        return switch (slot) {
-            case HEAD -> 1.65;
-            case CHEST -> 1.15;
-            case LEGS -> 0.6;
-            default -> 0.15;
-        };
+    private static void play(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
+        player.level().playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS, volume, pitch);
     }
 }

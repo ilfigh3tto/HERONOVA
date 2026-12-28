@@ -149,7 +149,7 @@ public class MjolnirEntity extends ThrowableItemProjectile {
         damage += thrownByThor ? THOR_BONUS_DAMAGE : 0.0F;
         result.getEntity().hurt(ModDamageTypes.source(level, ModDamageTypes.MJOLNIR, this, owner), damage);
         if (thrownByThor) {
-            ThorHero.visualLightning(level, result.getLocation());
+            ThorHero.skyLightning(level, result.getLocation(), ThorHero.isOvercharged((LivingEntity) owner));
         }
         playSound(SoundEvents.ANVIL_LAND, 0.6F, 1.4F);
         startReturning();

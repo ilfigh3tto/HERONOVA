@@ -1,6 +1,9 @@
 package com.legacyheroes.hero;
 
 import com.legacyheroes.item.HeroSuitItem;
+import com.legacyheroes.network.HeroAnimationPacket;
+import com.legacyheroes.network.ModNetwork;
+import com.legacyheroes.suit.SuitAssembly;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,13 +48,14 @@ public abstract class Hero {
 
     public final boolean useAbility(ServerPlayer player, AbilityKey key) {
         Ability ability = abilities(player).get(key);
-        if (ability == null || player.isSpectator() || !AbilityCooldowns.isReady(player, ability)) {
+        if (ability == null || player.isSpectator() || SuitAssembly.isRunning(player) || !AbilityCooldowns.isReady(player, ability)) {
             return false;
         }
         if (!hasEnergy(player, ability.energyCost()) || !ability.action().test(player)) {
             return false;
         }
         spendEnergy(player, ability.energyCost());
+        ModNetwork.sendToTracking(player, new HeroAnimationPacket(player.getId(), ability.id()));
         if (ability.cooldownTicks() > 0) {
             AbilityCooldowns.start(player, ability);
         }

@@ -95,6 +95,7 @@ public class IronManHero extends Hero {
             return;
         }
         Hangar.of(player).markBuilt(mark.number());
+        Hangar.of(player).setSelected(mark.number());
         updateEnergy(player, mark, chestplate);
         if (SuitData.getEnergy(chestplate) > 0) {
             applyLifeSupport(player, mark);

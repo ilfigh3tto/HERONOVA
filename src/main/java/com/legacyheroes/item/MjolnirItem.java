@@ -21,6 +21,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.common.property.Properties;
 
 /** Arma uru di Thor che si lancia e torna in mano. */
 public class MjolnirItem extends Item {

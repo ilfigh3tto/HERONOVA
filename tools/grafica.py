@@ -11,6 +11,8 @@ from PIL import Image
 
 ASSETS = Path(__file__).resolve().parents[1] / "src/main/resources/assets/legacyheroes"
 TEXTURE_SIZE = 128
+# Pixel reali per ogni pixel del modello: 2 = dettaglio doppio rispetto a Minecraft
+DENSITY = 2
 
 RED = (158, 24, 28)
 DARK_RED = (104, 14, 20)
@@ -41,9 +43,45 @@ class Face:
 
     def set(self, x, y, color, glow=False):
         if 0 <= x < self.width and 0 <= y < self.height:
-            self.texture.image.putpixel((self.x + x, self.y + y), (*color[:3], 255))
-            if glow:
-                self.texture.glow.putpixel((self.x + x, self.y + y), (*color[:3], 255))
+            density = getattr(self.texture, "density", 1)
+            left, top = (self.x + x) * density, (self.y + y) * density
+            box = (left, top, left + density, top + density)
+            self.texture.image.paste((*color[:3], 255), box)
+            self.texture.glow.paste((*color[:3], 255) if glow else (0, 0, 0, 0), box)
+
+    def detail(self, rivets=True):
+        """Rifinitura alla risoluzione piena: giunti scuri fra colori diversi, bordi lucidi, grana, rivetti."""
+        density = self.texture.density
+        image, glow = self.texture.image, self.texture.glow
+        left, top = self.x * density, self.y * density
+        width, height = self.width * density, self.height * density
+        source = image.crop((left, top, left + width, top + height)).load()
+        lights = glow.crop((left, top, left + width, top + height)).load()
+
+        def differs(x, y, other_x, other_y):
+            if not (0 <= other_x < width and 0 <= other_y < height):
+                return False
+            first, second = source[x, y], source[other_x, other_y]
+            return sum(abs(a - b) for a, b in zip(first[:3], second[:3])) > 70
+
+        for y in range(height):
+            for x in range(width):
+                if lights[x, y][3]:
+                    continue
+                amount = self.texture.random.uniform(-3.5, 3.5)
+                if differs(x, y, x + 1, y) or differs(x, y, x, y + 1):
+                    amount -= 30
+                elif differs(x, y, x - 1, y) or differs(x, y, x, y - 1):
+                    amount += 16
+                if width > 4 and height > 4:
+                    amount += 14 if y == 0 or x == 0 else -18 if y == height - 1 or x == width - 1 else 0
+                image.putpixel((left + x, top + y), (*shade(source[x, y], amount), 255))
+        if rivets and self.width >= 4 and self.height >= 4:
+            for x in (2, width - 3):
+                for y in (2, height - 3):
+                    if not lights[x, y][3] and not lights[x, y - 1][3]:
+                        image.putpixel((left + x, top + y), (*shade(source[x, y], -40), 255))
+                        image.putpixel((left + x, top + y - 1), (*shade(source[x, y - 1], 30), 255))
 
     def rect(self, x, y, width, height, color, glow=False):
         for row in range(y, y + height):
@@ -82,8 +120,9 @@ class Face:
 class Texture:
     def __init__(self, seed, size=TEXTURE_SIZE):
         self.size = size
-        self.image = Image.new("RGBA", (size, size))
-        self.glow = Image.new("RGBA", (size, size))
+        self.density = DENSITY
+        self.image = Image.new("RGBA", (size * DENSITY, size * DENSITY))
+        self.glow = Image.new("RGBA", (size * DENSITY, size * DENSITY))
         self.random = random.Random(seed)
         self.cursor = [0, 0]
         self.shelf = 0
@@ -131,6 +170,8 @@ class Model:
             getattr(face, style)(base)
         if details:
             details(faces)
+        for face in faces.values():
+            face.detail(rivets=style == "metal")
         cube = {"origin": origin, "size": size, "uv": [u, v]}
         if inflate:
             cube["inflate"] = inflate
@@ -168,14 +209,24 @@ def save_image(image, path):
     image.save(target)
 
 
-def limbs(model, bone_name, left_name, pivot, build):
-    """Costruisce l'arto destro e il sinistro speculare."""
-    for name, side in ((bone_name, -1), (left_name, 1)):
+def limbs(model, bone_name, left_name, pivot, build, joint=None, jet=None):
+    """
+    Costruisce l'arto destro e il sinistro speculare.
+    joint: (nome, altezza) del gomito o del ginocchio; i cubi creati con lower=True seguono la parte bassa.
+    jet: (nome, altezza) dell'ugello, un osso vuoto da cui il gioco disegna la fiamma.
+    """
+    for name, side, label in ((bone_name, -1, "right"), (left_name, 1, "left")):
         bone = model.bone(name, [-pivot[0] * side, pivot[1], pivot[2]])
+        center = -(pivot[0] - 1 if "Arm" in name else pivot[0]) * side
+        lower_bone = bone
+        if joint:
+            lower_bone = model.bone(label + joint[0], [center, joint[1], 0], parent=name)
+        if jet:
+            model.bone(f"jet{label.capitalize()}{jet[0]}", [center, jet[1], 0], parent=lower_bone["name"])
 
-        def cube(origin, size, *args, _side=side, _bone=bone, **kwargs):
+        def cube(origin, size, *args, lower=False, _side=side, _bone=bone, _lower=lower_bone, **kwargs):
             x = origin[0] if _side < 0 else -origin[0] - size[0]
-            model.cube(_bone, [x, origin[1], origin[2]], size, *args, **kwargs)
+            model.cube(_lower if lower else _bone, [x, origin[1], origin[2]], size, *args, **kwargs)
 
         build(cube)
 
@@ -251,7 +302,8 @@ def thor():
     model.cube(cape, [-5, 23, -2], [10, 1, 6], CAPE, inflate=0.35, style="cloth")
 
     def arm(cube):
-        cube([-8, 12, -2], [4, 12, 4], shade(NAVY, 26), inflate=0.4, style="scales")
+        cube([-8, 17, -2], [4, 7, 4], shade(NAVY, 26), inflate=0.4, style="scales")
+        cube([-8, 12, -2], [4, 6, 4], shade(NAVY, 26), inflate=0.36, style="scales", lower=True)
 
         def shoulder(faces):
             for name in ("front", "back", "right", "left"):
@@ -265,21 +317,22 @@ def thor():
                 faces[name].rect(0, 3, 4, 1, GOLD)
                 faces[name].rect(1, 1, 2, 2, shade(SILVER, -46))
 
-        cube([-8, 13, -2], [4, 4, 4], SILVER, inflate=0.66, details=bracer)
+        cube([-8, 13, -2], [4, 4, 4], SILVER, inflate=0.66, details=bracer, lower=True)
 
-    limbs(model, "armorRightArm", "armorLeftArm", [-5, 22, 0], arm)
+    limbs(model, "armorRightArm", "armorLeftArm", [-5, 22, 0], arm, joint=("Elbow", 17.5), jet=("Palm", 11.6))
 
     def leg(cube):
         def trousers(faces):
             for name in ("front", "back"):
                 faces[name].rect(1, 0, 1, 12, shade(NAVY, -14))
             for name in ("right", "left"):
-                faces[name].rect(1, 1, 2, 6, shade(SILVER, -50))
+                faces[name].rect(1, 1, 2, 4, shade(SILVER, -50))
 
-        cube([-4, 0, -2], [4, 12, 4], shade(NAVY, -4), inflate=0.34, details=trousers)
-        cube([-3.5, 5, -2.8], [3, 3, 1], SILVER, inflate=0.1)
+        cube([-4, 6, -2], [4, 6, 4], shade(NAVY, -4), inflate=0.34, details=trousers)
+        cube([-4, 0, -2], [4, 7, 4], shade(NAVY, -4), inflate=0.3, details=trousers, lower=True)
+        cube([-3.5, 5, -2.8], [3, 3, 1], SILVER, inflate=0.1, lower=True)
 
-    limbs(model, "armorRightLeg", "armorLeftLeg", [-2, 12, 0], leg)
+    limbs(model, "armorRightLeg", "armorLeftLeg", [-2, 12, 0], leg, joint=("Knee", 6))
 
     def boot(cube):
         def straps(faces):
@@ -287,10 +340,10 @@ def thor():
                 faces[name].rect(0, 0, 4, 1, SILVER)
                 faces[name].rect(0, 3, 4, 1, GOLD)
 
-        cube([-4, 0, -2], [4, 6, 4], shade(BLACK, 22), inflate=0.6, details=straps)
-        cube([-4, 0, -3.5], [4, 2, 1], SILVER, inflate=0.33)
+        cube([-4, 0, -2], [4, 6, 4], shade(BLACK, 22), inflate=0.6, details=straps, lower=True)
+        cube([-4, 0, -3.5], [4, 2, 1], SILVER, inflate=0.33, lower=True)
 
-    limbs(model, "armorRightBoot", "armorLeftBoot", [-2, 12, 0], boot)
+    limbs(model, "armorRightBoot", "armorLeftBoot", [-2, 12, 0], boot, joint=("BootShin", 6), jet=("Boot", -0.6))
     model.save()
     return model
 
@@ -306,15 +359,22 @@ def animations():
     visor_open = {"rotation": [-88, 0, 0], "position": [0, 0.9, 5.5]}
 
     def visor(start, end):
+        def mix(channel, amount):
+            return [round(a + (b - a) * amount, 3) for a, b in zip(start[channel], end[channel])]
+
+        # Prima si stacca in avanti, poi scorre, supera di poco la posizione finale e si assesta
         return {"visor": {
-            channel: keyframes((0.0, start[channel]), (0.3, end[channel])) for channel in ("rotation", "position")
+            "rotation": keyframes((0.0, mix("rotation", 0)), (0.08, mix("rotation", 0.04)), (0.34, mix("rotation", 1.06)),
+                                  (0.46, mix("rotation", 1))),
+            "position": keyframes((0.0, mix("position", 0)), (0.08, [0, 0, -0.5]), (0.34, mix("position", 1.03)),
+                                  (0.46, mix("position", 1))),
         }}
 
     write_json("animations/item/armor/iron_man.animation.json", {
         "format_version": "1.8.0",
         "animations": {
-            "visor.open": animation(0.3, visor(visor_closed, visor_open), "hold_on_last_frame"),
-            "visor.close": animation(0.3, visor(visor_open, visor_closed), "hold_on_last_frame"),
+            "visor.open": animation(0.46, visor(visor_closed, visor_open), "hold_on_last_frame"),
+            "visor.close": animation(0.46, visor(visor_open, visor_closed), "hold_on_last_frame"),
             "suit.idle": animation(1.0, {}),
             "suit.move": animation(1.0, {}),
             "suit.fly": animation(1.0, {}),

@@ -141,6 +141,7 @@ public final class HeroEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             MjolnirEntity.recallAll(player);
             SuitAssembly.finishNow(player);
+            BifrostTravel.forget(player);
             AbilityCooldowns.forget(player.getUUID());
         }
     }
@@ -148,6 +149,10 @@ public final class HeroEvents {
     /** Nella versione 0.1 esisteva solo "iron_man_*": quei pezzi diventano la Mark III. */
     @SubscribeEvent
     public static void onMissingMappings(MissingMappingsEvent event) {
+        // Fino alla 0.2 i pezzi in volo erano entità: ora li disegnano i client
+        event.getMappings(ForgeRegistries.Keys.ENTITY_TYPES, LegacyHeroes.MOD_ID).stream()
+                .filter(mapping -> mapping.getKey().getPath().equals("suit_piece"))
+                .forEach(MissingMappingsEvent.Mapping::ignore);
         for (var mapping : event.getMappings(ForgeRegistries.Keys.ITEMS, LegacyHeroes.MOD_ID)) {
             for (ArmorItem.Type type : ArmorItem.Type.values()) {
                 if (mapping.getKey().getPath().equals("iron_man_" + type.getName())) {

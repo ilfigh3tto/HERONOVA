@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.common.property.Properties;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -104,7 +105,13 @@ public class HeroSuitItem extends ArmorItem implements GeoItem {
 
     private PlayState animateVisor(AnimationState<HeroSuitItem> state) {
         ItemStack stack = state.getData(DataTickets.ITEMSTACK);
-        return state.setAndContinue(stack != null && SuitData.isVisorOpen(stack) ? VISOR_OPEN : VISOR_CLOSE);
+        boolean open = hasMovingVisor() && stack != null && SuitData.isVisorOpen(stack);
+        return state.setAndContinue(open ? VISOR_OPEN : VISOR_CLOSE);
+    }
+
+    /** I caschi di naniti non hanno parti mobili: si sciolgono. */
+    protected boolean hasMovingVisor() {
+        return true;
     }
 
     private PlayState animateBody(AnimationState<HeroSuitItem> state) {

@@ -321,12 +321,12 @@
             {
               "origin": [
                 -8,
-                12,
+                17,
                 -2
               ],
               "size": [
                 4,
-                12,
+                7,
                 4
               ],
               "uv": [
@@ -347,10 +347,54 @@
                 4
               ],
               "uv": [
-                40,
+                68,
                 32
               ],
               "inflate": 0.5
+            }
+          ]
+        },
+        {
+          "name": "rightElbow",
+          "pivot": [
+            -6,
+            17.5,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -8,
+                12,
+                -2
+              ],
+              "size": [
+                4,
+                6,
+                4
+              ],
+              "uv": [
+                40,
+                32
+              ],
+              "inflate": 0.38
+            },
+            {
+              "origin": [
+                -7.5,
+                16,
+                -1.5
+              ],
+              "size": [
+                3,
+                3,
+                3
+              ],
+              "uv": [
+                56,
+                32
+              ],
+              "inflate": 0.35
             },
             {
               "origin": [
@@ -364,12 +408,22 @@
                 4
               ],
               "uv": [
-                56,
+                84,
                 32
               ],
               "inflate": 0.72
             }
-          ]
+          ],
+          "parent": "armorRightArm"
+        },
+        {
+          "name": "jetRightPalm",
+          "pivot": [
+            -6,
+            11.2,
+            0
+          ],
+          "parent": "rightElbow"
         },
         {
           "name": "armorLeftArm",
@@ -382,16 +436,16 @@
             {
               "origin": [
                 4,
-                12,
+                17,
                 -2
               ],
               "size": [
                 4,
-                12,
+                7,
                 4
               ],
               "uv": [
-                72,
+                100,
                 32
               ],
               "inflate": 0.42
@@ -408,10 +462,54 @@
                 4
               ],
               "uv": [
-                88,
-                32
+                28,
+                43
               ],
               "inflate": 0.5
+            }
+          ]
+        },
+        {
+          "name": "leftElbow",
+          "pivot": [
+            6,
+            17.5,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                4,
+                12,
+                -2
+              ],
+              "size": [
+                4,
+                6,
+                4
+              ],
+              "uv": [
+                0,
+                43
+              ],
+              "inflate": 0.38
+            },
+            {
+              "origin": [
+                4.5,
+                16,
+                -1.5
+              ],
+              "size": [
+                3,
+                3,
+                3
+              ],
+              "uv": [
+                16,
+                43
+              ],
+              "inflate": 0.35
             },
             {
               "origin": [
@@ -425,12 +523,22 @@
                 4
               ],
               "uv": [
-                104,
-                32
+                44,
+                43
               ],
               "inflate": 0.72
             }
-          ]
+          ],
+          "parent": "armorLeftArm"
+        },
+        {
+          "name": "jetLeftPalm",
+          "pivot": [
+            6,
+            11.2,
+            0
+          ],
+          "parent": "leftElbow"
         },
         {
           "name": "armorRightLeg",
@@ -443,19 +551,63 @@
             {
               "origin": [
                 -4,
+                6,
+                -2
+              ],
+              "size": [
+                4,
+                6,
+                4
+              ],
+              "uv": [
+                60,
+                43
+              ],
+              "inflate": 0.36
+            }
+          ]
+        },
+        {
+          "name": "rightKnee",
+          "pivot": [
+            -2,
+            6,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
                 0,
                 -2
               ],
               "size": [
                 4,
-                12,
+                6,
                 4
               ],
               "uv": [
-                0,
-                48
+                76,
+                43
               ],
-              "inflate": 0.36
+              "inflate": 0.32
+            },
+            {
+              "origin": [
+                -3.5,
+                4.6,
+                -1.5
+              ],
+              "size": [
+                3,
+                3,
+                3
+              ],
+              "uv": [
+                92,
+                43
+              ],
+              "inflate": 0.4
             },
             {
               "origin": [
@@ -469,12 +621,13 @@
                 1
               ],
               "uv": [
-                16,
-                48
+                104,
+                43
               ],
               "inflate": 0.15
             }
-          ]
+          ],
+          "parent": "armorRightLeg"
         },
         {
           "name": "armorLeftLeg",
@@ -487,19 +640,63 @@
             {
               "origin": [
                 0,
+                6,
+                -2
+              ],
+              "size": [
+                4,
+                6,
+                4
+              ],
+              "uv": [
+                112,
+                43
+              ],
+              "inflate": 0.36
+            }
+          ]
+        },
+        {
+          "name": "leftKnee",
+          "pivot": [
+            2,
+            6,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                0,
                 0,
                 -2
               ],
               "size": [
                 4,
-                12,
+                6,
                 4
               ],
               "uv": [
-                24,
-                48
+                0,
+                53
               ],
-              "inflate": 0.36
+              "inflate": 0.32
+            },
+            {
+              "origin": [
+                0.5,
+                4.6,
+                -1.5
+              ],
+              "size": [
+                3,
+                3,
+                3
+              ],
+              "uv": [
+                16,
+                53
+              ],
+              "inflate": 0.4
             },
             {
               "origin": [
@@ -513,18 +710,27 @@
                 1
               ],
               "uv": [
-                40,
-                48
+                28,
+                53
               ],
               "inflate": 0.15
             }
-          ]
+          ],
+          "parent": "armorLeftLeg"
         },
         {
           "name": "armorRightBoot",
           "pivot": [
             -2,
             12,
+            0
+          ]
+        },
+        {
+          "name": "rightBootShin",
+          "pivot": [
+            -2,
+            6,
             0
           ],
           "cubes": [
@@ -540,8 +746,8 @@
                 4
               ],
               "uv": [
-                48,
-                48
+                36,
+                53
               ],
               "inflate": 0.62
             },
@@ -557,8 +763,8 @@
                 1
               ],
               "uv": [
-                64,
-                48
+                52,
+                53
               ],
               "inflate": 0.35
             },
@@ -574,18 +780,36 @@
                 1
               ],
               "uv": [
-                74,
-                48
+                62,
+                53
               ],
               "inflate": 0.1
             }
-          ]
+          ],
+          "parent": "armorRightBoot"
+        },
+        {
+          "name": "jetRightBoot",
+          "pivot": [
+            -2,
+            -0.6,
+            0
+          ],
+          "parent": "rightBootShin"
         },
         {
           "name": "armorLeftBoot",
           "pivot": [
             2,
             12,
+            0
+          ]
+        },
+        {
+          "name": "leftBootShin",
+          "pivot": [
+            2,
+            6,
             0
           ],
           "cubes": [
@@ -601,8 +825,8 @@
                 4
               ],
               "uv": [
-                82,
-                48
+                70,
+                53
               ],
               "inflate": 0.62
             },
@@ -618,8 +842,8 @@
                 1
               ],
               "uv": [
-                98,
-                48
+                86,
+                53
               ],
               "inflate": 0.35
             },
@@ -635,12 +859,22 @@
                 1
               ],
               "uv": [
-                108,
-                48
+                96,
+                53
               ],
               "inflate": 0.1
             }
-          ]
+          ],
+          "parent": "armorLeftBoot"
+        },
+        {
+          "name": "jetLeftBoot",
+          "pivot": [
+            2,
+            -0.6,
+            0
+          ],
+          "parent": "leftBootShin"
         }
       ]
     }

@@ -6,11 +6,14 @@ import com.legacyheroes.hero.Hero;
 import com.legacyheroes.hero.Heroes;
 import com.legacyheroes.hero.IronManAbilities;
 import com.legacyheroes.item.SuitCapsuleItem;
+import com.legacyheroes.suit.SuitCommands;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
@@ -26,6 +29,14 @@ public class AbilityBar implements IGuiOverlay {
     private static final int BACKGROUND = 0xB0070C14;
     private static final int UNAVAILABLE = 0x90501010;
     private static final int COOLDOWN = 0xB0000000;
+    /** Per quanto si vedono i nomi dei poteri dopo aver indossato un costume; con Alt si rivedono quando si vuole. */
+    private static final float LEGEND_TICKS = 160.0F;
+    private static final int GANTRY_CHECK_TICKS = 10;
+
+    private Map<AbilityKey, Ability> lastAbilities = Map.of();
+    private long shownSince;
+    private long gantryChecked = -GANTRY_CHECK_TICKS;
+    private boolean nearGantry;
 
     @Override
     public void render(ForgeGui gui, GuiGraphics graphics, float partialTick, int screenWidth, int screenHeight) {
@@ -47,6 +58,7 @@ public class AbilityBar implements IGuiOverlay {
             // Schermo stretto: le icone salgono sopra la barra degli oggetti
             y -= HOTBAR_HEIGHT;
         }
+        drawLegend(graphics, minecraft.font, abilities, screenWidth - MARGIN, y - 6, accent);
         for (Map.Entry<AbilityKey, Ability> entry : abilities.entrySet()) {
             boolean affordable = hero == null || hero.hasEnergy(player, entry.getValue().energyCost());
             drawAbility(graphics, minecraft.font, x, y, entry.getKey(), entry.getValue(), affordable, accent);
@@ -55,10 +67,38 @@ public class AbilityBar implements IGuiOverlay {
     }
 
     /** Senza armatura addosso resta visibile il richiamo, se il giocatore ha di che usarlo. */
-    private static Map<AbilityKey, Ability> suitCall(LocalPlayer player) {
-        boolean available = ClientState.hasImplants()
+    private Map<AbilityKey, Ability> suitCall(LocalPlayer player) {
+        if (ClientState.ticks() - gantryChecked >= GANTRY_CHECK_TICKS) {
+            gantryChecked = ClientState.ticks();
+            nearGantry = SuitCommands.isNearGantry(player);
+        }
+        boolean available = nearGantry || player.isCreative() || ClientState.hasImplants()
                 || player.getInventory().items.stream().anyMatch(stack -> stack.getItem() instanceof SuitCapsuleItem);
-        return available ? Map.of(AbilityKey.N, IronManAbilities.get("suit")) : Map.of();
+        return available ? Map.of(AbilityKey.B, IronManAbilities.get("suit")) : Map.of();
+    }
+
+    /** L'elenco "tasto - potere" sopra le icone. */
+    private void drawLegend(GuiGraphics graphics, Font font, Map<AbilityKey, Ability> abilities, int right, int bottom, int accent) {
+        if (!abilities.equals(lastAbilities)) {
+            lastAbilities = abilities;
+            shownSince = ClientState.ticks();
+        }
+        float left = LEGEND_TICKS - (ClientState.ticks() - shownSince) - Minecraft.getInstance().getFrameTime();
+        float opacity = Screen.hasAltDown() ? 1.0F : Mth.clamp(left / 20.0F, 0.0F, 1.0F);
+        int alpha = Mth.floor(opacity * 255.0F) << 24;
+        if (opacity <= 0.05F) {
+            return;
+        }
+        int y = bottom - abilities.size() * 12;
+        for (Map.Entry<AbilityKey, Ability> entry : abilities.entrySet()) {
+            Component name = Component.translatable(entry.getValue().translationKey());
+            Component key = ModKeys.ABILITIES.get(entry.getKey()).getTranslatedKeyMessage();
+            int width = font.width(name) + 22;
+            graphics.fill(right - width, y, right, y + 11, Mth.floor(opacity * 150.0F) << 24 | 0x070C14);
+            graphics.drawString(font, name, right - width + 4, y + 2, alpha | 0xE6F2FA, false);
+            graphics.drawCenteredString(font, key, right - 8, y + 2, alpha | accent & 0xFFFFFF);
+            y += 12;
+        }
     }
 
     private static void drawAbility(GuiGraphics graphics, Font font, int x, int y, AbilityKey key, Ability ability,

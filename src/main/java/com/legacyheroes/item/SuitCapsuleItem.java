@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
+import net.minecraftforge.common.property.Properties;
 
 /** Contenitore portatile di un'armatura: la valigetta della Mark V o il reattore a naniti delle Mark L e LXXXV. */
 public class SuitCapsuleItem extends Item implements PoweredItem {

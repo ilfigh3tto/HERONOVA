@@ -65,6 +65,8 @@ public class Hangar extends SavedData {
         private final Map<Integer, StoredSuit> suits = new TreeMap<>();
         private final Set<Integer> built = new TreeSet<>();
         private boolean implants;
+        private boolean thorLast;
+        /** L'ultima Mark indossata: è quella che il tasto B richiama. */
         private int selected;
 
         public boolean hasImplants() {
@@ -81,8 +83,20 @@ public class Hangar extends SavedData {
         }
 
         public void setSelected(int number) {
-            if (selected != number) {
+            if (selected != number || thorLast) {
                 selected = number;
+                thorLast = false;
+                setDirty();
+            }
+        }
+
+        public boolean wasThorLast() {
+            return thorLast;
+        }
+
+        public void rememberThor() {
+            if (!thorLast) {
+                thorLast = true;
                 setDirty();
             }
         }
@@ -157,6 +171,7 @@ public class Hangar extends SavedData {
             CompoundTag tag = new CompoundTag();
             tag.putBoolean("Implants", implants);
             tag.putInt("Selected", selected);
+            tag.putBoolean("ThorLast", thorLast);
             tag.putIntArray("Built", built.stream().mapToInt(Integer::intValue).toArray());
             ListTag list = new ListTag();
             suits.forEach((number, suit) -> {
@@ -173,6 +188,7 @@ public class Hangar extends SavedData {
         private void load(CompoundTag tag) {
             implants = tag.getBoolean("Implants");
             selected = tag.getInt("Selected");
+            thorLast = tag.getBoolean("ThorLast");
             for (int number : tag.getIntArray("Built")) {
                 built.add(number);
             }

@@ -24,11 +24,13 @@ I poteri si attivano con il costume completo. In basso a destra compaiono le ico
 | **Z** | Arma principale (tieni premuto per ripetere) | Fulmine |
 | **X** | Unibeam | Tuono a terra |
 | **C** | Potere della Mark | Lancia / richiama l'arma |
-| **V** | Potere della Mark | Bifrost (con Stormbreaker; accovacciati: verso casa) |
-| **B** | Visiera | Tempesta |
-| **N** | Indossa / riponi l'armatura (accovacciati: sala delle armature) | Dio del Tuono |
+| **V** | Potere della Mark | Bifrost: scegli la meta (con Stormbreaker; accovacciati: subito dove guardi) |
+| **B** | Togli l'armatura (accovacciati: sala delle armature) | Tempesta |
+| **N** | Visiera | Forza di Odino (sovraccarico) |
 
-Volo: doppio salto. Scatto: corsa mentre voli. I tasti si cambiano in Opzioni > Comandi.
+**Senza costume, B richiama l'ultimo che hai indossato**, compreso quello di Thor se è nello zaino.
+Volo: doppio salto. Scatto: corsa mentre voli. Tieni premuto **Alt** per rileggere i nomi dei poteri.
+I tasti si cambiano in Opzioni > Comandi.
 
 ## Iron Man: da dove si comincia
 
@@ -39,7 +41,7 @@ Volo: doppio salto. Scatto: corsa mentre voli. I tasti si cambiano in Opzioni > 
 
 | Metodo | Armature | Cosa serve |
 |---|---|---|
-| Piattaforma di vestizione | Mark II, III, IV, VI | Salire sulla piattaforma: i bracci montano un pezzo alla volta |
+| Piattaforma di vestizione (3x3 blocchi) | Mark II, III, IV, VI | Salirci sopra: quattro bracci robotici montano un pezzo alla volta. Con gli impianti arrivano anche in volo |
 | Valigetta | Mark V | La valigetta nell'inventario |
 | Bracciali | Mark VII | I Bracciali di richiamo |
 | Impianti sottocutanei | Mark VIII-XLIII, XLV-XLVII, XLIX | Iniettarsi gli impianti: i pezzi arrivano in volo ovunque tu sia |
@@ -49,6 +51,10 @@ Volo: doppio salto. Scatto: corsa mentre voli. I tasti si cambiano in Opzioni > 
 L'armatura si ricarica vicino a un Reattore Arc acceso o riposta nella sala. Se muori torna nella sala da sola
 (tranne la Mark I).
 
+![I bracci della piattaforma montano la Mark III](anteprime/piattaforma.png)
+![I naniti si propagano dal reattore](anteprime/naniti.png)
+![Volo e atterraggio](anteprime/volo_e_atterraggio.png)
+![I pezzi arrivano in volo](anteprime/richiamo_impianti.png)
 ![Dentro il casco](anteprime/hud.png)
 ![La sala delle armature](anteprime/sala_armature.png)
 
@@ -117,8 +123,16 @@ della Legione di Ferro (Mark 8-41) sono un'interpretazione.
 ## Thor
 
 Palladio e titanio si trovano sottoterra; l'**uru** nell'End, con un piccone di diamante. Con l'uru si forgiano il
-costume, **Mjolnir** e **Stormbreaker**. Thor è immune a fulmini e cadute. Con entrambe le armi nell'inventario,
-Dio del Tuono è più forte.
+costume, **Mjolnir** e **Stormbreaker**. Thor è immune a fulmini e cadute.
+
+- **Forza di Odino (N)**: l'arma punta al cielo e i fulmini cadono sempre più fitti, finché diventano dorati e si
+  scaricano tutt'intorno. Per 35 secondi i poteri fanno più danno e il fulmine colpisce in cinque punti. Con entrambe
+  le armi nell'inventario è ancora più forte.
+- **Bifrost (V)**: scegli il mondo (Nether, End e quelli aggiunti da altre mod), una meta salvata o le coordinate esatte.
+  "Quota: sul terreno" cerca da sola un posto sicuro.
+
+![La forza di Odino](anteprime/forza_di_odino.png)
+![Il Bifrost](anteprime/bifrost.png)
 
 ## Per chi sviluppa
 
@@ -141,7 +155,7 @@ Serve il JDK 17.
 ### Pubblicare una versione
 
 1. Aggiorna `mod_version` in `gradle.properties` e aggiungi la sezione in `CHANGELOG.md`.
-2. `git tag v0.2.0` e `git push origin main --tags`: GitHub compila la mod e pubblica la release con il jar.
+2. `git tag vX.Y.Z` e `git push origin main --tags`: GitHub compila la mod e pubblica la release con il jar.
 
 ## Licenza e note legali
 

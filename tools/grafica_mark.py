@@ -6,12 +6,13 @@ Senza numeri rigenera tutto; con i numeri solo quelle armature, es. "python tool
 """
 import json
 import math
+import random
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from grafica import (ASSETS, BOOTS_IRON, CHEST_IRON, GLOW, GLOW_EDGE, GUNMETAL, HELMET_IRON, LEGS_IRON, SILVER,
                      Canvas, Model, icon, limbs, reactor_core, save_image, shade, write_json)
@@ -239,6 +240,9 @@ def torso(model, look):
         for x in (-5, 3):
             model.cube(body, [x, 17, 3.2], [2, 7, 2], look.secondary,
                        details=lambda faces: faces["bottom"].rect(0, 0, 2, 2, GLOW, True))
+    if look.has("backpack", "boosters"):
+        for label, x in (("Right", -3), ("Left", 3)):
+            model.bone(f"jet{label}Back", [x, 15.3 if look.has("backpack") else 16.8, 4.4], parent="armorBody")
     if look.has("flaps"):
         for x in (-3.5, 0.5):
             model.cube(body, [x, 16, 3.3], [3, 5, 1], shade(look.secondary, -14), inflate=-0.15)
@@ -275,7 +279,10 @@ def arms(model, look):
             if look.has("skeleton"):
                 around(faces, 1, 0, 2, 12, look.secondary)
 
-        cube([-8, 12, -2], [4, 12, 4], look.primary, inflate=0.42, details=sleeve)
+        cube([-8, 17, -2], [4, 7, 4], look.primary, inflate=0.42, details=sleeve)
+        cube([-8, 12, -2], [4, 6, 4], look.sleeve, inflate=0.38, lower=True)
+        # Giunto del gomito
+        cube([-7.5, 16, -1.5], [3, 3, 3], GUNMETAL, inflate=0.35, lower=True)
 
         def pauldron(faces):
             decorate(look, faces)
@@ -305,23 +312,23 @@ def arms(model, look):
             if look.has("body_reactors"):
                 around(faces, 1, 3, 2, 1, GLOW_EDGE, True)
 
-        cube([-8, 12, -2], [4, 5, 4], look.primary, inflate=1.0 if bulky else 0.72, details=gauntlet)
+        cube([-8, 12, -2], [4, 5, 4], look.primary, inflate=1.0 if bulky else 0.72, details=gauntlet, lower=True)
         if look.has("forearm_pods"):
-            cube([-9.6, 13, -1.5], [1, 4, 3], look.secondary, inflate=0.1)
+            cube([-9.6, 13, -1.5], [1, 4, 3], look.secondary, inflate=0.1, lower=True)
         if look.has("mk1"):
-            cube([-9.4, 12.5, -3.2], [2, 5, 2], look.secondary,
+            cube([-9.4, 12.5, -3.2], [2, 5, 2], look.secondary, lower=True,
                  details=lambda faces: faces["bottom"].rect(0, 0, 2, 2, (226, 108, 30)))
         if look.has("blades"):
-            cube([-9.3, 10, -0.5], [1, 8, 1], SILVER, inflate=-0.1)
+            cube([-9.3, 10, -0.5], [1, 8, 1], SILVER, inflate=-0.1, lower=True)
         if has_tool("jackhammer"):
-            cube([-8.5, 8, -2.5], [5, 6, 5], look.secondary)
-            cube([-7, 4.5, -1], [2, 4, 2], SILVER)
+            cube([-8.5, 8, -2.5], [5, 6, 5], look.secondary, lower=True)
+            cube([-7, 4.5, -1], [2, 4, 2], SILVER, lower=True)
         if has_tool("claw"):
-            cube([-8.5, 9.5, -2.5], [5, 5, 5], look.secondary)
+            cube([-8.5, 9.5, -2.5], [5, 5, 5], look.secondary, lower=True)
             for z in (-3, 2):
-                cube([-7.5, 5.5, z], [3, 5, 1], SILVER)
+                cube([-7.5, 5.5, z], [3, 5, 1], SILVER, lower=True)
 
-    limbs(model, "armorRightArm", "armorLeftArm", [-5, 22, 0], build)
+    limbs(model, "armorRightArm", "armorLeftArm", [-5, 22, 0], build, joint=("Elbow", 17.5), jet=("Palm", 11.2))
 
 
 def legs(model, look):
@@ -331,18 +338,27 @@ def legs(model, look):
         def thigh(faces):
             decorate(look, faces)
             around(faces, 0, 0, 4, 2, look.primary)
-            around(faces, 0, 7, 4, 5, look.primary)
-            around(faces, 0, 6, 4, 1, shade(look.thigh, -44))
             faces["front"].rect(1, 2, 2, 4, shade(look.thigh, 10))
             if look.has("skeleton"):
-                around(faces, 1, 0, 2, 12, look.secondary)
+                around(faces, 1, 0, 2, 6, look.secondary)
 
-        cube([-4, 0, -2], [4, 12, 4], look.thigh, inflate=0.6 if bulky else 0.36, details=thigh)
-        cube([-3.5, 5, -3.2 if bulky else -3.0], [3, 2, 1], look.primary if not look.has("mk1") else look.secondary, inflate=0.15)
+        def shin(faces):
+            decorate(look, faces)
+            around(faces, 0, 1, 4, 1, shade(look.primary, -34))
+            if look.has("skeleton"):
+                around(faces, 1, 0, 2, 7, look.secondary)
+
+        size = 0.6 if bulky else 0.36
+        cube([-4, 6, -2], [4, 6, 4], look.thigh, inflate=size, details=thigh)
+        cube([-4, 0, -2], [4, 6, 4], look.primary, inflate=size - 0.04, details=shin, lower=True)
+        # Giunto del ginocchio e rotula
+        cube([-3.5, 4.6, -1.5], [3, 3, 3], GUNMETAL, inflate=0.4, lower=True)
+        cube([-3.5, 5, -3.2 if bulky else -3.0], [3, 2, 1], look.primary if not look.has("mk1") else look.secondary,
+             inflate=0.15, lower=True)
         if not look.has("slim", "nano"):
             cube([-4.9 if bulky else -4.7, 8, -1.5], [1, 3, 3], look.primary)
 
-    limbs(model, "armorRightLeg", "armorLeftLeg", [-2, 12, 0], leg)
+    limbs(model, "armorRightLeg", "armorLeftLeg", [-2, 12, 0], leg, joint=("Knee", 6))
 
     def boot(cube):
         def shell(faces):
@@ -352,12 +368,12 @@ def legs(model, look):
             if not look.has("mk1"):
                 faces["bottom"].rect(1, 1, 2, 2, GLOW, glow=True)
 
-        cube([-4, 0, -2], [4, 5, 4], look.primary, inflate=0.85 if bulky else 0.62, details=shell)
-        cube([-4, 0, -3.7 if bulky else -3.5], [4, 2, 1], look.dark, inflate=0.35)
+        cube([-4, 0, -2], [4, 5, 4], look.primary, inflate=0.85 if bulky else 0.62, details=shell, lower=True)
+        cube([-4, 0, -3.7 if bulky else -3.5], [4, 2, 1], look.dark, inflate=0.35, lower=True)
         if not look.has("nano"):
-            cube([-3.5, 2, 2.2], [3, 3, 1], look.secondary, inflate=0.1)
+            cube([-3.5, 2, 2.2], [3, 3, 1], look.secondary, inflate=0.1, lower=True)
 
-    limbs(model, "armorRightBoot", "armorLeftBoot", [-2, 12, 0], boot)
+    limbs(model, "armorRightBoot", "armorLeftBoot", [-2, 12, 0], boot, joint=("BootShin", 6), jet=("Boot", -0.6))
 
 
 def hulkbuster(model, look):
@@ -390,7 +406,8 @@ def hulkbuster(model, look):
     model.cube(body, [-5, 25, -1], [10, 2, 6], look.secondary)
 
     def arm(cube):
-        cube([-9, 11, -2.5], [5, 13, 5], look.sleeve, inflate=0.4)
+        cube([-9, 17, -2.5], [5, 7, 5], look.sleeve, inflate=0.4)
+        cube([-9, 11, -2.5], [5, 7, 5], look.sleeve, inflate=0.36, lower=True)
 
         def shoulder(faces):
             around(faces, 0, 5, 8, 1, look.secondary)
@@ -402,34 +419,35 @@ def hulkbuster(model, look):
             around(faces, 0, 0, 7, 1, look.secondary)
             around(faces, 2, 3, 3, 2, look.secondary)
 
-        cube([-10.5, 9, -3.5], [7, 8, 7], look.primary, inflate=0.2, details=forearm)
+        cube([-10.5, 9, -3.5], [7, 8, 7], look.primary, inflate=0.2, details=forearm, lower=True)
 
         def fist(faces):
             faces["bottom"].rect(1, 1, 4, 4, GLOW, True)
             around(faces, 0, 1, 6, 1, look.dark)
 
-        cube([-10, 5.5, -3], [6, 4, 6], look.secondary, inflate=0.1, details=fist)
+        cube([-10, 5.5, -3], [6, 4, 6], look.secondary, inflate=0.1, details=fist, lower=True)
 
-    limbs(model, "armorRightArm", "armorLeftArm", [-5, 22, 0], arm)
+    limbs(model, "armorRightArm", "armorLeftArm", [-5, 22, 0], arm, joint=("Elbow", 17.5), jet=("Palm", 5.2))
 
     def leg(cube):
         def thigh(faces):
             around(faces, 0, 5, 5, 1, look.secondary)
 
-        cube([-5, 4, -2.5], [5, 9, 5], look.primary, inflate=0.35, details=thigh)
-        cube([-4.5, 4.5, -4.0], [4, 3, 1], look.secondary, inflate=0.2)
+        cube([-5, 6, -2.5], [5, 7, 5], look.primary, inflate=0.35, details=thigh)
+        cube([-5, 1, -2.5], [5, 6, 5], look.primary, inflate=0.3, lower=True)
+        cube([-4.5, 4.5, -4.0], [4, 3, 1], look.secondary, inflate=0.2, lower=True)
 
-    limbs(model, "armorRightLeg", "armorLeftLeg", [-2, 12, 0], leg)
+    limbs(model, "armorRightLeg", "armorLeftLeg", [-2, 12, 0], leg, joint=("Knee", 6))
 
     def boot(cube):
         def shell(faces):
             around(faces, 0, 0, 6, 1, look.secondary)
             faces["bottom"].rect(1, 1, 3, 3, GLOW, True)
 
-        cube([-5, 0, -3], [5, 5, 6], look.primary, inflate=0.5, details=shell)
-        cube([-5, 0, -4.8], [5, 2, 2], look.dark, inflate=0.3)
+        cube([-5, 0, -3], [5, 5, 6], look.primary, inflate=0.5, details=shell, lower=True)
+        cube([-5, 0, -4.8], [5, 2, 2], look.dark, inflate=0.3, lower=True)
 
-    limbs(model, "armorRightBoot", "armorLeftBoot", [-2, 12, 0], boot)
+    limbs(model, "armorRightBoot", "armorLeftBoot", [-2, 12, 0], boot, joint=("BootShin", 6), jet=("Boot", -0.6))
 
 
 def build_mark(mark):
@@ -737,14 +755,17 @@ def ability_icons():
         p.poly(STEEL, (4, 7), (17, 7), (17, 11.5), (4, 11.5))
         bolt(p, 5.5, 9, YELLOW, 0.55)
 
-    @art("god_of_thunder")
+    @art("overcharge")
     def _(p):
-        p.disc(BLUE, 10, 10, 9)
-        p.disc(INK, 10, 10, 7.4)
-        for x in (5, 11):
-            p.poly(PALE, (x, 9), (x + 4, 8), (x + 4, 11), (x, 11.5))
-        bolt(p, 6.6, -1, YELLOW, 0.36)
-        bolt(p, 6.6, 13, YELLOW, 0.36)
+        # Il martello alzato al cielo fra i fulmini dorati
+        p.disc((92, 58, 8), 10, 6.5, 6.4)
+        p.disc((190, 124, 16), 10, 6.5, 4.8)
+        bolt(p, 0.2, 0, YELLOW, 0.52)
+        bolt(p, 13.2, 0, YELLOW, 0.52)
+        p.line((130, 84, 50), 2.6, (10, 19.5), (10, 9))
+        p.poly(STEEL, (4.5, 4), (15.5, 4), (15.5, 10), (4.5, 10))
+        p.poly(PALE, (4.5, 4), (15.5, 4), (15.5, 5.6), (4.5, 5.6))
+        p.poly(YELLOW, (9, 5.8), (11.4, 5.8), (10.4, 7.2), (11.6, 7.2), (8.8, 9.8), (9.5, 7.7), (8.4, 7.7))
 
 
 # ---------------------------------------------------------------- HUD, macchinari e oggetti
@@ -996,6 +1017,151 @@ def stormbreaker():
     })
 
 
+def gantry():
+    """La pedana di vestizione: un disegno da 96x96 pixel ritagliato nei nove blocchi, più i bracci mobili."""
+    steel, dark, yellow = (74, 82, 94), (38, 44, 53), (214, 164, 40)
+    floor = Canvas(96, 96, 92, steel)
+    # Bordo con strisce di sicurezza
+    for index in range(96):
+        for depth in range(5):
+            for x, y in ((index, depth), (index, 95 - depth), (depth, index), (95 - depth, index)):
+                stripe = (x + y) // 5 % 2 == 0
+                floor.set(x, y, shade(yellow if stripe else (30, 33, 39), floor.random.randint(-7, 7)))
+    floor.rect(5, 5, 86, 1, shade(steel, -46))
+    floor.rect(5, 90, 86, 1, shade(steel, -46))
+    floor.rect(5, 5, 1, 86, shade(steel, -46))
+    floor.rect(90, 5, 1, 86, shade(steel, -46))
+    # Piastre e bulloni
+    for line in (32, 63):
+        for start in (6, 66):
+            floor.rect(start, line, 24, 1, shade(steel, -40))
+            floor.rect(start, line + 1, 24, 1, shade(steel, 20))
+            floor.rect(line, start, 1, 24, shade(steel, -40))
+            floor.rect(line + 1, start, 1, 24, shade(steel, 20))
+    for x in (9, 38, 57, 86):
+        for y in (9, 38, 57, 86):
+            floor.rect(x, y, 2, 2, shade(steel, -50))
+            floor.set(x, y, shade(steel, 60))
+    # Cerchio centrale dove si sta in piedi
+    floor.disc((48, 48), 26.5, shade(steel, -52))
+    floor.disc((48, 48), 25, dark)
+    floor.disc((48, 48), 23, (52, 60, 71))
+    floor.disc((48, 48), 15, (30, 92, 118), 13)
+    floor.disc((48, 48), 12, (62, 71, 83))
+    for angle in range(0, 360, 30):
+        x = 48 + 19 * math.cos(math.radians(angle))
+        y = 48 + 19 * math.sin(math.radians(angle))
+        floor.rect(int(x - 1), int(y - 1), 3, 3, (30, 35, 42))
+        floor.set(int(x), int(y), GLOW_EDGE)
+    for x in (42, 50):
+        floor.rect(x, 43, 5, 11, (36, 42, 50))
+        floor.rect(x + 1, 44, 3, 5, (46, 54, 64))
+        floor.rect(x, 50, 5, 1, (74, 84, 96))
+    # Le quattro botole da cui escono i bracci
+    for cx in (16, 80):
+        for cy in (16, 80):
+            floor.rect(cx - 10, cy - 10, 20, 20, shade(steel, -50))
+            floor.rect(cx - 9, cy - 9, 18, 18, (58, 66, 78))
+            floor.rect(cx - 9, cy - 9, 18, 1, (96, 106, 120))
+            floor.rect(cx - 1, cy - 9, 2, 18, (24, 28, 34))
+            for dx in (-7, 4):
+                floor.rect(cx + dx, cy - 2, 3, 4, yellow)
+                floor.rect(cx + dx, cy, 3, 1, shade(yellow, -60))
+            for dx, dy in ((-9, -9), (7, -9), (-9, 7), (7, 7)):
+                floor.rect(cx + dx, cy + dy, 2, 2, (30, 35, 42))
+    # Cavi di alimentazione verso il centro
+    for direction in (-1, 1):
+        for step in range(28, 40):
+            for x, y in ((48 + direction * step, 47), (47, 48 + direction * step)):
+                floor.rect(x, y, 1 if y == 47 else 3, 3 if y == 47 else 1, (26, 30, 36))
+                if step % 4 == 0:
+                    floor.rect(x, y, 1 if y == 47 else 3, 3 if y == 47 else 1, (60, 150, 180))
+    for part in range(9):
+        left, top_edge = part % 3 * 32, part // 3 * 32
+        save_image(floor.image.crop((left, top_edge, left + 32, top_edge + 32)), f"textures/block/suit_gantry_{part}.png")
+    save_image(floor.image.resize((64, 64), Image.LANCZOS), "textures/block/suit_gantry_item.png")
+
+    side = Canvas(16, 16, 94, steel)
+    side.rect(0, 0, 16, 1, shade(steel, 34))
+    side.rect(0, 3, 16, 1, shade(steel, -50))
+    for x in range(0, 16, 4):
+        side.rect(x, 1, 2, 2, (30, 34, 41))
+    side.save("textures/block/suit_gantry_side.png")
+    arm = Canvas(16, 16, 93, yellow)
+    arm.rect(0, 0, 16, 2, (44, 48, 56))
+    arm.rect(0, 14, 16, 2, (44, 48, 56))
+    for y in range(4, 12, 4):
+        arm.rect(3, y, 10, 1, shade(yellow, -44))
+    arm.save("textures/block/suit_gantry_arm.png")
+
+    # Bracci: la disposizione segue SuitGantryRenderer (scatole con le facce srotolate alla maniera di Minecraft)
+    skin = Canvas(64, 64, 95)
+
+    def wrap(u, v, width, height, depth, color, bands=(), stripe=None):
+        """Disegna le sei facce di una scatola larga width, alta height e profonda depth."""
+        for x, y, w, h, tone in ((u + depth, v, width, depth, 24), (u + depth + width, v, width, depth, -30),
+                                 (u, v + depth, depth, height, -10), (u + depth, v + depth, width, height, 8),
+                                 (u + depth + width, v + depth, depth, height, -16), (u + 2 * depth + width, v + depth, width, height, 0)):
+            for px in range(x, x + w):
+                for py in range(y, y + h):
+                    edge = px in (x, x + w - 1) or py in (y, y + h - 1)
+                    skin.set(px, py, shade(color, tone + skin.random.randint(-5, 5) - (26 if edge else 0)))
+        for start, size, tone in bands:
+            skin.rect(u, v + depth + start, 2 * (width + depth), size, tone)
+        if stripe:
+            for px in range(u, u + 2 * (width + depth)):
+                for py in range(v + depth + stripe[0], v + depth + stripe[0] + stripe[1]):
+                    skin.set(px, py, (30, 33, 39) if (px + py) // 2 % 2 else yellow)
+
+    metal = (120, 130, 144)
+    wrap(0, 0, 5, 20, 5, yellow, bands=((0, 2, dark), (18, 2, dark), (9, 1, shade(yellow, -60))), stripe=(3, 4))
+    wrap(20, 0, 4, 20, 4, metal, bands=((0, 2, dark), (6, 1, shade(metal, -50)), (12, 1, (70, 190, 225)), (18, 2, dark)))
+    wrap(36, 0, 7, 7, 7, dark, bands=((3, 1, (70, 190, 225)),))
+    wrap(0, 26, 9, 6, 9, (66, 74, 86), bands=((2, 1, yellow),))
+    wrap(36, 24, 5, 3, 5, (66, 74, 86))
+    wrap(36, 14, 2, 6, 2, (168, 178, 190), bands=((4, 2, dark),))
+    wrap(0, 42, 6, 1, 12, (92, 102, 116))
+    skin.save("textures/entity/gantry_arm.png")
+
+
+def bifrost_runes():
+    """Il cerchio di rune, in bianco: il gioco lo colora mentre si raffredda."""
+    size, half = 1024, 512
+    image = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    draw = ImageDraw.Draw(image)
+
+    def circle(radius, width):
+        draw.ellipse([half - radius, half - radius, half + radius, half + radius], outline=(255, 255, 255, 255), width=width)
+
+    def point(radius, degrees):
+        angle = math.radians(degrees)
+        return half + radius * math.cos(angle), half + radius * math.sin(angle)
+
+    for radius, width in ((496, 14), (470, 6), (372, 10), (240, 8), (120, 12)):
+        circle(radius, width)
+    # Rune: aste verticali con uno o due tratti obliqui, tutte diverse
+    choices = random.Random(9)
+    for index in range(24):
+        degrees = index * 15
+        draw.line([point(388, degrees), point(454, degrees)], fill="white", width=11)
+        for _ in range(choices.choice((1, 2))):
+            base = choices.choice((392, 412, 432))
+            draw.line([point(base, degrees), point(base + 20, degrees + choices.choice((-4.5, 4.5)))], fill="white", width=9)
+    # Intreccio: due stelle a otto punte sfalsate
+    for offset, inner in ((0, 240), (22.5, 250)):
+        for index in range(8):
+            start = offset + index * 45
+            draw.line([point(366, start), point(inner, start + 22.5)], fill="white", width=8)
+            draw.line([point(inner, start + 22.5), point(366, start + 45)], fill="white", width=8)
+    for index in range(8):
+        draw.line([point(120, index * 45), point(240, index * 45)], fill="white", width=8)
+        draw.line([point(120, index * 45), point(240, index * 45 + 45)], fill="white", width=6)
+    glow = image.filter(ImageFilter.GaussianBlur(14))
+    glow.putalpha(glow.getchannel("A").point(lambda value: value * 6 // 10))
+    glow.alpha_composite(image)
+    save_image(glow.resize((128, 128), Image.LANCZOS), "textures/effect/bifrost_runes.png")
+
+
 def machines():
     panel = Canvas(16, 16, 90, (54, 62, 74))
     panel.rect(1, 1, 14, 1, shade((54, 62, 74), 22))
@@ -1018,19 +1184,7 @@ def machines():
     top.rect(9, 7, 1, 1, WHITE)
     top.save("textures/block/suit_fabricator_top.png")
 
-    floor = Canvas(32, 32, 92, (70, 78, 90))
-    floor.disc((16, 16), 14.5, (40, 46, 56))
-    floor.disc((16, 16), 13, GLOW_EDGE, 12)
-    floor.disc((16, 16), 9.5, (56, 64, 76))
-    for x in (12, 17):
-        floor.rect(x, 12, 3, 8, (30, 36, 44))
-    floor.save("textures/block/suit_gantry_top.png")
-    arm = Canvas(16, 16, 93, (196, 150, 40))
-    arm.rect(0, 0, 16, 2, (44, 48, 56))
-    arm.rect(0, 14, 16, 2, (44, 48, 56))
-    for y in range(4, 12, 4):
-        arm.rect(3, y, 10, 1, shade((196, 150, 40), -44))
-    arm.save("textures/block/suit_gantry_arm.png")
+    gantry()
 
     casing = "legacyheroes:block/arc_reactor_casing"
     sides = ("north", "south", "east", "west", "up", "down")
@@ -1052,23 +1206,32 @@ def machines():
             box([0, 12, 0], [16, 16, 16], "casing", up="top"),
         ],
     })
-    write_json("models/block/suit_gantry.json", {
+    for part in range(9):
+        write_json(f"models/block/suit_gantry_{part}.json", {
+            "parent": "minecraft:block/block",
+            "textures": {"casing": casing, "side": "legacyheroes:block/suit_gantry_side",
+                         "top": f"legacyheroes:block/suit_gantry_{part}", "particle": casing},
+            "elements": [box([0, 0, 0], [16, 4, 16], "side", up="top")],
+        })
+    write_json("blockstates/suit_gantry.json", {
+        "variants": {f"part={part}": {"model": f"legacyheroes:block/suit_gantry_{part}"} for part in range(9)}})
+    # Nello zaino si vede tutta la pedana in miniatura, con i bracci alzati
+    arms = []
+    for x in (2, 12):
+        arms += [
+            box([x, 1.5, 11], [x + 2, 2.5, 13], "casing"),
+            box([x + 0.5, 2.5, 11.5], [x + 1.5, 9, 12.5], "arm"),
+            box([x + 0.2, 8.6, 11.2], [x + 1.8, 10.2, 12.8], "casing"),
+            box([x + 0.5, 9, 6.5], [x + 1.5, 10, 11.5], "arm"),
+            box([x + 0.3, 7.6, 5.8], [x + 1.7, 10, 6.8], "casing"),
+        ]
+    write_json("models/item/suit_gantry.json", {
         "parent": "minecraft:block/block",
-        "textures": {"casing": casing, "top": "legacyheroes:block/suit_gantry_top",
-                     "arm": "legacyheroes:block/suit_gantry_arm", "particle": casing},
-        "elements": [
-            box([0, 0, 0], [16, 3, 16], "casing", up="top"),
-            # Due bracci robotici ai lati, con la pinza rivolta verso chi sta al centro
-            *[part for side in (0, 1) for part in (
-                box([-6 + 24 * side, 0, 6], [-2 + 24 * side, 4, 10], "casing"),
-                box([-5 + 24 * side, 4, 7], [-3 + 24 * side, 20, 9], "arm"),
-                box([-5.5 + 24 * side, 19, 6.5], [-2.5 + 24 * side, 22, 9.5], "casing"),
-                box([-3 + 17 * side, 20, 7.3], [2 + 17 * side, 21.4, 8.7], "arm"),
-                box([1.5 + 11.5 * side, 19.5, 6.8], [3 + 11.5 * side, 22, 9.2], "casing"),
-            )],
-        ],
+        "textures": {"casing": casing, "side": "legacyheroes:block/suit_gantry_side",
+                     "top": "legacyheroes:block/suit_gantry_item", "arm": "legacyheroes:block/suit_gantry_arm", "particle": casing},
+        "elements": [box([0, 0, 0], [16, 1.5, 16], "side", up="top"), *arms],
     })
-    for name in ("suit_fabricator", "suit_gantry"):
+    for name in ("suit_fabricator",):
         write_json(f"blockstates/{name}.json", {"variants": {"": {"model": f"legacyheroes:block/{name}"}}})
         write_json(f"models/item/{name}.json", {"parent": f"legacyheroes:block/{name}"})
 
@@ -1083,6 +1246,7 @@ def generate(numbers=()):
         item_icons()
         stormbreaker()
         machines()
+        bifrost_runes()
 
 
 if __name__ == "__main__":

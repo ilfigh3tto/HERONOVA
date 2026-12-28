@@ -12,6 +12,7 @@ public final class SuitData {
     private static final String CLOAKED = "Cloaked";
     private static final String SHIELDED = "Shielded";
     private static final String FROZEN = "Frozen";
+    private static final String OVERCHARGED = "Overcharged";
 
     private SuitData() {
     }
@@ -100,9 +101,18 @@ public final class SuitData {
         setFlag(stack, FROZEN, frozen);
     }
 
+    /** Thor carico della forza di Odino. */
+    public static boolean isOvercharged(ItemStack stack) {
+        return getFlag(stack, OVERCHARGED);
+    }
+
+    public static void setOvercharged(ItemStack stack, boolean overcharged) {
+        setFlag(stack, OVERCHARGED, overcharged);
+    }
+
     /** Spegne gli stati temporanei quando l'armatura viene riposta. */
     public static void clearTransientState(ItemStack stack) {
-        for (String key : new String[]{FLYING, VISOR_OPEN, CLOAKED, SHIELDED, FROZEN}) {
+        for (String key : new String[]{FLYING, VISOR_OPEN, CLOAKED, SHIELDED, FROZEN, OVERCHARGED}) {
             setFlag(stack, key, false);
         }
     }

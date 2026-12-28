@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
+import net.minecraftforge.common.property.Properties;
 
 /** Un pezzo di una Mark. La corazza contiene il reattore, cioè la batteria di tutta l'armatura. */
 public class MarkArmorItem extends HeroSuitItem implements PoweredItem {
@@ -32,6 +33,11 @@ public class MarkArmorItem extends HeroSuitItem implements PoweredItem {
     @Override
     public String modelId() {
         return mark.modelId();
+    }
+
+    @Override
+    protected boolean hasMovingVisor() {
+        return mark.assembly() != Mark.Assembly.NANO;
     }
 
     @Override

@@ -1,21 +1,29 @@
 package com.legacyheroes.client;
 
 import com.legacyheroes.LegacyHeroes;
+import com.legacyheroes.client.anim.HeroMotion;
+import com.legacyheroes.client.render.BeamRenderer;
 import com.legacyheroes.hero.Ability;
 import com.legacyheroes.hero.AbilityKey;
 import com.legacyheroes.hero.Hero;
 import com.legacyheroes.hero.HeroFlight;
 import com.legacyheroes.hero.Heroes;
+import com.legacyheroes.hero.ThorHero;
 import com.legacyheroes.network.AbilityPacket;
+import com.legacyheroes.network.BeamStyle;
 import com.legacyheroes.network.ModNetwork;
 import java.util.Map;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
@@ -68,6 +76,9 @@ public final class ClientEvents {
         if (HeroFlight.isFlying(player)) {
             spawnFlightParticles(player);
         }
+        if (Heroes.THOR.isWornBy(player) && !player.isInvisible()) {
+            spawnThunderAura(player);
+        }
     }
 
     /** Il movimento del giocatore è deciso dal suo client, come per il volo in creativa. */
@@ -82,18 +93,59 @@ public final class ClientEvents {
         }
     }
 
+    /** I getti li disegna il modello: qui solo scia di condensa, polvere sollevata da terra e scariche di Thor. */
     private static void spawnFlightParticles(Player player) {
+        Level level = player.level();
+        RandomSource random = level.random;
         boolean boosting = HeroFlight.isBoosting(player);
-        double halfHeight = player.getBbHeight() / 2.0;
-        Vec3 center = player.position().add(0.0, halfHeight, 0.0);
-        Vec3 down = boosting ? player.getLookAngle().scale(-1.0) : new Vec3(0.0, -1.0, 0.0);
-        Vec3 right = Vec3.directionFromRotation(0.0F, player.yBodyRot + 90.0F);
-        ParticleOptions particle = Heroes.THOR.isWornBy(player)
-                ? ParticleTypes.ELECTRIC_SPARK
-                : new DustParticleOptions(Vec3.fromRGB24(0x9FF2FF).toVector3f(), 0.9F);
-        for (int side = -1; side <= 1; side += 2) {
-            Vec3 boot = center.add(down.scale(halfHeight * 1.05)).add(right.scale(0.15 * halfHeight * side));
-            player.level().addParticle(particle, boot.x, boot.y, boot.z, down.x * 0.1, down.y * 0.1, down.z * 0.1);
+        if (Heroes.THOR.isWornBy(player)) {
+            if (boosting || player.tickCount % 3 == 0) {
+                level.addParticle(ParticleTypes.ELECTRIC_SPARK, player.getRandomX(0.6), player.getRandomY(), player.getRandomZ(0.6), 0.0, 0.0, 0.0);
+            }
+            return;
         }
+        if (boosting) {
+            Vec3 behind = player.position().add(0.0, player.getBbHeight() / 2.0, 0.0)
+                    .subtract(player.getLookAngle().scale(player.getBbHeight() * 1.5));
+            level.addParticle(ParticleTypes.CLOUD, behind.x, behind.y, behind.z, random.nextGaussian() * 0.02,
+                    random.nextGaussian() * 0.02, random.nextGaussian() * 0.02);
+            return;
+        }
+        Vec3 feet = player.position();
+        BlockHitResult ground = level.clip(new ClipContext(feet, feet.add(0.0, -4.5, 0.0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
+        if (ground.getType() == HitResult.Type.BLOCK && random.nextInt(4) == 0) {
+            // Il getto rimbalza sul terreno e spinge via la polvere
+            double angle = random.nextDouble() * Mth.TWO_PI;
+            double speed = 0.12 + 0.1 * random.nextDouble();
+            level.addParticle(ParticleTypes.POOF, ground.getLocation().x + Math.cos(angle) * 0.4, ground.getLocation().y + 0.1,
+                    ground.getLocation().z + Math.sin(angle) * 0.4, Math.cos(angle) * speed, 0.02, Math.sin(angle) * speed);
+        }
+    }
+
+    /** Le scariche che corrono sul corpo di Thor: azzurre quando si carica, dorate con la forza di Odino. */
+    private static void spawnThunderAura(Player player) {
+        HeroMotion motion = HeroMotion.of(player);
+        boolean golden = ThorHero.isOvercharged(player);
+        float charge = motion.power().equals("overcharge") ? motion.powerWeight(0.0F) : 0.0F;
+        RandomSource random = player.level().random;
+        boolean ownEyes = player == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        int count = golden ? 2 : charge > 0.0F ? 2 + random.nextInt(2) : random.nextInt(30) == 0 ? 1 : 0;
+        if (ownEyes) {
+            // In prima persona poche e lontane dagli occhi, per non abbagliare
+            count = Math.min(count, random.nextInt(3) == 0 ? 1 : 0);
+        }
+        for (int i = 0; i < count; i++) {
+            Vec3 from = bodyPoint(player, random, ownEyes);
+            Vec3 to = bodyPoint(player, random, ownEyes);
+            boolean late = motion.powerAge(0.0F) > 34.0F;
+            BeamRenderer.add(golden || charge > 0.0F && late ? BeamStyle.GOLD_SPARK : BeamStyle.SPARK, from, to);
+        }
+    }
+
+    private static Vec3 bodyPoint(Player player, RandomSource random, boolean low) {
+        double angle = random.nextDouble() * Mth.TWO_PI;
+        double height = player.getBbHeight() * (low ? 0.1 + 0.4 * random.nextDouble() : random.nextDouble() * 1.05);
+        return player.position().add(Math.cos(angle) * 0.42, height, Math.sin(angle) * 0.42);
     }
 }

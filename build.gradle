@@ -58,6 +58,7 @@ repositories {
 dependencies {
     implementation minecraft.dependency("net.minecraftforge:forge:$minecraft_version-$forge_version")
     implementation renamer.dependency("software.bernie.geckolib:geckolib-forge-$minecraft_version:$geckolib_version")
+    annotationProcessor 'org.spongepowered:mixin:0.8.7:processor'
 }
 
 // Sostituisce ${...} dentro mods.toml e pack.mcmeta con i valori di gradle.properties
@@ -100,9 +101,16 @@ tasks.named('jar', Jar) {
 
 renamer.mappings.from minecraft.dependency.toSrgFile
 
+// Traduce anche i nomi usati nei mixin (pose del giocatore)
+renamer.enableMixinRefmaps {
+    config "${mod_id}.mixins.json"
+    refMap = "${mod_id}.refmap.json"
+}
+
 // Versione da mettere nella cartella mods
 renamer.classes(tasks.named('jar', Jar)) {
     archiveClassifier = ''
+    mappings renamer.mixin.generatedMappings
 }
 
 tasks.withType(JavaCompile).configureEach {

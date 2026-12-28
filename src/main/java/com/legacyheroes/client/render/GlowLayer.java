@@ -29,6 +29,9 @@ public class GlowLayer extends GeoRenderLayer<HeroSuitItem> {
     public void render(PoseStack poseStack, HeroSuitItem animatable, BakedGeoModel model, RenderType baseType,
                        MultiBufferSource buffers, VertexConsumer buffer, float partialTick,
                        int packedLight, int packedOverlay) {
+        if (((HeroSuitRenderer) getRenderer()).isForming()) {
+            return;
+        }
         getRenderer().reRender(model, poseStack, buffers, animatable, renderType, buffers.getBuffer(renderType),
                 partialTick, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
     }

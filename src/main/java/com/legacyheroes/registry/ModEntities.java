@@ -4,7 +4,6 @@ import com.legacyheroes.LegacyHeroes;
 import com.legacyheroes.entity.IronLegionEntity;
 import com.legacyheroes.entity.MissileEntity;
 import com.legacyheroes.entity.MjolnirEntity;
-import com.legacyheroes.entity.SuitPieceEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
@@ -33,16 +32,6 @@ public final class ModEntities {
                     .updateInterval(1)
                     .noSave()
                     .build(LegacyHeroes.MOD_ID + ":missile"));
-
-    public static final RegistryObject<EntityType<SuitPieceEntity>> SUIT_PIECE =
-            ENTITIES.register("suit_piece", () -> EntityType.Builder
-                    .<SuitPieceEntity>of(SuitPieceEntity::new, MobCategory.MISC)
-                    .sized(0.5F, 0.5F)
-                    .fireImmune()
-                    .clientTrackingRange(8)
-                    .updateInterval(1)
-                    .noSave()
-                    .build(LegacyHeroes.MOD_ID + ":suit_piece"));
 
     public static final RegistryObject<EntityType<IronLegionEntity>> IRON_LEGION =
             ENTITIES.register("iron_legion", () -> EntityType.Builder

@@ -176,6 +176,11 @@ public class ArcReactorBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(getBlockPos()).expandTowards(0.0, 1.0, 0.0);
+    }
+
+    @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putInt("Energy", energy.getEnergyStored());

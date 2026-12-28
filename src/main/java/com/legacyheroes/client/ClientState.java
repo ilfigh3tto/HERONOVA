@@ -24,7 +24,7 @@ public final class ClientState {
         ticks++;
     }
 
-    static long ticks() {
+    public static long ticks() {
         return ticks;
     }
 

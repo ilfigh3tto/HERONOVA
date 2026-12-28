@@ -1,7 +1,9 @@
 package com.legacyheroes.network;
 
 import com.legacyheroes.LegacyHeroes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
@@ -9,7 +11,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "2";
+    private static final String PROTOCOL = "3";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LegacyHeroes.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
@@ -35,6 +37,36 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(ImplantsPacket.class, 5, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(ImplantsPacket::write).decoder(ImplantsPacket::read)
                 .consumerMainThread(ImplantsPacket::handle).add();
+        CHANNEL.messageBuilder(AssemblyPacket.class, 6, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(AssemblyPacket::write).decoder(AssemblyPacket::read)
+                .consumerMainThread(AssemblyPacket::handle).add();
+        CHANNEL.messageBuilder(HeroAnimationPacket.class, 7, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(HeroAnimationPacket::write).decoder(HeroAnimationPacket::read)
+                .consumerMainThread(HeroAnimationPacket::handle).add();
+        CHANNEL.messageBuilder(BifrostScreenPacket.class, 8, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(BifrostScreenPacket::write).decoder(BifrostScreenPacket::read)
+                .consumerMainThread(BifrostScreenPacket::handle).add();
+        CHANNEL.messageBuilder(BifrostBeamPacket.class, 9, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(BifrostBeamPacket::write).decoder(BifrostBeamPacket::read)
+                .consumerMainThread(BifrostBeamPacket::handle).add();
+        CHANNEL.messageBuilder(BifrostTravelPacket.class, 10, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(BifrostTravelPacket::write).decoder(BifrostTravelPacket::read)
+                .consumerMainThread(BifrostTravelPacket::handle).add();
+        CHANNEL.messageBuilder(BifrostPlacePacket.class, 11, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(BifrostPlacePacket::write).decoder(BifrostPlacePacket::read)
+                .consumerMainThread(BifrostPlacePacket::handle).add();
+    }
+
+    /** A chi vede il giocatore, e al giocatore stesso. */
+    public static void sendToTracking(ServerPlayer player, Object packet) {
+        if (!(player instanceof FakePlayer)) {
+            CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), packet);
+        }
+    }
+
+    public static void sendNear(ServerLevel level, Vec3 position, double distance, Object packet) {
+        CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(
+                position.x, position.y, position.z, distance, level.dimension())), packet);
     }
 
     public static void sendTo(ServerPlayer player, Object packet) {

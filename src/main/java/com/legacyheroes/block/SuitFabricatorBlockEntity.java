@@ -4,8 +4,13 @@ import com.legacyheroes.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
@@ -15,7 +20,12 @@ import net.minecraftforge.energy.IEnergyStorage;
 public class SuitFabricatorBlockEntity extends BlockEntity {
     public static final int CAPACITY = 1_000_000;
 
+    private static final int BUILD_TICKS = 110;
+
     private final Buffer energy = new Buffer();
+    /** L'ultima Mark costruita qui e quando: servono solo all'ologramma. */
+    private int displayedMark;
+    private long buildStart = Long.MIN_VALUE / 2;
     private LazyOptional<IEnergyStorage> capability = LazyOptional.of(() -> energy);
 
     public SuitFabricatorBlockEntity(BlockPos pos, BlockState state) {
@@ -31,16 +41,52 @@ public class SuitFabricatorBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    public void showConstruction(int mark) {
+        displayedMark = mark;
+        buildStart = level.getGameTime();
+        setChanged();
+        level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    public int displayedMark() {
+        return displayedMark;
+    }
+
+    /** Da 0 a 1 mentre l'armatura viene stampata; 0 quando c'è solo l'ologramma. */
+    public float buildProgress(float partialTick) {
+        float progress = (level.getGameTime() - buildStart + partialTick) / BUILD_TICKS;
+        return progress < 0.0F || progress > 1.5F ? 0.0F : Math.min(1.0F, progress);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag() {
+        return saveWithoutMetadata();
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(getBlockPos()).expandTowards(0.0, 1.6, 0.0).inflate(0.5);
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putInt("Energy", getEnergy());
+        tag.putInt("DisplayedMark", displayedMark);
+        tag.putLong("BuildStart", buildStart);
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
         energy.set(tag.getInt("Energy"));
+        displayedMark = tag.getInt("DisplayedMark");
+        buildStart = tag.contains("BuildStart") ? tag.getLong("BuildStart") : Long.MIN_VALUE / 2;
     }
 
     @Override

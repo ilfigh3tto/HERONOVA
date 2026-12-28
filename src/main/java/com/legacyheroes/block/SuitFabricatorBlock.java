@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraftforge.common.property.Properties;
 
 /** Fabbricatore Stark: trasforma materiali ed energia in una nuova Mark. Si alimenta mettendogli accanto un Reattore Arc. */
 public class SuitFabricatorBlock extends BaseEntityBlock {
